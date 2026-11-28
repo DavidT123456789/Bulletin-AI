@@ -461,6 +461,9 @@ export const StatsUI = {
                 const activeMaxChars = PromptService.getActiveMaxChars?.() ?? null;
                 const limitSuffix = activeMaxChars ? ` · Limite : ${activeMaxChars} car.` : '';
                 avgWordsEl.setAttribute('data-tooltip', `Moyenne : ${stats.avgWords} mot${stats.avgWords > 1 ? 's' : ''} (${stats.avgChars} car.)<br>Cible : ${targetWords} mots${limitSuffix}<br><span class="kbd-hint">Ajuster la longueur</span>`);
+                avgWordsEl.setAttribute('role', 'button');
+                avgWordsEl.setAttribute('tabindex', '0');
+                avgWordsEl.setAttribute('aria-label', `Ajuster la longueur cible (moyenne ${stats.avgWords} mots, cible ${targetWords} mots)`);
                 avgWordsEl.classList.add('tooltip', 'clickable-chip');
                 avgWordsEl.style.cursor = 'pointer';
 
@@ -472,6 +475,9 @@ export const StatsUI = {
                     });
                     avgWordsEl._clickListenerAdded = true;
                 }
+            } else {
+                avgWordsEl.setAttribute('tabindex', '-1');
+                avgWordsEl.removeAttribute('aria-label');
             }
         }
 

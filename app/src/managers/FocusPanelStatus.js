@@ -611,6 +611,8 @@ export const FocusPanelStatus = {
                 wordCountEl._tippy.destroy();
             }
             wordCountEl.removeAttribute('data-tooltip');
+            wordCountEl.setAttribute('tabindex', '-1');
+            wordCountEl.removeAttribute('aria-label');
             this._syncConciseLimitHint('none', null);
         } else {
             const limitInfo = (activeMaxChars && charCount !== null && typeof Utils.getCharLimitState === 'function')
@@ -646,6 +648,10 @@ export const FocusPanelStatus = {
                 wordCountEl.innerHTML = templateFn(displayValue);
             }
 
+            const actionHint = limitInfo.limit ? 'Ajuster la limite' : 'Ajuster la longueur';
+            wordCountEl.setAttribute('tabindex', '0');
+            wordCountEl.setAttribute('aria-label', limitInfo.limit ? 'Ajuster la limite de caractères' : 'Ajuster la longueur cible');
+
             // Update tooltip (only if we have char count)
             if (charCount !== null) {
                 const wordLabel = `${words} mot${words !== 1 ? 's' : ''}`;
@@ -656,7 +662,7 @@ export const FocusPanelStatus = {
                 } else {
                     summaryLine = `${wordLabel} · ${charCount} car.`;
                 }
-                const tooltipText = `${summaryLine}<br><span class="kbd-hint">Ajuster la longueur</span>`;
+                const tooltipText = `${summaryLine}<br><span class="kbd-hint">${actionHint}</span>`;
                 if (typeof UI?.updateTooltip === 'function') {
                     UI.updateTooltip(wordCountEl, tooltipText);
                 } else {

@@ -555,9 +555,8 @@ export const WelcomeManager = {
 
             if (DOM.settingsModal) {
                 UI.openModal(DOM.settingsModal);
-                UI.highlightSettingsElement?.('cloudSyncCard', {
-                    tab: 'settings-data',
-                    parentSelector: null
+                UI.highlightSettingsElement?.('googleAccountRow', {
+                    tab: 'settings-data'
                 });
             } else {
                 UI.closeModal(DOM.welcomeModal);

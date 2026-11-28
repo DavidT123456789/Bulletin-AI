@@ -174,7 +174,6 @@ describe('DOM', () => {
                 <button id="sidebarToggle"></button>
                 <button id="sidebarCloseBtn"></button>
                 <div id="subject-customization-panel"></div>
-                <div id="massImportApiKeyWarning"></div>
                 <div id="brickDropdown"></div>
                 <div id="brickDropdownRefinement"></div>
                 <div id="massImportErrorActions"></div>

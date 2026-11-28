@@ -253,10 +253,10 @@ export const SettingsModalListeners = {
         const openApiKeysBtn = document.getElementById('openApiKeysSectionBtn');
         if (openApiKeysBtn) {
             openApiKeysBtn.addEventListener('click', () => {
-                // Use centralized highlight utility
-                UI.highlightSettingsElement('apiKeysSection', {
-                    tab: 'settings-engine',
-                    parentSelector: null
+                // Use centralized highlight utility targeting the active provider setting
+                const targetId = UI.getProviderSettingsTarget?.() || 'albertApiKey';
+                UI.highlightSettingsElement(targetId, {
+                    tab: 'settings-engine'
                 });
             });
         }

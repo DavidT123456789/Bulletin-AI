@@ -519,6 +519,9 @@ describe('FocusPanelStatus', () => {
             appreciationEl.textContent = 'A'.repeat(120);
             FocusPanelStatus.updateWordCount();
             expect(wordCountEl.textContent).toBe('120/255 car.');
+            expect(wordCountEl.getAttribute('tabindex')).toBe('0');
+            expect(wordCountEl.getAttribute('aria-label')).toBe('Ajuster la limite de caractères');
+            expect(UI.updateTooltip).toHaveBeenLastCalledWith(wordCountEl, expect.stringContaining('Ajuster la limite'));
             expect(wordCountEl.classList.contains('is-limit-near')).toBe(false);
             expect(wordCountEl.classList.contains('is-limit-over')).toBe(false);
             expect(conciseBtn.classList.contains('is-limit-recommended')).toBe(false);
@@ -538,14 +541,21 @@ describe('FocusPanelStatus', () => {
             expect(wordCountEl.classList.contains('is-limit-over')).toBe(true);
             expect(conciseBtn.classList.contains('is-limit-recommended')).toBe(true);
 
-            // Retour à vide : réinitialise toutes les classes d'alerte
+            // Mode sans limite : libellé et aria-label standards
+            PromptService.getActiveMaxChars.mockReturnValue(null);
+            appreciationEl.textContent = 'Trois petits mots';
+            FocusPanelStatus.updateWordCount();
+            expect(wordCountEl.getAttribute('aria-label')).toBe('Ajuster la longueur cible');
+            expect(UI.updateTooltip).toHaveBeenLastCalledWith(wordCountEl, expect.stringContaining('Ajuster la longueur'));
+
+            // Retour à vide : réinitialise toutes les classes d'alerte et retire le focus clavier
             appreciationEl.textContent = '';
             FocusPanelStatus.updateWordCount();
             expect(wordCountEl.textContent).toBe('');
+            expect(wordCountEl.getAttribute('tabindex')).toBe('-1');
+            expect(wordCountEl.hasAttribute('aria-label')).toBe(false);
             expect(wordCountEl.classList.contains('is-limit-over')).toBe(false);
             expect(conciseBtn.classList.contains('is-limit-recommended')).toBe(false);
-
-            PromptService.getActiveMaxChars.mockReturnValue(null);
         });
     });
 

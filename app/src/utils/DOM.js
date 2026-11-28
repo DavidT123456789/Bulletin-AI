@@ -201,6 +201,5 @@ export function initDOM() {
     DOM.previewStatus = document.getElementById('previewStatus');
     DOM.settingsPrivacyAnonymizeToggle = document.getElementById('settingsPrivacyAnonymizeToggle');
 
-    DOM.massImportApiKeyWarning = document.getElementById('massImportApiKeyWarning');
     DOM.massImportActions = document.getElementById('massImportActions');
 }

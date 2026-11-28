@@ -452,9 +452,8 @@ describe('WelcomeManager', () => {
             expect(ClassManager.createClass).not.toHaveBeenCalled();
             expect(UI.openModal).toHaveBeenCalledWith(DOM.settingsModal);
             expect(UI.closeModal).not.toHaveBeenCalled();
-            expect(UI.highlightSettingsElement).toHaveBeenCalledWith('cloudSyncCard', {
-                tab: 'settings-data',
-                parentSelector: null
+            expect(UI.highlightSettingsElement).toHaveBeenCalledWith('googleAccountRow', {
+                tab: 'settings-data'
             });
         });
     });

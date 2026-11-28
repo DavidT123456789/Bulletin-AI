@@ -1514,6 +1514,52 @@ describe('ModalUIManager', () => {
                 vi.useRealTimers();
             }
         });
+
+        it('openHelpTab déplie la section FAQ cible et déclenche UI.pulseHighlight', async () => {
+            vi.useFakeTimers();
+            const { UI } = await import('./UIManager.js');
+            const { DOM } = await import('../utils/DOM.js');
+            const prevHelpModal = DOM.helpModal;
+
+            const helpModal = document.createElement('div');
+            helpModal.id = 'helpModal';
+            helpModal.className = 'modal';
+            helpModal.innerHTML = `
+                <div class="modal-content">
+                    <button type="button" class="ui-tabs-btn" data-tab="faq">FAQ</button>
+                    <div class="help-accordion" id="help-faq-import">
+                        <button type="button" class="help-accordion-trigger" aria-expanded="false"></button>
+                        <div class="help-accordion-panel" aria-hidden="true"></div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(helpModal);
+            DOM.helpModal = helpModal;
+
+            const section = document.getElementById('help-faq-import');
+            section.scrollIntoView = vi.fn();
+            const toggleSpy = vi.spyOn(UI, 'toggleAccordion').mockImplementation(() => {});
+            const pulseSpy = vi.spyOn(UI, 'pulseHighlight').mockImplementation(() => {});
+            const switchTabSpy = vi.spyOn(ModalUI, 'switchVerticalTab').mockImplementation(() => {});
+
+            try {
+                ModalUI.openHelpTab('faq', 'help-faq-import');
+                expect(switchTabSpy).toHaveBeenCalledWith(expect.any(HTMLElement), 'faq');
+
+                vi.advanceTimersByTime(150);
+                expect(toggleSpy).toHaveBeenCalledWith(section, true);
+                expect(section.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+                expect(pulseSpy).toHaveBeenCalledWith(section);
+            } finally {
+                ModalUI.closeModal(helpModal);
+                DOM.helpModal = prevHelpModal;
+                helpModal.remove();
+                toggleSpy.mockRestore();
+                pulseSpy.mockRestore();
+                switchTabSpy.mockRestore();
+                vi.useRealTimers();
+            }
+        });
     });
 });
 

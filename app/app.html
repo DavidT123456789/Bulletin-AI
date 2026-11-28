@@ -878,7 +878,7 @@
                                         <iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon>
                                     </button>
                                 </div>
-                                <span id="focusWordCount" class="word-count">0 mots</span>
+                                <span id="focusWordCount" class="word-count" role="button" tabindex="0">0 mots</span>
                                 <!-- AI Indicator: Shows if AI-generated, with model/token details -->
                                 <span id="focusAiIndicator" class="ai-indicator tooltip" style="display: none;">
                                     <iconify-icon icon="solar:stars-bold-duotone"></iconify-icon>
@@ -3263,6 +3263,11 @@
                                                     <li><strong>Laissez la pseudonymisation activée :</strong> Elle remplace le prénom par <code>[PRÉNOM]</code> tout en gérant automatiquement le genre grammatical et les élisions (<em>d'Inès</em>). Ne la désactivez que pour un prénom rare dont le genre ne serait pas reconnu. Les noms de famille, photos et dispositifs (PAI, ULIS, PAP…) ne sont jamais transmis.</li>
                                                     <li><strong>Stockage local &amp; souveraineté :</strong> Vos classes restent dans votre navigateur (IndexedDB) et, en option, sur votre Google Drive privé (sans vos clés API). Pour un traitement 100 % souverain ou hors-ligne, privilégiez <strong>Albert API (ProConnect)</strong> ou <em>Ollama</em>.</li>
                                                 </ul>
+                                                <div class="help-btn-row">
+                                                    <button type="button" class="btn btn-secondary btn-small" data-action="open-settings-tab" data-target-tab="settings-preferences" data-target-element="settingsPrivacyAnonymizeToggle">
+                                                        <iconify-icon class="iconify-inline" icon="solar:shield-check-linear"></iconify-icon> Régler la confidentialité
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>

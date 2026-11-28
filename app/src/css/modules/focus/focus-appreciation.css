@@ -55,6 +55,7 @@
     align-items: flex-start;
     gap: 10px;
     padding: 9px 12px 9px 16px;
+    cursor: text;
 }
 
 .focus-consigne-label {
@@ -79,6 +80,48 @@
 
 .focus-consigne-row .focus-mic-btn {
     margin-top: -2px;
+}
+
+.focus-context-textarea {
+    flex: 1;
+    min-width: 0;
+    min-height: 22px;
+    max-height: 140px;
+    height: auto;
+    padding: 1.5px 0;
+    margin: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    border-radius: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-primary-soft);
+    caret-color: var(--primary-color);
+    resize: none;
+    overflow-y: hidden;
+    font-family: inherit;
+    box-sizing: border-box;
+    display: block;
+    transition: color var(--transition-fast);
+}
+
+.focus-context-textarea:focus {
+    color: var(--text-primary);
+}
+
+.focus-context-textarea::placeholder {
+    color: var(--text-tertiary);
+    opacity: 0.78;
+}
+
+[data-theme="dark"] .focus-context-textarea {
+    caret-color: var(--text-primary);
+}
+
+/* Track offset for Indications Textarea (scrollbar style inherited from base.css) */
+.focus-context-textarea::-webkit-scrollbar-track {
+    margin-block: 4px;
 }
 
 /* Full-width Appreciation Text + Compact Bottom-Right Audio Controls */

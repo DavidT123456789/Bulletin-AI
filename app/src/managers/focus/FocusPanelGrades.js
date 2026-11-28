@@ -339,7 +339,10 @@ export const FocusPanelGrades = {
         }
 
         const contextInput = document.getElementById('focusContextInput');
-        if (contextInput) contextInput.value = '';
+        if (contextInput) {
+            contextInput.value = '';
+            panel._autoResizeTextarea?.(contextInput);
+        }
 
         FocusPanelGenerator.updateGenerateButton(null);
 

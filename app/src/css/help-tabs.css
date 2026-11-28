@@ -1133,6 +1133,10 @@
     transform: translateY(0);
 }
 
+.help-accordion.settings-focus-highlight .help-accordion-body {
+    background-color: transparent;
+}
+
 .help-accordion-body .help-kbd-badge {
     background: var(--bg-secondary);
 }

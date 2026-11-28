@@ -63,7 +63,7 @@ export const OtherModalsListeners = {
 
         const helpToPersonalizationBtn = document.getElementById('helpToPersonalizationBtn');
         helpToPersonalizationBtn?.addEventListener('click', () => {
-            SettingsModalListeners.openPersonalization('iaVoiceSelector');
+            SettingsModalListeners.openPersonalization();
         });
 
         addClickListener(DOM.relaunchWelcomeGuideBtn, (e) => WelcomeManager.handleRelaunchWelcomeGuide(e));

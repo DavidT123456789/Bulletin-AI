@@ -2107,6 +2107,7 @@ export const ModalUI = {
                     UI.toggleAccordion?.(section, true);
                 }
                 section.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+                UI.pulseHighlight?.(section);
             }, 150);
         }
     },

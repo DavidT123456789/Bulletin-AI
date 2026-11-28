@@ -180,6 +180,7 @@
 
     .focus-consigne-label {
         font-size: 11.5px;
+        margin-top: 3px;
         padding-right: 8px;
     }
 
@@ -701,6 +702,10 @@
         .journal-note-input {
             font-size: 16px !important;
         }
+
+        .focus-consigne-label {
+            margin-top: 4px;
+        }
     }
 }
 
@@ -721,6 +726,15 @@
         position: absolute;
         inset: -7px -4px;
         border-radius: 50%;
+    }
+
+    .focus-mic-btn::after,
+    .focus-speaker-btn::after {
+        inset: -9px -4px;
+    }
+
+    :is(.focus-consigne-row, .journal-draft-input-wrap) .focus-mic-btn::after {
+        inset: -9px;
     }
 
     .focus-polish-btn {

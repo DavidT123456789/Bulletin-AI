@@ -562,7 +562,7 @@ export const ListViewRenderer = {
                     <button type="button" class="appreciation-toggle-btn header-action-trigger" id="appreciationToggleBtn" aria-label="${title}" data-tooltip="${title}">
                         <iconify-icon icon="${iconClass.split(' ')[0]}" class="appreciation-toggle-icon"></iconify-icon>
                     </button>
-                    <span id="avgWordsChip" class="detail-chip header-action-trigger" data-tooltip="Nombre moyen de mots" style="display:none;"></span>
+                    <span id="avgWordsChip" class="detail-chip header-action-trigger" role="button" tabindex="-1" data-tooltip="Nombre moyen de mots" style="display:none;"></span>
                     <div class="header-content-wrapper">
                         <span>
                             Appréciation ${activePeriodLabel}

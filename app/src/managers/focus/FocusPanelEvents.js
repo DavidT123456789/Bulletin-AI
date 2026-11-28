@@ -789,7 +789,16 @@ export const FocusPanelEvents = {
             }
         }
 
+        const consigneBand = document.getElementById('focusConsigneBand');
         const contextInput = document.getElementById('focusContextInput');
+        if (consigneBand && contextInput) {
+            consigneBand.addEventListener('click', (e) => {
+                if (e.target === contextInput || e.target.closest('button, label')) return;
+                if (document.activeElement !== contextInput) {
+                    contextInput.focus();
+                }
+            });
+        }
         if (contextInput) {
             contextInput.addEventListener('input', () => {
                 panel._isContextEdited = true;

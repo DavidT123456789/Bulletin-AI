@@ -615,15 +615,21 @@
     border-radius: var(--radius-md);
 }
 
+.settings-group-card.settings-focus-highlight,
+.help-accordion.settings-focus-highlight {
+    --focus-highlight-base: var(--surface-color);
+    --focus-highlight-peak: color-mix(in srgb, var(--surface-color), var(--primary-color) 12%);
+}
+
 @keyframes settings-focus-glow {
 
     0%,
     100% {
-        background-color: transparent;
+        background-color: var(--focus-highlight-base, transparent);
     }
 
     40% {
-        background-color: rgba(var(--primary-color-rgb), 0.12);
+        background-color: var(--focus-highlight-peak, rgba(var(--primary-color-rgb), 0.12));
     }
 }
 
@@ -1498,6 +1504,7 @@ label.settings-row-title {
 }
 
 .settings-group-card > .settings-row.settings-focus-highlight,
+.settings-group-card > .data-action-row.settings-focus-highlight,
 .settings-providers-card > .api-key-section.settings-focus-highlight {
     width: calc(100% + 20px);
     margin: 0 -10px;

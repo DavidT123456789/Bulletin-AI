@@ -536,6 +536,9 @@ describe('UIManager', () => {
             const notifSpy = vi.spyOn(UI, 'showNotification').mockImplementation(() => {});
             const openModalSpy = vi.spyOn(UI, 'openModal').mockImplementation(() => {});
             const showTabSpy = vi.spyOn(UI, 'showSettingsTab').mockImplementation(() => {});
+            const highlightSpy = vi.spyOn(UI, 'highlightSettingsElement').mockImplementation((_el, opts) => {
+                if (opts?.tab) UI.showSettingsTab(opts.tab);
+            });
 
             const result = UI.checkAPIKeyPresence(false);
 
@@ -550,25 +553,24 @@ describe('UIManager', () => {
                 })
             );
 
-            // Cliquer sur l'action du toast ouvre directement Paramètres > IA & Clés
+            // Cliquer sur l'action du toast ouvre directement Paramètres > IA & Clés et cible le moteur actif
             const actionOnClick = notifSpy.mock.calls[0][3].action.onClick;
             actionOnClick();
             expect(openModalSpy).toHaveBeenCalledWith(fakeModal);
+            expect(highlightSpy).toHaveBeenCalledWith('albertApiKey', { tab: 'settings-engine' });
             expect(showTabSpy).toHaveBeenCalledWith('settings-engine');
 
             notifSpy.mockRestore();
             openModalSpy.mockRestore();
             showTabSpy.mockRestore();
+            highlightSpy.mockRestore();
         });
 
         it('should disable cloud AI generation when offline without triggering missing API key warning, while keeping local Ollama enabled', async () => {
             const { appState } = await import('../state/State.js');
             const { DOM } = await import('../utils/DOM.js');
             const btn = document.createElement('button');
-            const warningEl = document.createElement('div');
-            warningEl.style.display = 'none';
             DOM.importGenerateBtn = btn;
-            DOM.massImportApiKeyWarning = warningEl;
 
             const onLineSpy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
 
@@ -576,7 +578,6 @@ describe('UIManager', () => {
             appState.googleApiKey = 'valid-key';
             UI.updateGenerateButtonState();
             expect(btn.disabled).toBe(true);
-            expect(warningEl.style.display).toBe('none');
 
             appState.currentAIModel = 'ollama-mistral';
             appState.ollamaEnabled = true;
@@ -584,6 +585,15 @@ describe('UIManager', () => {
             expect(btn.disabled).toBe(false);
 
             onLineSpy.mockRestore();
+        });
+
+        it('getProviderSettingsTarget résout le champ de clé ou interrupteur Ollama selon le modèle actif', async () => {
+            const { appState } = await import('../state/State.js');
+            appState.currentAIModel = 'gemini-2.0-flash';
+            expect(UI.getProviderSettingsTarget()).toBe('googleApiKey');
+            expect(UI.getProviderSettingsTarget('ollama-mistral')).toBe('ollamaEnabledToggle');
+            expect(UI.getProviderSettingsTarget('albert-openweight-medium')).toBe('albertApiKey');
+            expect(UI.getProviderSettingsTarget('unknown-model')).toBe('openrouterApiKey');
         });
     });
 
@@ -1138,6 +1148,54 @@ describe('UIManager', () => {
 
             vi.advanceTimersByTime(1000);
             expect(section.classList.contains('settings-focus-highlight')).toBe(false);
+        });
+
+        it('surbrille une .data-action-row ou .settings-row et focalise le premier contrôle visible lorsqu’on cible un conteneur', () => {
+            const row = document.createElement('div');
+            row.className = 'data-action-row';
+            row.id = 'googleAccountRow';
+            row.scrollIntoView = vi.fn();
+
+            const hiddenBtn = document.createElement('button');
+            hiddenBtn.style.display = 'none';
+            hiddenBtn.focus = vi.fn();
+
+            const visibleBtn = document.createElement('button');
+            visibleBtn.id = 'connectGoogleBtn';
+            visibleBtn.focus = vi.fn();
+
+            row.appendChild(hiddenBtn);
+            row.appendChild(visibleBtn);
+            document.body.appendChild(row);
+
+            UI.highlightSettingsElement('googleAccountRow', { duration: 1000 });
+            vi.advanceTimersByTime(150);
+
+            expect(row.classList.contains('settings-focus-highlight')).toBe(true);
+            expect(hiddenBtn.focus).not.toHaveBeenCalled();
+            expect(visibleBtn.focus).toHaveBeenCalledWith({ preventScroll: true });
+
+            vi.advanceTimersByTime(1000);
+            expect(row.classList.contains('settings-focus-highlight')).toBe(false);
+        });
+
+        it('pulseHighlight annule le minuteur précédent lors d’un re-déclenchement rapide', () => {
+            const card = document.createElement('div');
+            document.body.appendChild(card);
+
+            UI.pulseHighlight(card, 1000);
+            expect(card.classList.contains('settings-focus-highlight')).toBe(true);
+
+            vi.advanceTimersByTime(600);
+            UI.pulseHighlight(card, 1000);
+
+            // À t=1100ms (100ms après la fin prévue du 1er appel), la classe doit rester active
+            vi.advanceTimersByTime(500);
+            expect(card.classList.contains('settings-focus-highlight')).toBe(true);
+
+            // À t=1600ms (1000ms après le 2e appel), elle est retirée
+            vi.advanceTimersByTime(500);
+            expect(card.classList.contains('settings-focus-highlight')).toBe(false);
         });
     });
 

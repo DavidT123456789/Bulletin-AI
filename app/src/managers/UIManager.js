@@ -62,6 +62,29 @@ const NOTIF_ICONS = {
     prompt: '<iconify-icon icon="solar:stars-bold-duotone" aria-hidden="true"></iconify-icon>'
 };
 
+/** Minuteurs d'animation de surbrillance en cours par élément (évite les coupures prématurées sur reclic rapide). */
+const highlightTimers = new WeakMap();
+
+const FOCUSABLE_CONTROL_SELECTOR = 'button:not(:disabled), [href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+
+function isElementEffectivelyVisible(el) {
+    if (!el || el.hidden || el.closest?.('[hidden]')) return false;
+    if (el.style?.display === 'none' || el.style?.visibility === 'hidden') return false;
+    if (typeof getComputedStyle === 'function') {
+        const computed = getComputedStyle(el);
+        if (computed.display === 'none' || computed.visibility === 'hidden') return false;
+    }
+    return true;
+}
+
+function findFocusableTarget(element, target) {
+    if (element?.matches?.(FOCUSABLE_CONTROL_SELECTOR) && isElementEffectivelyVisible(element)) {
+        return element;
+    }
+    const candidates = target?.querySelectorAll?.(FOCUSABLE_CONTROL_SELECTOR) || [];
+    return Array.from(candidates).find(isElementEffectivelyVisible) || null;
+}
+
 /** États visuels unifiés pour tous les boutons Générer / Régénérer / Actualiser de l'application. */
 const GENERATE_BUTTON_STATES = {
     idle: { variant: 'btn-ai', icon: 'solar:stars-bold-duotone', label: 'Générer', disabled: false },
@@ -682,21 +705,6 @@ export const UI = {
                 btn.classList.toggle('ai-disabled', !isAIAvailable);
             }
         });
-
-        const warningHtml = isOllama
-            ? `⚠️ Ollama non activé. <a href="#" class="link-to-settings" data-target-tab="advanced" data-target-element="ollamaToggle">Activez-le dans les paramètres</a> pour générer.`
-            : `⚠️ Clé API manquante. <a href="#" class="link-to-settings" data-target-tab="advanced" data-target-element="googleApiKey">Configurez-la dans les paramètres</a> pour activer la génération.`;
-
-        if (!hasKey) {
-            if (DOM.massImportApiKeyWarning) {
-                DOM.massImportApiKeyWarning.innerHTML = warningHtml;
-                DOM.massImportApiKeyWarning.style.display = 'flex';
-            }
-        } else {
-            if (DOM.massImportApiKeyWarning) {
-                DOM.massImportApiKeyWarning.style.display = 'none';
-            }
-        }
     },
     updateHeaderPremiumLook() {
         const header = document.querySelector('.header');
@@ -1122,6 +1130,17 @@ export const UI = {
     //  VALIDATION API ET ÉTAT DE L'APPLICATION
     // ====================================================================
 
+    /**
+     * Retourne l'identifiant du champ/interrupteur correspondant au moteur IA donné dans Paramètres > IA & Clés.
+     * @param {string} [model=appState.currentAIModel]
+     * @returns {string}
+     */
+    getProviderSettingsTarget(model = appState.currentAIModel) {
+        const provider = getProviderForModel(model || '');
+        if (provider === 'ollama') return 'ollamaEnabledToggle';
+        return PROVIDER_CONFIG[provider]?.domKey || 'albertApiKey';
+    },
+
     checkAPIKeyPresence(silent = false) {
         const model = appState.currentAIModel || '';
         const provider = getProviderForModel(model);
@@ -1139,7 +1158,9 @@ export const UI = {
                     const settingsModal = DOM.settingsModal || document.getElementById('appSettingsModal');
                     if (settingsModal) {
                         this.openModal(settingsModal);
-                        this.showSettingsTab('settings-engine');
+                        this.highlightSettingsElement?.(this.getProviderSettingsTarget(model), {
+                            tab: 'settings-engine'
+                        });
                     }
                 };
                 const hasAnyConfiguredProvider = Object.keys(PROVIDER_CONFIG).some(p => hasValidApiKey(p, { state: appState }));
@@ -1202,12 +1223,37 @@ export const UI = {
      * @param {string} [options.tab] - Tab to switch to before highlighting (e.g., 'templates', 'advanced')
      * @param {string|null} [options.parentSelector='.form-group, .api-key-section'] - Highlight the closest matching ancestor (null: the element itself)
      */
+    /**
+     * Déclenche ou relance l'animation de mise en évidence (.settings-focus-highlight) sur un élément cible.
+     * Réinitialise proprement le minuteur si une animation est déjà en cours sur la même cible.
+     * @param {HTMLElement|null} target - Conteneur ou élément à animer.
+     * @param {number} [duration=2400] - Durée totale en ms avant retrait de la classe.
+     */
+    pulseHighlight(target, duration = 2400) {
+        if (!target) return;
+
+        const existingTimer = highlightTimers.get(target);
+        if (existingTimer) {
+            clearTimeout(existingTimer);
+        }
+
+        target.classList.remove('settings-focus-highlight');
+        void target.offsetWidth; // Force reflow for restart
+        target.classList.add('settings-focus-highlight');
+
+        const timerId = setTimeout(() => {
+            target.classList.remove('settings-focus-highlight');
+            highlightTimers.delete(target);
+        }, duration);
+        highlightTimers.set(target, timerId);
+    },
+
     highlightSettingsElement(elementOrId, options = {}) {
         const {
             scrollIntoView = true,
             duration = 2400,  // 3 iterations × 800ms animation
             tab = null,
-            parentSelector = '.form-group, .api-key-section'
+            parentSelector = '.settings-row, .data-action-row, .api-key-section, .form-group'
         } = options;
 
         // Switch tab if specified
@@ -1252,18 +1298,11 @@ export const UI = {
                 }
             }
 
-            // Focus the element for accessibility without snapping scroll position
-            if (element.focus) element.focus({ preventScroll: true });
+            // Focus the control (or its first visible enabled child control when targeting a wrapper row)
+            const focusTarget = findFocusableTarget(element, target);
+            if (focusTarget?.focus) focusTarget.focus({ preventScroll: true });
 
-            // Apply highlight animation class
-            target.classList.remove('settings-focus-highlight');
-            void target.offsetWidth; // Force reflow for restart
-            target.classList.add('settings-focus-highlight');
-
-            // Remove class after animation completes
-            setTimeout(() => {
-                target.classList.remove('settings-focus-highlight');
-            }, duration);
+            this.pulseHighlight(target, duration);
         }, 150);  // Small delay for tab/modal animation
     },
 
