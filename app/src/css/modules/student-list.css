@@ -1978,17 +1978,20 @@ body:has(.global-actions-dropdown.open, .action-dropdown-menu.open) :is(.header-
     .student-list-table td {
         border-bottom: none !important;
         padding: 0 !important;
+    }
+
+    .student-list-table td:not(:has(.current-period-grade)) {
         background: transparent !important;
     }
 
     /* Mobile Card & List Row Spotlight (.focus-active, .action-dropdown-menu.open, .highlight-new, .focus-closed-flash) */
-    .student-list-table tbody tr.focus-active td,
-    .student-list-table tbody tr:has(.action-dropdown-menu.open) td,
-    .student-list-table tbody tr.highlight-new td,
-    .student-list-table tbody tr.focus-closed-flash td {
+    .student-list-table tbody tr:is(.focus-active, :has(.action-dropdown-menu.open), .highlight-new, .focus-closed-flash) td {
         animation: none !important;
-        background: transparent !important;
         box-shadow: none !important;
+    }
+
+    .student-list-table tbody tr:is(.focus-active, :has(.action-dropdown-menu.open), .highlight-new, .focus-closed-flash) td:not(:has(.current-period-grade)) {
+        background: transparent !important;
     }
 
     .student-list-table tbody tr.focus-active,
@@ -2004,14 +2007,22 @@ body:has(.global-actions-dropdown.open, .action-dropdown-menu.open) :is(.header-
         animation: row-spotlight-return 1.3s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
-    /* 1. Identity (Top) */
-    .student-name-cell {
+    /* 1. Identity (Top) + 2. Status Badges (Always inline top-right before ⋮ for layout stability) */
+    .student-list-table td.student-name-cell {
         order: 1;
         margin-bottom: 2px;
         padding-right: 40px !important;
         /* Espace pour l'action cell à droite */
         padding-bottom: 0 !important;
         width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .student-list-table tbody tr:has(.status-badges-container) td.student-name-cell {
+        flex: 1 1 0% !important;
+        width: auto !important;
+        padding-right: 8px !important;
+        margin-bottom: 0;
     }
 
     .student-avatar {
@@ -2020,10 +2031,41 @@ body:has(.global-actions-dropdown.open, .action-dropdown-menu.open) :is(.header-
         font-size: 0.9rem;
     }
 
-    /* 2. Grades (Middle Row - Left aligned for visual consistency) */
+    .student-list-table td.status-cell {
+        order: 2;
+        position: static;
+        flex: 0 1 auto !important;
+        width: auto !important;
+        max-width: 52%;
+        margin: 0;
+        padding: 0 36px 0 0 !important;
+        display: flex !important;
+        align-items: center;
+    }
+
+    .student-list-table tbody tr:has(.status-badges-container)::after {
+        content: '';
+        order: 3;
+        flex: 0 0 100%;
+        height: 0;
+        margin-bottom: -7px;
+    }
+
+    .status-badges-container {
+        justify-content: flex-end;
+        padding: 0;
+        gap: 4px;
+    }
+
+    /* Hide the empty dash placeholder on mobile — it becomes a floating '—' before the grade */
+    .student-list-table td.status-cell:not(:has(.status-badges-container)) {
+        display: none !important;
+    }
+
+    /* 3. Grades (Middle Row - Harmonized compact strip & capsule with Focus Panel) */
     .student-list-table td.grade-cell,
     .student-list-table td.evolution-cell {
-        order: 2;
+        order: 4;
         flex: 0 0 auto !important;
         width: auto !important;
         min-width: 0 !important;
@@ -2035,73 +2077,95 @@ body:has(.global-actions-dropdown.open, .action-dropdown-menu.open) :is(.header-
         align-items: center;
     }
 
-    .student-list-table td.grade-cell[data-period]::before {
-        content: attr(data-period);
-        font-size: 0.7rem;
-        font-weight: 600;
-        color: var(--text-tertiary);
-        margin-right: 4px;
-        letter-spacing: 0.02em;
+    .student-list-table td.grade-cell {
+        gap: 4px;
+        margin-right: 0;
+        font-size: 13px;
     }
 
-    .grade-cell {
-        margin-right: 4px;
-        font-size: 0.95em;
+    .student-list-table td.grade-cell[data-period]::before {
+        content: attr(data-period);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-tertiary);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        line-height: 1;
+        margin-right: 0;
+    }
+
+    .student-list-table td.grade-cell .grade-value,
+    .student-list-table td.grade-cell .grade-empty {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        height: auto !important;
+        font-size: 13px !important;
+        line-height: 1 !important;
+    }
+
+    .student-list-table td.grade-cell .grade-empty.past-period-grade {
+        opacity: 0.7;
+    }
+
+    .student-list-table td.grade-cell:has(.current-period-grade) {
+        height: 26px !important;
+        padding: 0 7px !important;
+        border-radius: var(--radius-sm);
+        background: var(--tonal-bg) !important;
+    }
+
+    .student-list-table td.grade-cell:has(.current-period-grade)::before {
+        color: var(--text-secondary);
+    }
+
+    .student-list-table td.grade-cell:has(.current-period-grade[class*="grade-range-"]) {
+        background: color-mix(in srgb, var(--grade-accent) 12%, transparent) !important;
+    }
+
+    [data-theme="dark"] .student-list-table td.grade-cell:has(.current-period-grade[class*="grade-range-"]) {
+        background: color-mix(in srgb, var(--grade-accent) 16%, transparent) !important;
+    }
+
+    .student-list-table td.grade-cell .grade-value.current-period-grade {
         background: transparent !important;
     }
 
-    .evolution-cell {
-        margin-right: 2px;
+    .student-list-table td.evolution-cell {
+        margin: 0 6px;
     }
 
     .student-list-table td.evolution-cell:empty {
         min-height: 0;
-        margin-right: 12px;
+        margin: 0 4px;
     }
 
     .evolution-cell .grade-evolution {
-        margin: 0 6px;
+        margin: 0;
+        height: auto;
+        font-size: 14px;
     }
 
-    /* 3. Status Badge (Inline below name, placed AFTER grades) */
-    .status-cell {
-        order: 3;
-        position: static;
-        flex: 0 0 auto !important;
-        width: auto !important;
-        margin-left: 8px;
-        margin-right: 0;
-        display: flex !important;
-        align-items: center;
-    }
-
-    .status-badges-container {
-        justify-content: flex-start;
-        padding: 0;
-        gap: 4px;
-    }
-
-    /* Hide the empty dash placeholder on mobile — it becomes a floating '—' before the grade */
-    .status-cell:not(:has(.status-badges-container)) {
-        display: none !important;
-    }
-
-    /* 4. Appreciation (Bottom) */
+    /* 4. Appreciation & Pending/Error State (Bottom full-width row; status badge centered) */
     .appreciation-cell {
-        order: 4;
+        order: 5;
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
     }
 
-    /* When appreciation cell only contains a status badge (En attente / Erreur), place it inline on the metadata row */
     .student-list-table td.appreciation-cell:has(> .status-badge) {
-        width: auto !important;
-        max-width: none !important;
-        flex: 0 0 auto !important;
-        margin-left: auto;
         display: flex !important;
         align-items: center;
+        justify-content: center;
+        padding: 4px 0 2px !important;
+        text-align: center;
+    }
+
+    .student-list-table td.appreciation-cell > .status-badge {
+        padding: 3px 9px;
+        font-size: 11.5px;
+        gap: 5px;
     }
 
     .appreciation-preview-wrapper {
@@ -2121,18 +2185,12 @@ body:has(.global-actions-dropdown.open, .action-dropdown-menu.open) :is(.header-
         top: 4px;
     }
 
-    .student-list-table.appreciation-full-view .appreciation-cell:not(:has(> .status-badge)) {
-        width: 100% !important;
-        max-width: 100% !important;
-        min-width: 0 !important;
-    }
-
     /* 5. Action Cell (Absolute Top Right over name cell) */
     .action-cell {
         position: absolute;
         top: 8px;
         right: 8px;
-        order: 5;
+        order: 6;
         z-index: 20;
         width: auto !important;
         background: transparent !important;
@@ -2212,7 +2270,7 @@ body:has(.global-actions-dropdown.open, .action-dropdown-menu.open) :is(.header-
     .student-list-table:not(.appreciation-full-view) tbody tr {
         margin-bottom: 0;
         height: 100%;
-        align-content: space-between;
+        align-content: flex-start;
     }
 
     .student-list-table:not(.appreciation-full-view) tbody tr.empty-state-row,
@@ -2263,5 +2321,10 @@ body:has(.global-actions-dropdown.open, .action-dropdown-menu.open) :is(.header-
 
     .student-list-table.appreciation-full-view .action-cell {
         top: 14px;
+    }
+
+    .student-list-table td.grade-cell:has(.current-period-grade) {
+        height: 28px !important;
+        padding: 0 8px !important;
     }
 }

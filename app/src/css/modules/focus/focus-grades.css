@@ -370,7 +370,7 @@ body:has(#historyPopover) #focusPanel :is(.focus-appreciation > :not(.focus-appr
     max-width: unset !important;
     height: auto !important;
     font-size: 13px !important;
-    font-weight: 600;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
     line-height: 1;
     box-shadow: none !important;
@@ -450,7 +450,7 @@ body:has(#historyPopover) #focusPanel :is(.focus-appreciation > :not(.focus-appr
     outline: none !important;
     background: transparent !important;
     color: var(--text-primary);
-    font-weight: 700;
+    font-weight: 600;
     font-size: 13px !important;
     font-variant-numeric: tabular-nums;
     width: 3.8ch !important;

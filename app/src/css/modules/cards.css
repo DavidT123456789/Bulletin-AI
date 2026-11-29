@@ -269,12 +269,17 @@
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
-/* Couleurs sémantiques - Alignées sur l'histogramme */
-.grade-range-0-4 { --grade-accent: var(--grade-range-0-4); --grade-ink: var(--grade-range-0-4-ink); }
-.grade-range-4-8 { --grade-accent: var(--grade-range-4-8); --grade-ink: var(--grade-range-4-8-ink); }
-.grade-range-8-12 { --grade-accent: var(--grade-range-8-12); --grade-ink: var(--grade-range-8-12-ink); }
-.grade-range-12-16 { --grade-accent: var(--grade-range-12-16); --grade-ink: var(--grade-range-12-16-ink); }
-.grade-range-16-20 { --grade-accent: var(--grade-range-16-20); --grade-ink: var(--grade-range-16-20-ink); }
+/* Couleurs sémantiques - Alignées sur l'histogramme (mutualisées pastilles & liste) */
+.grade-range-0-4,
+.grade-cell:has(.grade-range-0-4.current-period-grade) { --grade-accent: var(--grade-range-0-4); --grade-ink: var(--grade-range-0-4-ink); }
+.grade-range-4-8,
+.grade-cell:has(.grade-range-4-8.current-period-grade) { --grade-accent: var(--grade-range-4-8); --grade-ink: var(--grade-range-4-8-ink); }
+.grade-range-8-12,
+.grade-cell:has(.grade-range-8-12.current-period-grade) { --grade-accent: var(--grade-range-8-12); --grade-ink: var(--grade-range-8-12-ink); }
+.grade-range-12-16,
+.grade-cell:has(.grade-range-12-16.current-period-grade) { --grade-accent: var(--grade-range-12-16); --grade-ink: var(--grade-range-12-16-ink); }
+.grade-range-16-20,
+.grade-cell:has(.grade-range-16-20.current-period-grade) { --grade-accent: var(--grade-range-16-20); --grade-ink: var(--grade-range-16-20-ink); }
 
 .grade-bubble[class*="grade-range-"],
 .grade-value[class*="grade-range-"] {
