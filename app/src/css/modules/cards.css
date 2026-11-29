@@ -307,14 +307,22 @@
     color: color-mix(in srgb, var(--grade-ink) 88%, var(--text-secondary));
 }
 
-.grade-value.current-period-grade[class*="grade-range-"] {
-    background: color-mix(in srgb, var(--grade-accent) 12%, transparent);
-    color: var(--grade-ink);
-    font-weight: 600;
+.grade-value.current-period-grade[class*="grade-range-"],
+.grade-cell:has(.current-period-grade[class*="grade-range-"]) {
+    --grade-current-bg: color-mix(in srgb, var(--grade-accent) 12%, transparent);
 }
 
-[data-theme="dark"] .grade-value.current-period-grade[class*="grade-range-"] {
-    background: color-mix(in srgb, var(--grade-accent) 16%, transparent);
+[data-theme="dark"] :is(
+    .grade-value.current-period-grade[class*="grade-range-"],
+    .grade-cell:has(.current-period-grade[class*="grade-range-"])
+) {
+    --grade-current-bg: color-mix(in srgb, var(--grade-accent) 16%, transparent);
+}
+
+.grade-value.current-period-grade[class*="grade-range-"] {
+    background: var(--grade-current-bg);
+    color: var(--grade-ink);
+    font-weight: 600;
 }
 
 /* Note actuelle avec couleur sémantique pleine (Cartes seulement) */

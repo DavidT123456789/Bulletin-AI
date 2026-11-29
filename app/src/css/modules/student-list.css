@@ -1936,7 +1936,8 @@ body:has(.global-actions-dropdown.open, .action-dropdown-menu.open) :is(.header-
         box-shadow: var(--shadow-sm);
         border: 1px solid var(--row-rest-border);
         padding: var(--space-3) var(--space-4);
-        row-gap: 7px;
+        --card-row-gap: 7px;
+        row-gap: var(--card-row-gap);
         position: relative;
         display: flex;
         flex-direction: row;
@@ -2010,7 +2011,7 @@ body:has(.global-actions-dropdown.open, .action-dropdown-menu.open) :is(.header-
     /* 1. Identity (Top) + 2. Status Badges (Always inline top-right before ⋮ for layout stability) */
     .student-list-table td.student-name-cell {
         order: 1;
-        margin-bottom: 2px;
+        margin-bottom: 0;
         padding-right: 40px !important;
         /* Espace pour l'action cell à droite */
         padding-bottom: 0 !important;
@@ -2022,7 +2023,6 @@ body:has(.global-actions-dropdown.open, .action-dropdown-menu.open) :is(.header-
         flex: 1 1 0% !important;
         width: auto !important;
         padding-right: 8px !important;
-        margin-bottom: 0;
     }
 
     .student-avatar {
@@ -2048,7 +2048,7 @@ body:has(.global-actions-dropdown.open, .action-dropdown-menu.open) :is(.header-
         order: 3;
         flex: 0 0 100%;
         height: 0;
-        margin-bottom: -7px;
+        margin-bottom: calc(-1 * var(--card-row-gap));
     }
 
     .status-badges-container {
@@ -2120,11 +2120,7 @@ body:has(.global-actions-dropdown.open, .action-dropdown-menu.open) :is(.header-
     }
 
     .student-list-table td.grade-cell:has(.current-period-grade[class*="grade-range-"]) {
-        background: color-mix(in srgb, var(--grade-accent) 12%, transparent) !important;
-    }
-
-    [data-theme="dark"] .student-list-table td.grade-cell:has(.current-period-grade[class*="grade-range-"]) {
-        background: color-mix(in srgb, var(--grade-accent) 16%, transparent) !important;
+        background: var(--grade-current-bg) !important;
     }
 
     .student-list-table td.grade-cell .grade-value.current-period-grade {
