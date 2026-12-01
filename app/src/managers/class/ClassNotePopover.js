@@ -12,6 +12,9 @@ import { ClassManager } from '../ClassManager.js';
 import { HistoryManager } from '../HistoryManager.js';
 import { TooltipsUI } from '../TooltipsManager.js';
 
+const CLASS_NOTE_MAX_LENGTH = 400;
+const CLASS_NOTE_COUNTER_THRESHOLD = 320;
+
 export const ClassNotePopover = {
     /**
      * Attache les écouteurs d'événements propres à la Bulle Mémo
@@ -377,6 +380,21 @@ export const ClassNotePopover = {
     },
 
     /**
+     * Synchronise le compteur silencieux de caractères (masqué sous 320 caractères)
+     * @param {string} [rawValue='']
+     * @private
+     */
+    _syncNoteCharCount(rawValue = '') {
+        const countEl = DOM.classNoteCharCount || document.getElementById('classNoteCharCount');
+        const wrapEl = countEl?.closest('.class-note-char-count');
+        if (!countEl || !wrapEl) return;
+        const len = typeof rawValue === 'string' ? rawValue.length : 0;
+        countEl.textContent = String(len);
+        wrapEl.classList.toggle('is-visible', len >= CLASS_NOTE_COUNTER_THRESHOLD);
+        wrapEl.classList.toggle('is-limit', len >= CLASS_NOTE_MAX_LENGTH);
+    },
+
+    /**
      * Gère la saisie en temps réel dans la bulle Mémo
      * @param {Object} [options={}]
      * @param {boolean} [options.recordHistory=true]
@@ -389,6 +407,7 @@ export const ClassNotePopover = {
         this._autoResizeNoteTextarea();
         const rawValue = textarea.value ?? '';
         const nextTrimmed = rawValue.trim();
+        this._syncNoteCharCount(rawValue);
 
         const clearBtn = DOM.clearClassNoteBtn || document.getElementById('clearClassNoteBtn');
         if (clearBtn) {
@@ -464,6 +483,7 @@ export const ClassNotePopover = {
         if (textarea) {
             textarea.value = currentNote;
         }
+        this._syncNoteCharCount(currentNote);
 
         const clearBtn = DOM.clearClassNoteBtn || document.getElementById('clearClassNoteBtn');
         if (clearBtn) {

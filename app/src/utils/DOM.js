@@ -27,6 +27,7 @@ export function initDOM() {
     DOM.classNotePopover = document.getElementById('classNotePopover');
     DOM.classNotePopoverMeta = document.getElementById('classNotePopoverMeta');
     DOM.classNoteTextarea = document.getElementById('classNoteTextarea');
+    DOM.classNoteCharCount = document.getElementById('classNoteCharCount');
     DOM.undoClassNoteBtn = document.getElementById('undoClassNoteBtn');
     DOM.redoClassNoteBtn = document.getElementById('redoClassNoteBtn');
     DOM.clearClassNoteBtn = document.getElementById('clearClassNoteBtn');

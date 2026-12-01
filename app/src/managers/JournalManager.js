@@ -505,7 +505,9 @@ export const JournalManager = {
             includedNoteEntries.has(e) ||
             (includeTags && Array.isArray(e.tags) && e.tags.some(tagId => transmittedTagIdSet.has(tagId)))
         ).length;
-        const transmittedTagCount = includeTags ? transmittedTagIdSet.size : 0;
+        const transmittedTagCount = includeTags
+            ? Array.from(transmittedTagIdSet).reduce((sum, tagId) => sum + (tagCounts[tagId] || 0), 0)
+            : 0;
         const writtenCount = notes.length;
 
         let compactText = '';

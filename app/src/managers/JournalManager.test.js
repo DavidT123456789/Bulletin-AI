@@ -424,7 +424,7 @@ describe('JournalManager', () => {
             expect(summary.displayText).not.toContain('Attitude -');
             expect(summary.displayText).not.toContain('Attitude +');
             expect(summary.transmittedCount).toBe(4);
-            expect(summary.compactText).toBe('2 tags · 1 obs. écrite');
+            expect(summary.compactText).toBe('4 tags · 1 obs. écrite');
 
             const synth = JournalManager.synthesizeForPrompt('student-1', 'T1');
             expect(synth).toContain('Observations: Attitude à revoir (2×), Attitude positive (2×)');
@@ -453,6 +453,24 @@ describe('JournalManager', () => {
 
             const synth = JournalManager.synthesizeForPrompt('student-1', 'T1');
             expect(synth).toBe('Notes: "Note libre 1" | "Note libre 2"');
+        });
+
+        it('compte les occurrences totales de tags transmis et reflète immédiatement le passage en Privé', () => {
+            const p1 = JournalManager.addEntry('student-1', { tags: ['participation+'], note: '' });
+            JournalManager.addEntry('student-1', { tags: ['participation+'], note: '' });
+            JournalManager.addEntry('student-1', { tags: ['oubli'], note: '' });
+            JournalManager.addEntry('student-1', { tags: ['travail-'], note: '' });
+
+            const full = JournalManager.getAISummary('student-1', 'T1');
+            expect(full.compactText).toBe('4 tags');
+            expect(full.transmittedTagIds).toEqual(['participation+', 'oubli', 'travail-']);
+            expect(full.displayText).toBe('Participe (2×) · Oubli d\'affaires (1×) · Travail insuffisant (1×)');
+
+            // Passer une des deux participations en Privé fait visiblement baisser le compteur 4 -> 3
+            JournalManager.updateEntry('student-1', p1.id, { isPrivate: true });
+            const afterPrivate = JournalManager.getAISummary('student-1', 'T1');
+            expect(afterPrivate.compactText).toBe('3 tags');
+            expect(afterPrivate.displayText).toContain('Participe (1×)');
         });
     });
 
@@ -877,8 +895,9 @@ describe('JournalManager', () => {
                 expect(timelineIconsBefore).toHaveLength(2);
                 expect(headerIconsBefore).toHaveLength(2);
                 expect(document.getElementById('journalThresholdValue').textContent).toBe("Transmis à l'IA : 2 tags · 1 obs. écrite");
+                expect(document.getElementById('journalThresholdBtn').dataset.tooltip).toBe("Régler la transmission à l'IA");
                 expect(noteInput.placeholder).toBe("Observation écrite (optionnel, transmise à l'IA)…");
-                expect(popoverHint.textContent).toBe('Les entrées Privé ne sont jamais transmises.');
+                expect(popoverHint.textContent).toBe('Les observations privées ne sont jamais transmises.');
 
                 // 1. Couper Tags -> conserve les couleurs sémantiques, met à jour le pied de carte et les infobulles d'en-tête
                 tagsToggle.checked = false;

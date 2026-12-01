@@ -755,6 +755,29 @@
     color: var(--text-tertiary);
 }
 
+.class-note-input-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0 14px;
+}
+
+.class-note-char-count {
+    display: none;
+    padding-bottom: 6px;
+    font-size: 11px;
+    color: var(--text-tertiary);
+    font-variant-numeric: tabular-nums;
+}
+
+.class-note-char-count.is-visible {
+    display: inline-block;
+}
+
+.class-note-char-count.is-limit {
+    color: var(--warning-text);
+}
+
 .class-note-popover-footer {
     display: flex;
     align-items: center;

@@ -985,7 +985,7 @@ export const FocusPanelJournal = {
         const hintEl = document.getElementById('journalAiPopoverHint');
         if (hintEl) {
             hintEl.textContent = includeInAI
-                ? 'Les entrées Privé ne sont jamais transmises.'
+                ? 'Les observations privées ne sont jamais transmises.'
                 : 'Activez un canal pour alimenter l\'IA.';
         }
 

@@ -975,12 +975,16 @@ describe('ClassUIManager - Cycle d\'ouverture/fermeture du dropdown et isolation
                 <button type="button" id="clearClassNoteBtn" style="display: none;">Effacer</button>
                 <button type="button" id="closeClassNotePopoverBtn"></button>
                 <textarea id="classNoteTextarea"></textarea>
+                <div class="class-note-input-footer">
+                    <span class="class-note-char-count"><span id="classNoteCharCount">0</span>/400</span>
+                </div>
             </div>
         `);
         DOM.headerClassNoteBtn = document.getElementById('headerClassNoteBtn');
         DOM.classNotePopover = document.getElementById('classNotePopover');
         DOM.classNotePopoverMeta = document.getElementById('classNotePopoverMeta');
         DOM.classNoteTextarea = document.getElementById('classNoteTextarea');
+        DOM.classNoteCharCount = document.getElementById('classNoteCharCount');
         DOM.undoClassNoteBtn = document.getElementById('undoClassNoteBtn');
         DOM.redoClassNoteBtn = document.getElementById('redoClassNoteBtn');
         DOM.clearClassNoteBtn = document.getElementById('clearClassNoteBtn');
@@ -1026,6 +1030,26 @@ describe('ClassUIManager - Cycle d\'ouverture/fermeture du dropdown et isolation
         expect(DOM.undoClassNoteBtn.classList.contains('disabled')).toBe(false);
         expect(DOM.classNotePopoverMeta.textContent).toBe('· aujourd\'hui');
         expect(DOM.classNotePopoverMeta.style.display).toBe('inline');
+        const charCountWrap = DOM.classNoteCharCount.closest('.class-note-char-count');
+        expect(charCountWrap.classList.contains('is-visible')).toBe(false);
+
+        // Compteur silencieux : visible uniquement à partir de 320 caractères, état limite à 400
+        DOM.classNoteTextarea.value = 'a'.repeat(320);
+        DOM.classNoteTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(DOM.classNoteCharCount.textContent).toBe('320');
+        expect(charCountWrap.classList.contains('is-visible')).toBe(true);
+        expect(charCountWrap.classList.contains('is-limit')).toBe(false);
+
+        DOM.classNoteTextarea.value = 'a'.repeat(400);
+        DOM.classNoteTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(DOM.classNoteCharCount.textContent).toBe('400');
+        expect(charCountWrap.classList.contains('is-limit')).toBe(true);
+
+        // Restaurer la note multiligne avant la suite du scénario
+        DOM.classNoteTextarea.value = '  Ch. 3 • Act. 2 finie\nInterro pour Thomas  ';
+        DOM.classNoteTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(charCountWrap.classList.contains('is-visible')).toBe(false);
+        expect(charCountWrap.classList.contains('is-limit')).toBe(false);
 
         // Re-render complet (innerHTML) avec note multiligne : aucun attribut data-tooltip cassé
         DOM.classDropdownList.innerHTML = '';
