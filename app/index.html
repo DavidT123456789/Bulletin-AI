@@ -212,7 +212,10 @@
                         <!-- Classe & Dispositif regroupés près de l'élève -->
                         <div class="mockup-student-meta-bar">
                             <span class="mockup-student-class">3e B · 2e trimestre</span>
-                            <span id="mockup-student-badge" class="mockup-status-pill">Dispositif · PAP</span>
+                            <span id="mockup-student-badge" class="mockup-status-pill" title="Repère enseignant uniquement, exclu de l'IA (RGPD)">
+                                <iconify-icon icon="solar:shield-check-linear" width="11" aria-hidden="true"></iconify-icon>
+                                <span id="mockup-student-badge-label">PAP · hors IA</span>
+                            </span>
                         </div>
 
                         <!-- Bandeau 3 métriques & Contexte élève -->
@@ -248,36 +251,42 @@
                             </div>
                         </div>
 
-                        <!-- Paramètre Ton -->
-                        <div class="mockup-tone-section">
-                            <div class="mockup-seg-track" id="mockup-tone-tabs" role="radiogroup" aria-label="Ton de l'appréciation">
-                                <div class="mockup-seg-glider" aria-hidden="true"></div>
-                                <button type="button" class="mockup-seg-btn is-active" role="radio" aria-checked="true" tabindex="0" data-mockup-tone="bienveillant">Bienveillant</button>
-                                <button type="button" class="mockup-seg-btn" role="radio" aria-checked="false" tabindex="-1" data-mockup-tone="neutre">Neutre</button>
-                                <button type="button" class="mockup-seg-btn" role="radio" aria-checked="false" tabindex="-1" data-mockup-tone="exigeant">Exigeant</button>
-                            </div>
-                        </div>
-
-                        <!-- Appréciation générée -->
+                        <!-- Appréciation générée & retouches 1 clic -->
                         <div class="mockup-appreciation-block">
                             <div class="mockup-appreciation-head">
                                 <span class="mockup-section-label">Appréciation</span>
-                                <span class="mockup-word-count" id="mockup-word-count">28 mots</span>
+                                <span class="mockup-word-count" id="mockup-word-count">26 mots</span>
                             </div>
 
                             <div class="mockup-text-stage" id="mockup-text-stage">
                                 <p id="mockup-text" class="mockup-text-body"></p>
                             </div>
 
+                            <div class="mockup-refine-row" role="group" aria-label="Retouches rapides de l'appréciation">
+                                <button type="button" class="mockup-refine-btn" data-mockup-refine="concise" aria-pressed="false">
+                                    <iconify-icon icon="solar:minimize-square-linear" width="12" aria-hidden="true"></iconify-icon>
+                                    <span>Raccourcir</span>
+                                </button>
+                                <button type="button" class="mockup-refine-btn" data-mockup-refine="encouraging" aria-pressed="false">
+                                    <iconify-icon icon="solar:heart-linear" width="12" aria-hidden="true"></iconify-icon>
+                                    <span>Encourageante</span>
+                                </button>
+                                <button type="button" class="mockup-refine-btn" data-mockup-refine="demanding" aria-pressed="false">
+                                    <iconify-icon icon="solar:target-linear" width="12" aria-hidden="true"></iconify-icon>
+                                    <span>Exigeante</span>
+                                </button>
+                                <button type="button" class="mockup-refine-btn" data-mockup-refine="polish" aria-pressed="false">
+                                    <iconify-icon icon="solar:stars-line-linear" width="12" aria-hidden="true"></iconify-icon>
+                                    <span>Peaufiner</span>
+                                </button>
+                            </div>
+
                             <div class="mockup-actions-footer">
-                                <div class="mockup-refine-group" role="group" aria-label="Retouches rapides de l'appréciation">
-                                    <button type="button" class="mockup-refine-btn" data-mockup-refine="concise" aria-pressed="false">
-                                        <iconify-icon icon="solar:minimize-square-linear" width="12"></iconify-icon>
-                                        <span>Concise</span>
-                                    </button>
-                                    <button type="button" class="mockup-refine-btn" data-mockup-refine="polish" aria-pressed="false">
-                                        <iconify-icon icon="solar:stars-line-linear" width="12"></iconify-icon>
-                                        <span>Peaufiner</span>
+                                <div class="mockup-version-slot">
+                                    <span class="mockup-version-status" id="mockup-version-status">Premier jet</span>
+                                    <button type="button" id="mockup-reset-btn" class="mockup-reset-btn" hidden aria-label="Revenir au premier jet">
+                                        <iconify-icon icon="solar:restart-linear" width="12" aria-hidden="true"></iconify-icon>
+                                        <span>Premier jet</span>
                                     </button>
                                 </div>
                                 <button type="button" id="mockup-copy-btn" class="mockup-copy-btn" aria-label="Copier l'appréciation">

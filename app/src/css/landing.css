@@ -185,21 +185,27 @@ button:focus-visible,
 .mockup-status-pill {
     display: inline-flex;
     align-items: center;
+    gap: 4px;
     padding: 2px 8px;
     border-radius: 9999px;
     font-size: 10px;
-    font-weight: 600;
-    background: rgba(59, 130, 246, 0.09);
-    color: #2563eb;
+    font-weight: 500;
+    background: rgba(0, 0, 0, 0.045);
+    color: var(--landing-ink-muted);
     letter-spacing: 0.015em;
     white-space: nowrap;
+}
+
+.mockup-status-pill iconify-icon {
+    color: var(--landing-success);
+    flex-shrink: 0;
 }
 
 .mockup-status-pill.is-empty {
     display: none;
 }
 
-/* Shared Segmented Controls (Student Tabs, Ton) */
+/* Segmented Control (Student Tabs) */
 .mockup-seg-track {
     --seg-count: 3;
     --active-idx: 0;
@@ -395,15 +401,10 @@ button:focus-visible,
     color: var(--landing-ink-subtle);
 }
 
-/* Tone Parameter */
-.mockup-tone-section {
-    border-top: 1px solid var(--landing-border-soft);
-    padding: 13px 0 14px;
-}
-
 /* Appreciation Section */
 .mockup-appreciation-block {
-    padding-top: 2px;
+    border-top: 1px solid var(--landing-border-soft);
+    padding-top: 14px;
 }
 
 .mockup-appreciation-head {
@@ -493,33 +494,74 @@ button.mockup-copy-btn.is-copied:hover {
     color: var(--landing-ink-body);
 }
 
+.mockup-refine-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 10px;
+}
+
 .mockup-actions-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-top: 10px;
+    margin-top: 12px;
     padding-top: 10px;
     border-top: 1px solid var(--landing-border-soft);
 }
 
-.mockup-refine-group {
+.mockup-version-slot {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    min-height: 24px;
+}
+
+.mockup-version-status {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--landing-ink-subtle);
+}
+
+button.mockup-reset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--landing-ink-subtle);
+    font-size: 11px;
+    font-weight: 500;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+button.mockup-reset-btn[hidden],
+.mockup-version-status[hidden] {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    button.mockup-reset-btn:hover {
+        background: rgba(0, 0, 0, 0.055);
+        color: var(--landing-ink);
+    }
 }
 
 button.mockup-refine-btn {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px 10px;
+    justify-content: center;
+    gap: 3.5px;
+    padding: 4px 8px;
     border-radius: 9999px;
     background: rgba(0, 0, 0, 0.048);
     border: 1px solid transparent;
     color: var(--landing-ink-muted);
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 500;
+    white-space: nowrap;
     transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s var(--landing-ease-spring);
 }
 
@@ -581,6 +623,17 @@ button.mockup-refine-btn.is-active {
 
     .mockup-text-stage {
         min-height: 120px;
+    }
+
+    .mockup-refine-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    button.mockup-refine-btn {
+        min-height: 30px;
+        font-size: 11px;
     }
 }
 
@@ -1147,6 +1200,7 @@ body.is-navigating-to-app.target-dark {
     .mockup-seg-btn,
     .mockup-tab-avatar,
     button.mockup-refine-btn,
+    button.mockup-reset-btn,
     button.mockup-copy-btn,
     .navbar-cta-btn,
     .cta-arrow-out,

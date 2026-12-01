@@ -43,11 +43,7 @@
 .focus-consigne-band {
     background: transparent;
     border-bottom: 1px solid var(--border-color);
-    transition: background-color var(--transition-fast), opacity 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.focus-consigne-band:focus-within {
-    background: var(--item-idle-bg);
+    transition: opacity 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .focus-consigne-row {
@@ -113,6 +109,11 @@
 .focus-context-textarea::placeholder {
     color: var(--text-tertiary);
     opacity: 0.78;
+    transition: opacity var(--transition-fast);
+}
+
+.focus-context-textarea:focus::placeholder {
+    opacity: 0.45;
 }
 
 [data-theme="dark"] .focus-context-textarea {
@@ -884,7 +885,7 @@
     color: var(--color-cyan);
 }
 
-/* Hover & Focus state - calm, distraction-free (card focus handled at card container level) */
+/* Hover & Focus state - calm, distraction-free writing canvas */
 .focus-appreciation-text[contenteditable="true"]:hover:not(:focus),
 .focus-appreciation-text[contenteditable="true"]:focus {
     outline: none !important;
@@ -910,13 +911,18 @@
     display: block;
 }
 
+.focus-appreciation-text[contenteditable]:focus:empty::before,
+.focus-appreciation-text[contenteditable]:focus.empty::before {
+    opacity: 0.45;
+}
+
 
 /* Refinement Options (1-click chips + in-place custom instruction bar) */
 .focus-refinement-options {
     display: flex;
     align-items: center;
     margin-top: 0;
-    padding: 0 16px 12px 16px;
+    padding: 4px 16px 12px 16px;
     animation: word-fade-in 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -1331,7 +1337,7 @@
 }
 
 .focus-appreciation-actions #focusCopyBtn.is-primary-action:not(.disabled):not(.copied):not(.copied-prompt) iconify-icon {
-    color: var(--text-secondary);
+    color: var(--text-primary-soft);
 }
 
 .focus-appreciation-actions #focusGenerateBtn.btn-ai::after {
@@ -1344,15 +1350,36 @@
 
 .focus-appreciation-actions #focusGenerateBtn .kbd-hint {
     margin-left: 0;
+    padding: 1px 4.5px 1px 5px;
+    line-height: 1.1;
+    letter-spacing: 0;
     background: var(--tonal-bg);
     border: 1px solid var(--border-color);
     color: var(--text-tertiary);
+    transition:
+        background-color var(--transition-fast),
+        border-color var(--transition-fast),
+        color var(--transition-fast);
 }
 
 [data-theme="dark"] .focus-appreciation-actions #focusGenerateBtn .kbd-hint {
     background: rgba(255, 255, 255, 0.08);
     border-color: rgba(255, 255, 255, 0.14);
     color: var(--text-secondary);
+}
+
+.focus-appreciation-actions #focusGenerateBtn.btn-neutral .kbd-hint {
+    background: var(--item-idle-bg);
+    border-color: var(--border-color);
+    color: var(--text-tertiary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .focus-appreciation-actions #focusGenerateBtn.btn-neutral:hover:not(:disabled):not(.disabled):not(.is-loading) .kbd-hint {
+        background: var(--tonal-bg);
+        border-color: var(--border-color-strong);
+        color: var(--text-secondary);
+    }
 }
 
 /* Dirty state ("Actualiser") inside flush footer — restrained amber veil + crisp 600 ink */

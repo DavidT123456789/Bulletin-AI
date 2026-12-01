@@ -21,7 +21,7 @@ const CAROUSEL_ITEMS = [
 
 const MOCKUP_STUDENTS = {
     antoine: {
-        status: 'Dispositif · PAP',
+        status: 'PAP · hors IA',
         grade: '8,5',
         trend: '-2,0',
         trendDir: 'down',
@@ -30,26 +30,16 @@ const MOCKUP_STUDENTS = {
             { label: 'Oral volontaire', tone: 'pos' }
         ],
         context: "« Bonnes capacités d'analyse, mais un travail personnel trop irrégulier. »",
-        texts: {
-            bienveillant: "Des résultats fragiles ce trimestre, mais Antoine montre de vraies capacités et participe bien à l'oral. Avec un travail plus régulier et moins de bavardages, il progressera vite.",
-            neutre: "Ensemble en baisse ce trimestre malgré une bonne participation orale. Entre bavardages répétés et travail personnel trop irrégulier, Antoine doit se recentrer pour consolider ses acquis.",
-            exigeant: "Trimestre insuffisant et en net recul. De bonnes capacités ne suffisent pas : les bavardages doivent cesser et le travail personnel gagner en régularité et en rigueur."
-        },
+        base: "Ensemble en baisse ce trimestre malgré une bonne participation orale. Entre bavardages répétés et travail personnel trop irrégulier, Antoine doit se recentrer pour consolider ses acquis.",
         refinements: {
-            concise: {
-                bienveillant: "Résultats fragiles, mais Antoine participe bien à l'oral. Un travail plus régulier l'aidera vite à progresser.",
-                neutre: "Trimestre en baisse malgré un oral volontaire. Moins de bavardages et plus de régularité sont nécessaires.",
-                exigeant: "Trimestre insuffisant et en recul. Les bavardages doivent cesser au profit d'un travail régulier."
-            },
-            polish: {
-                bienveillant: "Malgré des résultats encore fragiles, Antoine fait preuve de finesse d'analyse et participe volontiers à l'oral. En régularisant son travail et son écoute, ses progrès seront rapides.",
-                neutre: "Les résultats fléchissent ce trimestre malgré de réelles capacités et un oral actif. En freinant ses bavardages et en travaillant plus régulièrement, Antoine consolidera vite ses acquis.",
-                exigeant: "Ensemble insuffisant et en recul ce trimestre. Malgré de réelles capacités d'analyse, les bavardages et l'irrégularité du travail personnel freinent les progrès : rigueur et sérieux sont impératifs."
-            }
+            concise: "Trimestre en baisse malgré un oral volontaire. Moins de bavardages et plus de régularité sont nécessaires.",
+            encouraging: "Des résultats fragiles ce trimestre, mais Antoine montre de vraies capacités et participe bien à l'oral. Avec un travail plus régulier et moins de bavardages, il progressera vite.",
+            demanding: "Trimestre insuffisant et en net recul. De bonnes capacités ne suffisent pas : les bavardages doivent cesser et le travail personnel gagner en régularité et en rigueur.",
+            polish: "Les résultats fléchissent ce trimestre malgré de réelles capacités et un oral actif. En freinant ses bavardages et en travaillant plus régulièrement, Antoine consolidera vite ses acquis."
         }
     },
     sophie: {
-        status: 'Dispositif · PPRE',
+        status: 'PPRE · hors IA',
         grade: '11,5',
         trend: '+1,5',
         trendDir: 'up',
@@ -57,23 +47,13 @@ const MOCKUP_STUDENTS = {
             { label: 'Efforts réguliers', tone: 'pos' },
             { label: 'Écrit à affermir', tone: 'amber' }
         ],
-        context: "« Gagne en confiance grâce au suivi. »",
-        texts: {
-            bienveillant: "Bravo pour ces progrès très encourageants ! Les efforts réguliers de Sophie portent enfin leurs fruits : elle gagne en aisance à l'oral et aborde l'écrit plus sereinement.",
-            neutre: "Résultats en nette progression ce trimestre. Grâce à des efforts réguliers en classe et au suivi mis en place, Sophie gagne en confiance et consolide durablement ses acquis.",
-            exigeant: "Évolution positive qui vient récompenser un travail devenu plus régulier. Les bases sont désormais mieux assurées, mais Sophie doit gagner en précision et en autonomie face aux écrits."
-        },
+        context: "« Gagne en confiance grâce à des efforts constants. »",
+        base: "Résultats en nette progression ce trimestre. Grâce à des efforts réguliers en classe, Sophie gagne en confiance et consolide durablement ses acquis.",
         refinements: {
-            concise: {
-                bienveillant: "Progrès encourageants ce trimestre ! Sophie gagne en assurance grâce à un travail devenu plus régulier.",
-                neutre: "Nette progression ce trimestre. Un travail régulier permet à Sophie de consolider sereinement ses acquis.",
-                exigeant: "Des progrès grâce à un travail régulier. Il faut désormais gagner en précision à l'écrit."
-            },
-            polish: {
-                bienveillant: "Félicitations pour cette belle dynamique ce trimestre. Grâce à des efforts constants, Sophie prend confiance à l'oral et aborde désormais les travaux écrits avec beaucoup de sérénité.",
-                neutre: "Trimestre solide et en nette hausse. Soutenue par un suivi régulier, Sophie travaille avec sérieux, s'exprime avec plus d'assurance à l'oral et stabilise durablement ses bases écrites.",
-                exigeant: "Progrès notables, fruits d'un travail plus constant ce trimestre. Les fondations se stabilisent, mais Sophie doit maintenant viser davantage d'autonomie, de méthode et de rigueur à l'écrit."
-            }
+            concise: "Nette progression ce trimestre. Un travail régulier permet à Sophie de consolider sereinement ses acquis.",
+            encouraging: "Bravo pour ces progrès très encourageants ! Les efforts réguliers de Sophie portent enfin leurs fruits : elle gagne en aisance à l'oral et aborde l'écrit plus sereinement.",
+            demanding: "Évolution positive qui vient récompenser un travail devenu plus régulier. Les bases sont désormais mieux assurées, mais Sophie doit gagner en précision et en autonomie face aux écrits.",
+            polish: "Trimestre solide et en nette hausse. Portée par un travail régulier, Sophie s'exprime avec plus d'assurance à l'oral et stabilise durablement ses bases écrites."
         }
     },
     lucas: {
@@ -86,27 +66,17 @@ const MOCKUP_STUDENTS = {
             { label: 'Devoirs soignés', tone: 'pos' }
         ],
         context: "« Réflexions fines et pertinentes, investissement constant depuis la rentrée. »",
-        texts: {
-            bienveillant: "Lucas s'investit avec enthousiasme et finesse tout au long du trimestre. Sa participation orale dynamise toute la classe et ses écrits révèlent une réflexion toujours plus personnelle.",
-            neutre: "Bon trimestre, solide et toujours en progrès. Élève moteur en classe, Lucas participe activement aux échanges oraux et propose des analyses structurées dans des devoirs très soignés.",
-            exigeant: "Très bon ensemble porté par un oral pertinent et des devoirs soignés. Lucas peut encore affiner sa rigueur méthodologique à l'écrit pour franchir un nouveau cap d'excellence."
-        },
+        base: "Bon trimestre, solide et toujours en progrès. Élève moteur en classe, Lucas participe activement aux échanges oraux et propose des analyses structurées dans des devoirs très soignés.",
         refinements: {
-            concise: {
-                bienveillant: "Très beau trimestre ! Élève moteur à l'oral, Lucas produit aussi des écrits très soignés.",
-                neutre: "Trimestre solide et en progrès. Participation motrice à l'oral et devoirs particulièrement bien structurés.",
-                exigeant: "Très bon trimestre, oral pertinent et devoirs soignés. Affiner la méthode permettra d'exceller encore."
-            },
-            polish: {
-                bienveillant: "Lucas réalise un très beau trimestre à tous niveaux. Son enthousiasme à l'oral entraîne le groupe et ses devoirs soignés témoignent d'une réflexion de plus en plus fine et nuancée.",
-                neutre: "Ensemble solide et en progression régulière. Élève moteur en cours, Lucas enrichit les échanges par des interventions toujours pertinentes et rend des écrits particulièrement rigoureux.",
-                exigeant: "Très bon niveau général, soutenu par des devoirs soignés et un oral constructif. Davantage de précision méthodologique à l'écrit lui permettra vite d'atteindre le seuil d'excellence."
-            }
+            concise: "Trimestre solide et en progrès. Participation motrice à l'oral et devoirs particulièrement bien structurés.",
+            encouraging: "Lucas s'investit avec enthousiasme et finesse tout au long du trimestre. Sa participation orale dynamise toute la classe et ses écrits révèlent une réflexion toujours plus personnelle.",
+            demanding: "Très bon ensemble porté par un oral pertinent et des devoirs soignés. Lucas peut encore affiner sa rigueur méthodologique à l'écrit pour franchir un nouveau cap d'excellence.",
+            polish: "Ensemble solide et en progression régulière. Élève moteur en cours, Lucas enrichit les échanges par des interventions toujours pertinentes et rend des écrits particulièrement rigoureux."
         }
     }
 };
 
-const TONE_SEQUENCE = ['neutre', 'exigeant', 'bienveillant'];
+const REFINE_SEQUENCE = ['encouraging', 'demanding', 'concise', null];
 const OBS_DOT_CLASSES = { warn: 'is-warn', amber: 'is-amber', pos: 'is-pos' };
 
 /**
@@ -421,22 +391,22 @@ function initHeroMockup() {
     const mockupStudentTabsWrap = document.getElementById('mockup-student-tabs');
     const mockupStudentTabs = Array.from(document.querySelectorAll('[data-mockup-student]'));
     const mockupStudentBadge = document.getElementById('mockup-student-badge');
+    const mockupStudentBadgeLabel = document.getElementById('mockup-student-badge-label');
     const mockupGrade = document.getElementById('mockup-grade');
     const mockupTrend = document.getElementById('mockup-trend');
     const mockupObs = document.getElementById('mockup-obs');
     const mockupContext = document.getElementById('mockup-context');
     const mockupTextStage = document.getElementById('mockup-text-stage');
     const mockupWordCount = document.getElementById('mockup-word-count');
-    const mockupToneWrap = document.getElementById('mockup-tone-tabs');
-    const mockupToneBtns = Array.from(document.querySelectorAll('[data-mockup-tone]'));
     const mockupRefineBtns = Array.from(document.querySelectorAll('[data-mockup-refine]'));
+    const mockupVersionStatus = document.getElementById('mockup-version-status');
+    const mockupResetBtn = document.getElementById('mockup-reset-btn');
     const mockupCopyBtn = document.getElementById('mockup-copy-btn');
     const mockupCopyLabel = mockupCopyBtn?.querySelector('.mockup-copy-label');
 
     let currentStudentId = 'antoine';
-    let currentMockupTone = 'bienveillant';
     let currentMockupRefine = null;
-    let toneCycleIndex = 0;
+    let refineCycleIndex = 0;
     let hasMockupInitialized = false;
     let isMockupHovered = false;
     let isMockupFocused = false;
@@ -461,10 +431,10 @@ function initHeroMockup() {
 
     function getActiveMockupText() {
         const student = MOCKUP_STUDENTS[currentStudentId] || MOCKUP_STUDENTS.antoine;
-        if (currentMockupRefine && student.refinements?.[currentMockupRefine]?.[currentMockupTone]) {
-            return student.refinements[currentMockupRefine][currentMockupTone];
+        if (currentMockupRefine && student.refinements?.[currentMockupRefine]) {
+            return student.refinements[currentMockupRefine];
         }
-        return student.texts[currentMockupTone] || student.texts.bienveillant;
+        return student.base;
     }
 
     function updateSegmentedGroup(wrap, buttons, datasetKey, activeValue, ariaAttr = 'aria-checked') {
@@ -480,11 +450,6 @@ function initHeroMockup() {
         });
     }
 
-    function applyMockupTone(tone) {
-        currentMockupTone = tone;
-        updateSegmentedGroup(mockupToneWrap, mockupToneBtns, 'mockupTone', tone);
-    }
-
     function applyMockupRefine(refine) {
         currentMockupRefine = refine;
         mockupRefineBtns.forEach((btn) => {
@@ -492,6 +457,8 @@ function initHeroMockup() {
             btn.classList.toggle('is-active', isActive);
             btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         });
+        if (mockupVersionStatus) mockupVersionStatus.hidden = Boolean(refine);
+        if (mockupResetBtn) mockupResetBtn.hidden = !refine;
     }
 
     function renderMockupStudentMeta(studentId) {
@@ -499,7 +466,11 @@ function initHeroMockup() {
         updateSegmentedGroup(mockupStudentTabsWrap, mockupStudentTabs, 'mockupStudent', studentId, 'aria-selected');
 
         if (mockupStudentBadge) {
-            mockupStudentBadge.textContent = student.status;
+            if (mockupStudentBadgeLabel) {
+                mockupStudentBadgeLabel.textContent = student.status;
+            } else {
+                mockupStudentBadge.textContent = student.status;
+            }
             mockupStudentBadge.classList.toggle('is-empty', !student.status);
         }
         if (mockupGrade) mockupGrade.innerHTML = `${student.grade}<small>/20</small>`;
@@ -570,26 +541,25 @@ function initHeroMockup() {
         return isHeroVisible && !isMockupHovered && !isMockupFocused && !prefersReducedMotion.matches;
     }
 
-    function scheduleNextToneStep(delay = 4200) {
+    function scheduleNextRefineStep(delay = 4200) {
         if (mockupCycleTimeout) clearTimeout(mockupCycleTimeout);
         if (!shouldCycleMockup()) return;
         mockupCycleTimeout = setTimeout(() => {
             if (!shouldCycleMockup()) return;
-            const nextTone = TONE_SEQUENCE[toneCycleIndex % TONE_SEQUENCE.length];
-            toneCycleIndex = (toneCycleIndex + 1) % TONE_SEQUENCE.length;
-            applyMockupRefine(null);
-            applyMockupTone(nextTone);
+            const nextRefine = REFINE_SEQUENCE[refineCycleIndex % REFINE_SEQUENCE.length];
+            refineCycleIndex = (refineCycleIndex + 1) % REFINE_SEQUENCE.length;
+            applyMockupRefine(nextRefine);
             renderMockupText(getActiveMockupText(), 32);
-            scheduleNextToneStep(4200);
+            scheduleNextRefineStep(4200);
         }, delay);
     }
 
     function initMockupSequence() {
         clearMockupTimeouts();
         hasMockupInitialized = true;
+        refineCycleIndex = 0;
         renderMockupStudentMeta(currentStudentId);
         applyMockupRefine(null);
-        applyMockupTone(currentMockupTone);
         if (prefersReducedMotion.matches) {
             renderMockupText(getActiveMockupText(), 0);
             return;
@@ -598,7 +568,7 @@ function initHeroMockup() {
 
         const timer = setTimeout(() => {
             renderMockupText(getActiveMockupText(), 45);
-            scheduleNextToneStep(4200);
+            scheduleNextRefineStep(4200);
         }, 650);
         mockupActiveTimeouts.push(timer);
     }
@@ -608,37 +578,28 @@ function initHeroMockup() {
         clearMockupTimeouts();
         hasMockupInitialized = true;
         currentStudentId = studentId;
+        refineCycleIndex = 0;
         resetCopyButton();
         applyMockupRefine(null);
         renderMockupStudentMeta(studentId);
         renderMockupText(getActiveMockupText(), 24);
-        scheduleNextToneStep(8000);
-    }
-
-    function selectMockupTone(tone) {
-        clearMockupTimeouts();
-        hasMockupInitialized = true;
-        if (tone === currentMockupTone && !currentMockupRefine) {
-            scheduleNextToneStep(8000);
-            return;
-        }
-        resetCopyButton();
-        const seqIdx = TONE_SEQUENCE.indexOf(tone);
-        if (seqIdx !== -1) toneCycleIndex = (seqIdx + 1) % TONE_SEQUENCE.length;
-        applyMockupRefine(null);
-        applyMockupTone(tone);
-        renderMockupText(getActiveMockupText(), 24);
-        scheduleNextToneStep(8000);
+        scheduleNextRefineStep(8000);
     }
 
     function selectMockupRefine(refine) {
         clearMockupTimeouts();
         hasMockupInitialized = true;
+        const nextRefine = refine === null || currentMockupRefine === refine ? null : refine;
+        if (nextRefine === currentMockupRefine) {
+            scheduleNextRefineStep(8000);
+            return;
+        }
         resetCopyButton();
-        const nextRefine = currentMockupRefine === refine ? null : refine;
+        const seqIdx = REFINE_SEQUENCE.indexOf(nextRefine);
+        refineCycleIndex = seqIdx !== -1 ? (seqIdx + 1) % REFINE_SEQUENCE.length : 0;
         applyMockupRefine(nextRefine);
         renderMockupText(getActiveMockupText(), 22);
-        scheduleNextToneStep(8000);
+        scheduleNextRefineStep(8000);
     }
 
     function bindSegmentedGroup(buttons, datasetKey, onSelect) {
@@ -668,7 +629,7 @@ function initHeroMockup() {
     });
     mockupCard.addEventListener('mouseleave', () => {
         isMockupHovered = false;
-        if (hasMockupInitialized) scheduleNextToneStep(4200);
+        if (hasMockupInitialized) scheduleNextRefineStep(4200);
     });
     mockupCard.addEventListener('focusin', () => {
         isMockupFocused = true;
@@ -680,18 +641,23 @@ function initHeroMockup() {
     mockupCard.addEventListener('focusout', (e) => {
         if (!mockupCard.contains(e.relatedTarget)) {
             isMockupFocused = false;
-            if (hasMockupInitialized) scheduleNextToneStep(4200);
+            if (hasMockupInitialized) scheduleNextRefineStep(4200);
         }
     });
 
     bindSegmentedGroup(mockupStudentTabs, 'mockupStudent', selectMockupStudent);
-    bindSegmentedGroup(mockupToneBtns, 'mockupTone', selectMockupTone);
 
     mockupRefineBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
             selectMockupRefine(btn.dataset.mockupRefine);
         });
     });
+
+    if (mockupResetBtn) {
+        mockupResetBtn.addEventListener('click', () => {
+            selectMockupRefine(null);
+        });
+    }
 
     if (mockupCopyBtn) {
         mockupCopyBtn.addEventListener('click', () => {
@@ -710,7 +676,7 @@ function initHeroMockup() {
             clearMockupTimeouts();
             renderMockupText(getActiveMockupText(), 0);
         } else if (hasMockupInitialized) {
-            scheduleNextToneStep(4200);
+            scheduleNextRefineStep(4200);
         }
     });
 
@@ -719,7 +685,7 @@ function initHeroMockup() {
             isHeroVisible = entry.isIntersecting;
             if (entry.isIntersecting) {
                 if (!hasMockupInitialized) initMockupSequence();
-                else scheduleNextToneStep(4200);
+                else scheduleNextRefineStep(4200);
             } else {
                 clearMockupTimeouts();
             }

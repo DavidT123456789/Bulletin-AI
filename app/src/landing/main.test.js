@@ -41,7 +41,7 @@ describe('Landing Hero Mockup — Bouton Copier', () => {
         document.body.innerHTML = '';
     });
 
-    it('ne mute ni ne recrée les nœuds du bouton Copier lors des clics sur les tons, élèves ou retouches', async () => {
+    it('ne mute ni ne recrée les nœuds du bouton Copier lors des clics sur les élèves, retouches ou réinitialisation', async () => {
         const copyBtn = document.getElementById('mockup-copy-btn');
         const copySvg = copyBtn.querySelector('.mockup-copy-icon--copy');
         const checkSvg = copyBtn.querySelector('.mockup-copy-icon--check');
@@ -53,11 +53,11 @@ describe('Landing Hero Mockup — Bouton Copier', () => {
         });
         observer.observe(copyBtn, { childList: true, subtree: true, attributes: true, characterData: true });
 
-        document.querySelector('[data-mockup-tone="neutre"]').click();
-        document.querySelector('[data-mockup-tone="exigeant"]').click();
-        document.querySelector('[data-mockup-tone="bienveillant"]').click();
+        document.querySelector('[data-mockup-refine="encouraging"]').click();
+        document.querySelector('[data-mockup-refine="demanding"]').click();
         document.querySelector('[data-mockup-refine="concise"]').click();
         document.querySelector('[data-mockup-refine="polish"]').click();
+        document.getElementById('mockup-reset-btn').click();
         document.querySelector('[data-mockup-student="sophie"]').click();
         document.querySelector('[data-mockup-student="lucas"]').click();
 
@@ -78,8 +78,7 @@ describe('Landing Hero Mockup — Bouton Copier', () => {
         const checkSvg = copyBtn.querySelector('.mockup-copy-icon--check');
         const label = copyBtn.querySelector('.mockup-copy-label');
 
-        document.querySelector('[data-mockup-tone="exigeant"]').click();
-        document.querySelector('[data-mockup-refine="concise"]').click();
+        document.querySelector('[data-mockup-refine="demanding"]').click();
         copyBtn.click();
 
         expect(writeTextMock).toHaveBeenCalledTimes(1);
@@ -97,7 +96,7 @@ describe('Landing Hero Mockup — Bouton Copier', () => {
         expect(copyBtn.querySelector('.mockup-copy-icon--check')).toBe(checkSvg);
     });
 
-    it('réinitialise immédiatement l état Copié au changement de ton et annule le minuteur précédent', () => {
+    it('réinitialise immédiatement l état Copié au changement de retouche et annule le minuteur précédent', () => {
         const copyBtn = document.getElementById('mockup-copy-btn');
         const label = copyBtn.querySelector('.mockup-copy-label');
 
@@ -105,7 +104,7 @@ describe('Landing Hero Mockup — Bouton Copier', () => {
         expect(copyBtn.classList.contains('is-copied')).toBe(true);
 
         vi.advanceTimersByTime(1000);
-        document.querySelector('[data-mockup-tone="neutre"]').click();
+        document.querySelector('[data-mockup-refine="concise"]').click();
 
         expect(copyBtn.classList.contains('is-copied')).toBe(false);
         expect(label.textContent).toBe('Copier');
@@ -117,6 +116,40 @@ describe('Landing Hero Mockup — Bouton Copier', () => {
 
         vi.advanceTimersByTime(900);
         expect(copyBtn.classList.contains('is-copied')).toBe(false);
+    });
+
+    it('gère le cycle Premier jet <-> Retouche et la bascule du badge dispositif hors IA entre élèves', () => {
+        const encouragingBtn = document.querySelector('[data-mockup-refine="encouraging"]');
+        const versionStatus = document.getElementById('mockup-version-status');
+        const resetBtn = document.getElementById('mockup-reset-btn');
+        const badge = document.getElementById('mockup-student-badge');
+        const badgeLabel = document.getElementById('mockup-student-badge-label');
+
+        expect(versionStatus.hidden).toBe(false);
+        expect(resetBtn.hidden).toBe(true);
+        expect(badgeLabel.textContent).toBe('PAP · hors IA');
+        expect(badge.querySelector('iconify-icon')).not.toBeNull();
+
+        encouragingBtn.click();
+        expect(encouragingBtn.getAttribute('aria-pressed')).toBe('true');
+        expect(versionStatus.hidden).toBe(true);
+        expect(resetBtn.hidden).toBe(false);
+
+        resetBtn.click();
+        expect(encouragingBtn.getAttribute('aria-pressed')).toBe('false');
+        expect(versionStatus.hidden).toBe(false);
+        expect(resetBtn.hidden).toBe(true);
+
+        // Changement d'élève : Sophie (PPRE) puis Lucas (sans dispositif)
+        encouragingBtn.click();
+        document.querySelector('[data-mockup-student="sophie"]').click();
+        expect(encouragingBtn.getAttribute('aria-pressed')).toBe('false');
+        expect(badgeLabel.textContent).toBe('PPRE · hors IA');
+        expect(badge.classList.contains('is-empty')).toBe(false);
+        expect(badge.querySelector('iconify-icon')).not.toBeNull();
+
+        document.querySelector('[data-mockup-student="lucas"]').click();
+        expect(badge.classList.contains('is-empty')).toBe(true);
     });
 
     it('gère sans erreur un presse-papiers indisponible ou en échec', async () => {
