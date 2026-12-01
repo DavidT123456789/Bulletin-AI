@@ -364,8 +364,7 @@
 }
 
 .journal-ai-footer-value {
-    color: var(--text-primary-soft);
-    font-weight: 500;
+    color: var(--text-secondary);
     transition: color var(--transition-fast);
 }
 

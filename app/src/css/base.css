@@ -75,6 +75,10 @@ body {
     overflow: hidden;
 }
 
+button {
+    font-family: inherit;
+}
+
 h1,
 h2,
 h3,

@@ -1220,7 +1220,7 @@
     background: transparent;
     box-shadow: none;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--text-secondary);
     transform: none !important;
     filter: none !important;
@@ -1328,12 +1328,12 @@
 /* Generate (idle) = primary action of the footer; when ready (done), Copy becomes primary and Regenerate steps down */
 .focus-appreciation-actions #focusGenerateBtn.btn-ai:not(.is-loading) {
     color: var(--text-primary);
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .focus-appreciation-actions #focusCopyBtn.is-primary-action:not(.disabled):not(.copied):not(.copied-prompt) {
     color: var(--text-primary);
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .focus-appreciation-actions #focusCopyBtn.is-primary-action:not(.disabled):not(.copied):not(.copied-prompt) iconify-icon {
@@ -1382,11 +1382,11 @@
     }
 }
 
-/* Dirty state ("Actualiser") inside flush footer — restrained amber veil + crisp 600 ink */
+/* Dirty state ("Actualiser") inside flush footer — restrained amber veil + crisp 500 ink */
 .focus-appreciation-actions #focusGenerateBtn.btn-warning {
     background: rgba(var(--color-amber-rgb), 0.08);
     color: var(--warning-text);
-    font-weight: 600;
+    font-weight: 500;
 }
 
 [data-theme="dark"] .focus-appreciation-actions #focusGenerateBtn.btn-warning {
@@ -1426,7 +1426,7 @@
     height: auto;
     border-radius: 100px;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 400;
     transition:
         background-color var(--transition-fast),
         color var(--transition-fast),
