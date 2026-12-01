@@ -129,7 +129,7 @@
 
 .focus-header-divider {
     width: 1px;
-    height: 15px;
+    height: 16px;
     background: var(--border-color-strong);
     flex-shrink: 0;
     margin: 0 3px;
@@ -820,10 +820,10 @@
 }
 
 .focus-header.editing .focus-save-btn {
+    position: relative;
     display: flex;
     padding-left: 2px;
     border-radius: var(--radius-pill) 0 0 var(--radius-pill);
-    border-right: 1px solid var(--border-color);
     transition:
         opacity 0.22s var(--ease-spring),
         background-color var(--transition-fast),
@@ -832,6 +832,20 @@
     @starting-style {
         opacity: 0;
     }
+}
+
+/* Short centered hairline divider (uses ::before to avoid colliding with ::after mobile touch targets) */
+.focus-header.editing .focus-save-btn::before {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 16px;
+    background: var(--border-color);
+    pointer-events: none;
+    transition: opacity var(--transition-fast);
 }
 
 .focus-header.editing .focus-close-btn {
@@ -844,11 +858,19 @@
         background: var(--tonal-hover-bg);
         color: var(--text-primary);
     }
+
+    .focus-header.editing .focus-header-close-group:has(> .focus-nav-btn:hover:not(:disabled)) .focus-save-btn::before {
+        opacity: 0;
+    }
 }
 
 .focus-header.editing :is(.focus-save-btn, .focus-close-btn):active:not(:disabled) {
     transform: none;
     background: var(--tonal-active-bg);
+}
+
+.focus-header.editing .focus-header-close-group:has(> .focus-nav-btn:is(:active:not(:disabled), :focus-visible)) .focus-save-btn::before {
+    opacity: 0;
 }
 
 .focus-header.editing :is(.focus-save-btn, .focus-close-btn):focus-visible {
