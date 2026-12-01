@@ -223,7 +223,7 @@
 }
 
 .focus-polish-btn.is-polish-recommended:not(.disabled):not(.is-generating) iconify-icon {
-    color: var(--text-secondary);
+    color: var(--text-primary-soft);
     opacity: 1;
 }
 
