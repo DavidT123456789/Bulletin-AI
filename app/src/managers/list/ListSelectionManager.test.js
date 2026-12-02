@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ListSelectionManager } from './ListSelectionManager.js';
 import { appState, userSettings } from '../../state/State.js';
 import { ModalUI } from '../ModalUIManager.js';
+import { MassImportManager } from '../MassImportManager.js';
 import { AppreciationsManager } from '../AppreciationsManager.js';
 import { ClassManager } from '../ClassManager.js';
 import { ClassUIManager } from '../ClassUIManager.js';
@@ -57,6 +58,7 @@ vi.mock('../UIManager.js', () => ({
         showNotification: vi.fn(),
         showHeaderProgress: vi.fn(),
         hideHeaderProgress: vi.fn(),
+        isGenerationInProgress: vi.fn(() => false),
         updateStats: vi.fn(),
         showUndoNotification: vi.fn()
     }
@@ -69,7 +71,9 @@ vi.mock('../TooltipsManager.js', () => ({
 }));
 
 vi.mock('../MassImportManager.js', () => ({
-    MassImportManager: {}
+    MassImportManager: {
+        massImportAbortController: null
+    }
 }));
 
 vi.mock('../AppreciationsManager.js', () => ({
@@ -180,6 +184,9 @@ describe('ListSelectionManager', () => {
 
         ListSelectionManager.init(mockCallbacks);
         ListSelectionManager.clearSelections();
+        MassImportManager.massImportAbortController = null;
+        appState.activeMassAction = null;
+        UI.isGenerationInProgress.mockReturnValue(false);
     });
 
     afterEach(() => {
@@ -511,6 +518,81 @@ describe('ListSelectionManager', () => {
                 'Troisième version.'
             ]);
             expect(updated.historyPerPeriod.T1.currentIndex).toBe(2);
+        });
+
+        it('should set activeMassAction to "regenerate" (not "generate") during execution and reset it in finally even on unexpected error', async () => {
+            appState.generatedResults = [
+                { id: 'student-1', nom: 'DUPONT', prenom: 'Jean', studentData: { periods: { T1: { grade: 10 } } } }
+            ];
+
+            let actionDuringGeneration = null;
+            AppreciationsManager.generateAppreciation = vi.fn().mockImplementation(async (sd) => {
+                actionDuringGeneration = appState.activeMassAction;
+                return { id: sd.id, appreciation: 'Nouvelle appréciation', studentData: sd };
+            });
+            StudentDataManager.updateResult = vi.fn((orig, next) => ({ ...orig, ...next }));
+
+            await ListSelectionManager.bulkRegenerate(['student-1']);
+
+            expect(actionDuringGeneration).toBe('regenerate');
+            expect(appState.activeMassAction).toBeNull();
+            expect(MassImportManager.massImportAbortController).toBeNull();
+
+            // Even if an unexpected error escapes before/outside the per-student try/catch
+            mockCallbacks.setRowStatus.mockImplementationOnce(() => {
+                throw new Error('DOM failure');
+            });
+
+            await ListSelectionManager.bulkRegenerate(['student-1']);
+
+            expect(appState.activeMassAction).toBeNull();
+            expect(MassImportManager.massImportAbortController).toBeNull();
+            expect(UI.hideHeaderProgress).toHaveBeenCalledWith(true);
+        });
+
+        it('should refuse bulkRegenerate without clearing selection or calling AI when a mass action is already running', async () => {
+            const existingController = new AbortController();
+            MassImportManager.massImportAbortController = existingController;
+            appState.activeMassAction = 'generate';
+            AppreciationsManager.generateAppreciation = vi.fn();
+            ListSelectionManager.selectedIds = new Set(['student-1', 'student-2']);
+
+            await ListSelectionManager.bulkRegenerate(['student-1', 'student-2']);
+
+            expect(AppreciationsManager.generateAppreciation).not.toHaveBeenCalled();
+            expect(ListSelectionManager.selectedIds.size).toBe(2);
+            expect(MassImportManager.massImportAbortController).toBe(existingController);
+            expect(UI.showNotification).toHaveBeenCalledWith('Une génération en lot est déjà en cours.', 'info');
+        });
+
+        it('should disable bulk regenerate button in selection toolbar while a batch or single generation is active and re-enable it afterward', async () => {
+            MassImportManager.massImportAbortController = new AbortController();
+            ListSelectionManager.toggleSelection('student-1');
+
+            const regenBtn = document.querySelector('#selectionToolbar [data-bulk-action="regenerate"]');
+            expect(regenBtn).not.toBeNull();
+            expect(regenBtn.classList.contains('disabled')).toBe(true);
+            expect(regenBtn.getAttribute('aria-disabled')).toBe('true');
+            expect(regenBtn.getAttribute('data-tooltip')).toBe('Une génération IA est déjà en cours');
+
+            MassImportManager.massImportAbortController = null;
+            ListSelectionManager.updateToolbarState();
+
+            expect(regenBtn.classList.contains('disabled')).toBe(false);
+            expect(regenBtn.hasAttribute('aria-disabled')).toBe(false);
+            expect(regenBtn.getAttribute('data-tooltip')).toBe('Régénérer les appréciations sélectionnées');
+
+            // Cas génération unitaire (0/1) sans contrôleur de lot
+            UI.isGenerationInProgress.mockReturnValue(true);
+            ListSelectionManager.updateToolbarState();
+            expect(regenBtn.classList.contains('disabled')).toBe(true);
+            expect(regenBtn.getAttribute('data-tooltip')).toBe('Une génération IA est déjà en cours');
+
+            AppreciationsManager.generateAppreciation = vi.fn();
+            await ListSelectionManager.bulkRegenerate(['student-1']);
+            expect(AppreciationsManager.generateAppreciation).not.toHaveBeenCalled();
+            expect(ListSelectionManager.selectedIds.has('student-1')).toBe(true);
+            expect(UI.showNotification).toHaveBeenCalledWith('Une génération IA est déjà en cours.', 'info');
         });
     });
 

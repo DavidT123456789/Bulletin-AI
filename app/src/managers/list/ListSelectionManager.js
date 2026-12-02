@@ -199,6 +199,22 @@ export const ListSelectionManager = {
                 document.body.appendChild(toolbar);
             }
 
+            const regenBtn = toolbar.querySelector('[data-bulk-action="regenerate"]');
+            if (regenBtn) {
+                const isBusy = Boolean(MassImportManager.massImportAbortController || UI?.isGenerationInProgress?.());
+                const idleTooltip = 'Régénérer les appréciations sélectionnées';
+                const activeTooltip = isBusy ? 'Une génération IA est déjà en cours' : idleTooltip;
+                regenBtn.dataset.idleTooltip = idleTooltip;
+                regenBtn.classList.toggle('disabled', isBusy);
+                if (isBusy) regenBtn.setAttribute('aria-disabled', 'true');
+                else regenBtn.removeAttribute('aria-disabled');
+                regenBtn.setAttribute('data-tooltip', activeTooltip);
+                regenBtn.setAttribute('aria-label', activeTooltip);
+                if (!isNewToolbar) {
+                    TooltipsUI?.updateTooltip?.(regenBtn, activeTooltip);
+                }
+            }
+
             const deleteBtn = toolbar.querySelector('[data-bulk-action="delete"]');
             if (deleteBtn) {
                 const deleteMeta = StudentDataManager.getDeleteActionMeta(Array.from(this.selectedIds));
@@ -489,6 +505,14 @@ export const ListSelectionManager = {
     },
 
     async bulkRegenerate(ids) {
+        if (MassImportManager.massImportAbortController) {
+            UI?.showNotification?.('Une génération en lot est déjà en cours.', 'info');
+            return;
+        }
+        if (UI?.isGenerationInProgress?.()) {
+            UI?.showNotification?.('Une génération IA est déjà en cours.', 'info');
+            return;
+        }
         if (!navigator.onLine && !(appState.currentAIModel || '').startsWith('ollama')) {
             UI?.showNotification("Mode hors-ligne : connexion Internet requise pour régénérer avec l'IA.", "warning");
             return;
@@ -512,12 +536,10 @@ export const ListSelectionManager = {
         this.clearSelections();
 
         // 2. Initialize AbortController for global cancellation (Cancel button in header)
-        if (MassImportManager.massImportAbortController) {
-            MassImportManager.massImportAbortController.abort();
-        }
-        appState.activeMassAction = 'generate';
-        MassImportManager.massImportAbortController = new AbortController();
-        const signal = MassImportManager.massImportAbortController.signal;
+        const batchController = new AbortController();
+        appState.activeMassAction = 'regenerate';
+        MassImportManager.massImportAbortController = batchController;
+        const signal = batchController.signal;
 
         const isSameBatchContext = () =>
             (appState.currentClassId ?? null) === (batchClassId ?? null) &&
@@ -526,147 +548,160 @@ export const ListSelectionManager = {
         let successCount = 0;
         let errorCount = 0;
         let wasAborted = false;
+        let unexpectedError = false;
         let stoppedIndex = 0;
         const recentOpenings = [];
         const total = ids.length;
 
-        // 3. Set visual state "Pending Skeleton" for all selected rows
-        ids.forEach(id => this.callbacks.setRowStatus(id, 'pending-skeleton'));
+        try {
+            // 3. Set visual state "Pending Skeleton" for all selected rows
+            ids.forEach(id => this.callbacks.setRowStatus(id, 'pending-skeleton'));
 
-        // 4. Sequential processing loop
-        for (let i = 0; i < total; i++) {
-            stoppedIndex = i;
-            if (signal.aborted) {
-                wasAborted = true;
-                break;
-            }
-
-            const id = ids[i];
-            const resultIndex = appState.generatedResults.findIndex(r => r.id === id);
-            if (resultIndex === -1) continue;
-
-            const originalResult = appState.generatedResults[resultIndex];
-
-            UI.showHeaderProgress(i + 1, total);
-
-            // Set current row status to "Generating" and sync focus panel if open
-            if (isSameBatchContext()) {
-                this.callbacks.setRowStatus(id, 'generating');
-                FocusPanelManager?.handleExternalGenerationStart?.(id);
-            }
-
-            try {
-                // Prepare Data (deep clone to avoid mutating original state if aborted)
-                const updatedStudentData = Utils.deepClone(originalResult.studentData || {});
-                updatedStudentData.id = id;
-                updatedStudentData.classId = originalResult.classId ?? batchClassId;
-                updatedStudentData.currentPeriod = batchPeriod;
-                updatedStudentData.subject = appState.useSubjectPersonalization ? appState.currentSubject : 'Générique';
-                updatedStudentData.currentAIModel = appState.currentAIModel;
-
-                // Call AI Service directly (passing signal for cancellation + anti-repetition window)
-                const newResult = await AppreciationsManager.generateAppreciation(updatedStudentData, false, null, signal, 'single-student', { recentOpenings });
-                newResult.classId = originalResult.classId ?? batchClassId;
-                newResult.generationPeriod = batchPeriod;
-
-                // Update State (promptHash, copied=false, legacy history migration and version history handled by updateResult)
-                const updatedResult = StudentDataManager.updateResult(
-                    appState.generatedResults[resultIndex],
-                    newResult
-                );
-
-                // Update Filtered Results Sync
-                const filteredIndex = appState.filteredResults.findIndex(r => r.id === id);
-                if (filteredIndex > -1) {
-                    appState.filteredResults[filteredIndex] = updatedResult;
-                }
-
-                successCount++;
-
-                // Update UI Row (with animated reveal) and Focus Panel in parallel if still on the same class/period
-                if (isSameBatchContext()) {
-                    const rowPromise = typeof this.callbacks.updateRow === 'function'
-                        ? this.callbacks.updateRow(id, updatedResult, true)
-                        : Promise.resolve(this.callbacks.updateStudentRow(id));
-                    await Promise.all([
-                        rowPromise,
-                        FocusPanelManager?.handleExternalGenerationComplete?.(id, updatedResult, true)
-                    ]);
-                }
-
-            } catch (e) {
-                if (e.name === 'AbortError' || signal.aborted) {
+            // 4. Sequential processing loop
+            for (let i = 0; i < total; i++) {
+                stoppedIndex = i;
+                if (signal.aborted) {
                     wasAborted = true;
-                    if (isSameBatchContext()) {
-                        FocusPanelManager?.handleExternalGenerationComplete?.(id, originalResult, false, { cancelled: true });
-                    }
                     break;
                 }
 
-                errorCount++;
-                const msg = Utils.translateErrorMessage(e.message);
+                const id = ids[i];
+                const resultIndex = appState.generatedResults.findIndex(r => r.id === id);
+                if (resultIndex === -1) continue;
 
-                // Create Error Result
-                const errorResult = AppreciationsManager.createResultObject(
-                    originalResult.nom,
-                    originalResult.prenom,
-                    originalResult.appreciation || '', // Keep existing if any
-                    originalResult.evolutions,
-                    { ...originalResult.studentData, currentPeriod: batchPeriod },
-                    originalResult.studentData.prompts || {},
-                    originalResult.tokenUsage || {},
-                    `Erreur IA : ${msg}.`
-                );
-                errorResult.classId = originalResult.classId ?? batchClassId;
+                const originalResult = appState.generatedResults[resultIndex];
 
-                const updatedErrorResult = StudentDataManager.updateResult(appState.generatedResults[resultIndex], errorResult);
+                UI.showHeaderProgress(i + 1, total);
 
-                // Update Filtered Results Sync (Error case)
-                const filteredIndex = appState.filteredResults.findIndex(r => r.id === id);
-                if (filteredIndex > -1) {
-                    appState.filteredResults[filteredIndex] = updatedErrorResult;
-                }
-
+                // Set current row status to "Generating" and sync focus panel if open
                 if (isSameBatchContext()) {
-                    this.callbacks.updateStudentRow(id);
-                    await FocusPanelManager?.handleExternalGenerationComplete?.(id, updatedErrorResult, false);
+                    this.callbacks.setRowStatus(id, 'generating');
+                    FocusPanelManager?.handleExternalGenerationStart?.(id);
+                }
+
+                try {
+                    // Prepare Data (deep clone to avoid mutating original state if aborted)
+                    const updatedStudentData = Utils.deepClone(originalResult.studentData || {});
+                    updatedStudentData.id = id;
+                    updatedStudentData.classId = originalResult.classId ?? batchClassId;
+                    updatedStudentData.currentPeriod = batchPeriod;
+                    updatedStudentData.subject = appState.useSubjectPersonalization ? appState.currentSubject : 'Générique';
+                    updatedStudentData.currentAIModel = appState.currentAIModel;
+
+                    // Call AI Service directly (passing signal for cancellation + anti-repetition window)
+                    const newResult = await AppreciationsManager.generateAppreciation(updatedStudentData, false, null, signal, 'single-student', { recentOpenings });
+                    newResult.classId = originalResult.classId ?? batchClassId;
+                    newResult.generationPeriod = batchPeriod;
+
+                    // Update State (promptHash, copied=false, legacy history migration and version history handled by updateResult)
+                    const updatedResult = StudentDataManager.updateResult(
+                        appState.generatedResults[resultIndex],
+                        newResult
+                    );
+
+                    // Update Filtered Results Sync
+                    const filteredIndex = appState.filteredResults.findIndex(r => r.id === id);
+                    if (filteredIndex > -1) {
+                        appState.filteredResults[filteredIndex] = updatedResult;
+                    }
+
+                    successCount++;
+
+                    // Update UI Row (with animated reveal) and Focus Panel in parallel if still on the same class/period
+                    if (isSameBatchContext()) {
+                        const rowPromise = typeof this.callbacks.updateRow === 'function'
+                            ? this.callbacks.updateRow(id, updatedResult, true)
+                            : Promise.resolve(this.callbacks.updateStudentRow(id));
+                        await Promise.all([
+                            rowPromise,
+                            FocusPanelManager?.handleExternalGenerationComplete?.(id, updatedResult, true)
+                        ]);
+                    }
+
+                } catch (e) {
+                    if (e.name === 'AbortError' || signal.aborted) {
+                        wasAborted = true;
+                        if (isSameBatchContext()) {
+                            FocusPanelManager?.handleExternalGenerationComplete?.(id, originalResult, false, { cancelled: true });
+                        }
+                        break;
+                    }
+
+                    errorCount++;
+                    const msg = Utils.translateErrorMessage(e.message);
+
+                    // Create Error Result
+                    const errorResult = AppreciationsManager.createResultObject(
+                        originalResult.nom,
+                        originalResult.prenom,
+                        originalResult.appreciation || '', // Keep existing if any
+                        originalResult.evolutions,
+                        { ...originalResult.studentData, currentPeriod: batchPeriod },
+                        originalResult.studentData.prompts || {},
+                        originalResult.tokenUsage || {},
+                        `Erreur IA : ${msg}.`
+                    );
+                    errorResult.classId = originalResult.classId ?? batchClassId;
+
+                    const updatedErrorResult = StudentDataManager.updateResult(appState.generatedResults[resultIndex], errorResult);
+
+                    // Update Filtered Results Sync (Error case)
+                    const filteredIndex = appState.filteredResults.findIndex(r => r.id === id);
+                    if (filteredIndex > -1) {
+                        appState.filteredResults[filteredIndex] = updatedErrorResult;
+                    }
+
+                    if (isSameBatchContext()) {
+                        this.callbacks.updateStudentRow(id);
+                        await FocusPanelManager?.handleExternalGenerationComplete?.(id, updatedErrorResult, false);
+                    }
                 }
             }
-        }
-
-        // 5. Cleanup & Feedback
-        appState.activeMassAction = null;
-        MassImportManager.massImportAbortController = null;
-        UI.hideHeaderProgress(errorCount > 0 || wasAborted);
-
-        if (wasAborted) {
-            if (successCount > 0) {
-                UI.showNotification(
-                    `Régénération interrompue (${successCount}/${total} régénérée${successCount > 1 ? 's' : ''}).`,
-                    'info'
-                );
+        } catch (e) {
+            unexpectedError = true;
+            console.error('Erreur inattendue lors de la régénération de la sélection :', e);
+            UI?.showNotification?.('Une erreur inattendue est survenue lors de la régénération.', 'error');
+        } finally {
+            // 5. Cleanup & Feedback
+            const isOwner = MassImportManager.massImportAbortController === batchController;
+            if (isOwner) {
+                appState.activeMassAction = null;
+                MassImportManager.massImportAbortController = null;
+                UI.hideHeaderProgress(errorCount > 0 || wasAborted || unexpectedError);
             }
-            // Restore visual state only for remaining rows still showing "En file" / "Génération..."
-            if (isSameBatchContext()) {
-                for (let j = stoppedIndex; j < total; j++) {
-                    this.callbacks.updateStudentRow(ids[j]);
+
+            if (wasAborted) {
+                if (successCount > 0) {
+                    UI.showNotification(
+                        `Régénération interrompue (${successCount}/${total} régénérée${successCount > 1 ? 's' : ''}).`,
+                        'info'
+                    );
                 }
+                // Restore visual state only for remaining rows still showing "En file" / "Génération..."
+                if (isSameBatchContext() && isOwner) {
+                    for (let j = stoppedIndex; j < total; j++) {
+                        this.callbacks.updateStudentRow(ids[j]);
+                    }
+                }
+            } else if (!unexpectedError && errorCount > 0) {
+                const errorMsg = successCount > 0
+                    ? `${successCount}/${total} régénérée${successCount > 1 ? 's' : ''} (${errorCount} erreur${errorCount > 1 ? 's' : ''}).`
+                    : `${errorCount} erreur${errorCount > 1 ? 's' : ''} lors de la régénération.`;
+                UI.showNotification(errorMsg, 'warning');
+                if (successCount > 0) UI?.recordSupportMilestone?.('batch-complete');
+            } else if (!unexpectedError) {
+                UI.showNotification(`Régénération terminée (${successCount}/${total}).`, 'success');
+                if (successCount > 0) UI?.recordSupportMilestone?.('batch-complete');
             }
-        } else if (errorCount > 0) {
-            const errorMsg = successCount > 0
-                ? `${successCount}/${total} régénérée${successCount > 1 ? 's' : ''} (${errorCount} erreur${errorCount > 1 ? 's' : ''}).`
-                : `${errorCount} erreur${errorCount > 1 ? 's' : ''} lors de la régénération.`;
-            UI.showNotification(errorMsg, 'warning');
-            if (successCount > 0) UI?.recordSupportMilestone?.('batch-complete');
-        } else {
-            UI.showNotification(`Régénération terminée (${successCount}/${total}).`, 'success');
-            if (successCount > 0) UI?.recordSupportMilestone?.('batch-complete');
-        }
 
-        StorageManager.saveAppState();
-        UI?.updateStats?.();
-        UI?.updateControlButtons?.();
-        ResultsUIManager?.updateGenerateButtonState?.();
+            StorageManager.saveAppState();
+            UI?.updateStats?.();
+            UI?.updateControlButtons?.();
+            ResultsUIManager?.updateGenerateButtonState?.();
+            if (this.selectedIds.size > 0) {
+                this.updateToolbarState();
+            }
+        }
     },
 
     async bulkCopy(ids) {

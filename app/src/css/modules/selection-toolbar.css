@@ -79,7 +79,7 @@
     color: var(--text-primary);
 }
 
-:is(.btn-deselect, .btn-select-all-link, .btn-selection-action):active {
+:is(.btn-deselect, .btn-select-all-link, .btn-selection-action:not(.disabled)):active {
     background: var(--item-active-bg);
     transform: scale(0.96);
 }
@@ -197,22 +197,27 @@
     font-size: 18px;
 }
 
+.btn-selection-action.disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 .btn-selection-action.danger:focus-visible {
     background: var(--error-light);
     color: var(--error-text);
 }
 
 @media (hover: hover) and (pointer: fine) {
-    :is(.btn-deselect, .btn-select-all-link, .btn-selection-action):hover {
+    :is(.btn-deselect, .btn-select-all-link, .btn-selection-action:not(.disabled)):hover {
         background: var(--item-hover-bg);
         color: var(--text-primary);
     }
 
-    .btn-selection-action:not(.icon-only):hover iconify-icon {
+    .btn-selection-action:not(.icon-only):not(.disabled):hover iconify-icon {
         color: currentColor;
     }
 
-    .btn-selection-action.danger:hover {
+    .btn-selection-action.danger:not(.disabled):hover {
         background: var(--error-light);
         color: var(--error-text);
     }

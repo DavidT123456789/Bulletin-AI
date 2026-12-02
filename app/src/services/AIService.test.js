@@ -1119,14 +1119,14 @@ describe('AIService', () => {
         it('should skip timeout retry when fallback alternatives exist and isolate HTTP 401 to the failing provider', async () => {
             const { appState } = await import('../state/State.js');
             resetAllProviderKeys(appState);
-            appState.currentAIModel = 'albert-openweight-medium';
-            appState.albertApiKey = 'sk-albert-expired';
+            appState.currentAIModel = 'groq-gpt-oss-120b';
+            appState.groqApiKey = 'gsk-expired';
             appState.googleApiKey = 'AIzaSy-valid-google-key';
 
             const calls = [];
             vi.spyOn(AIService, 'callAI').mockImplementation(async (_prompt, opts) => {
                 calls.push({ model: opts.modelOverride, retryOnTimeout: opts.retryOnTimeout });
-                if (opts.modelOverride === 'albert-openweight-medium') {
+                if (opts.modelOverride === 'groq-gpt-oss-120b') {
                     throw new Error('Erreur API 401: Unauthorized');
                 }
                 if (opts.modelOverride === 'gemini-4-hydrogen') {
@@ -1144,9 +1144,9 @@ describe('AIService', () => {
 
             expect(result.text).toBe('Réponse rapide');
             expect(result.modelUsed).toBe('gemini-3.6-flash');
-            // Albert 401 court-circuite albert-gemma-4-31b et bascule directement sur Google ; retryOnTimeout=false
+            // Groq 401 court-circuite groq-gpt-oss-20b et bascule directement sur Google ; retryOnTimeout=false
             expect(calls).toEqual([
-                { model: 'albert-openweight-medium', retryOnTimeout: false },
+                { model: 'groq-gpt-oss-120b', retryOnTimeout: false },
                 { model: 'gemini-4-hydrogen', retryOnTimeout: false },
                 { model: 'gemini-3.6-flash', retryOnTimeout: false }
             ]);

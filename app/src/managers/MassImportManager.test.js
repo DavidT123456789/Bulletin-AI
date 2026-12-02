@@ -555,5 +555,42 @@ describe('MassImportManager', () => {
             delete mockUI.checkAPIKeyPresence;
             processSpy.mockRestore();
         });
+
+        it('refuse de démarrer generateAllPending ou processMassImport si une génération en lot est déjà active', async () => {
+            const activeController = new AbortController();
+            MassImportManager.massImportAbortController = activeController;
+            appState.activeMassAction = 'regenerate';
+
+            await MassImportManager.generateAllPending();
+            await MassImportManager.processMassImport([{ nom: 'DUPONT', prenom: 'Jean', periods: { T1: { grade: 12 } } }], 0);
+
+            expect(mockAm.generateAppreciation).not.toHaveBeenCalled();
+            expect(MassImportManager.massImportAbortController).toBe(activeController);
+            expect(appState.activeMassAction).toBe('regenerate');
+            expect(mockUI.showNotification).toHaveBeenCalledWith('Une génération en lot est déjà en cours.', 'info');
+        });
+    });
+
+    describe('processMassImport — garde d\'ownership en finally', () => {
+        it('ne nettoie pas l\'état global d\'un autre lot si massImportAbortController a été remplacé pendant l\'exécution', async () => {
+            const foreignController = new AbortController();
+            mockAm.generateAppreciation.mockImplementationOnce(async () => {
+                mockAm.renderResults.mockClear();
+                MassImportManager.massImportAbortController = foreignController;
+                appState.activeMassAction = 'regenerate';
+                const err = new Error('Annulé');
+                err.name = 'AbortError';
+                throw err;
+            });
+
+            await MassImportManager.processMassImport([
+                { nom: 'DURAND', prenom: 'Léa', periods: { T1: { grade: 14 } } }
+            ], 0);
+
+            expect(MassImportManager.massImportAbortController).toBe(foreignController);
+            expect(appState.activeMassAction).toBe('regenerate');
+            expect(mockUI.hideHeaderProgress).not.toHaveBeenCalled();
+            expect(mockAm.renderResults).not.toHaveBeenCalled();
+        });
     });
 });

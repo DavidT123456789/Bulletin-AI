@@ -29,11 +29,21 @@ export const MassImportManager = {
     massImportAbortController: null,
 
     async processMassImport(studentsToProcess, ignoredCount) {
+        if (this.massImportAbortController) {
+            UI?.showNotification?.('Une génération en lot est déjà en cours.', 'info');
+            return;
+        }
+        if (UI?.isGenerationInProgress?.()) {
+            UI?.showNotification?.('Une génération IA est déjà en cours.', 'info');
+            return;
+        }
+
         const batchClassId = appState.currentClassId;
         const batchPeriod = appState.currentPeriod;
 
-        this.massImportAbortController = new AbortController();
-        const signal = this.massImportAbortController.signal;
+        const batchController = new AbortController();
+        this.massImportAbortController = batchController;
+        const signal = batchController.signal;
         appState.importJustCompleted = false;
         appState.activeMassAction = 'generate';
 
@@ -281,14 +291,17 @@ export const MassImportManager = {
             UI.showNotification("Une erreur inattendue est survenue durant la génération.", 'error');
         } finally {
             const hasErrors = failedImports.length > 0;
-            appState.activeMassAction = null;
-            UI.hideHeaderProgress(hasErrors || wasAborted);
-            this.massImportAbortController = null;
-            NotificationCoalescer.reset();
+            const isOwner = this.massImportAbortController === batchController;
+            if (isOwner) {
+                appState.activeMassAction = null;
+                this.massImportAbortController = null;
+                UI.hideHeaderProgress(hasErrors || wasAborted);
+                NotificationCoalescer.reset();
 
-            Am.renderResults();
+                Am.renderResults();
 
-            bus.emit(EVENTS.STUDENTS_UPDATED);
+                bus.emit(EVENTS.STUDENTS_UPDATED);
+            }
         }
     },
 
@@ -419,6 +432,14 @@ export const MassImportManager = {
      * Appelé par le bouton "Générer les appréciations" dans la toolbar
      */
     async generateAllPending() {
+        if (this.massImportAbortController) {
+            UI?.showNotification?.('Une génération en lot est déjà en cours.', 'info');
+            return;
+        }
+        if (UI?.isGenerationInProgress?.()) {
+            UI?.showNotification?.('Une génération IA est déjà en cours.', 'info');
+            return;
+        }
         if (!navigator.onLine && !(appState.currentAIModel || '').startsWith('ollama')) {
             UI?.showNotification("Mode hors-ligne : connexion Internet requise pour générer avec l'IA.", "warning");
             return;

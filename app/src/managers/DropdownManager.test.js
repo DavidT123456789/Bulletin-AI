@@ -208,7 +208,7 @@ describe('DropdownManager', () => {
             document.body.innerHTML = `
                 <select id="aiModelSelect">
                     <optgroup label="Albert API (Gouv.fr) — QUOTA GRATUIT">
-                        <option value="albert-large" selected>Mistral Small 3.2 24B (Recommandé)</option>
+                        <option value="albert-openweight-medium" selected>Gemma 4 31B (Recommandé)</option>
                     </optgroup>
                     <optgroup label="OpenRouter — PAYANT">
                         <option value="or-free" disabled>Llama 3.3 (Gratuit)</option>
@@ -224,10 +224,10 @@ describe('DropdownManager', () => {
             const wrapper = DropdownManager.enhance(selectEl);
 
             // Trigger épuré sans "(Recommandé)"
-            expect(wrapper.querySelector('.value-text').textContent).toBe('Mistral Small 3.2 24B');
+            expect(wrapper.querySelector('.value-text').textContent).toBe('Gemma 4 31B');
 
             // Option avec badge sans parenthèses et coche dans la gouttière gauche (avant le texte)
-            const firstOpt = wrapper.querySelector('.custom-dropdown-option[data-value="albert-large"]');
+            const firstOpt = wrapper.querySelector('.custom-dropdown-option[data-value="albert-openweight-medium"]');
             const badge = firstOpt.querySelector('.model-dropdown-item-badge');
             expect(badge).not.toBeNull();
             expect(badge.textContent).toBe('Recommandé');

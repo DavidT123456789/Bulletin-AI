@@ -14,6 +14,7 @@ import { StorageManager } from '../StorageManager.js';
 import { EventHandlersManager } from '../EventHandlersManager.js';
 import { SettingsModalListeners } from './SettingsModalListeners.js';
 import { MassImportManager } from '../MassImportManager.js';
+import { AppreciationsManager } from '../AppreciationsManager.js';
 import { FocusPanelManager } from '../FocusPanelManager.js';
 import { FocusPanelAnalysis } from '../FocusPanelAnalysis.js';
 import { ModelSelectionManager } from '../ModelSelectionManager.js';
@@ -316,8 +317,9 @@ export const GeneralListeners = {
         addClickListener(DOM.dashCancelBtn, async (e) => {
             e && e.stopPropagation(); // Prevent opening settings
 
-            // 1. Cancel mass import if running
+            // 1. Cancel mass import and any inline single regeneration if running
             MassImportManager.cancelImport();
+            AppreciationsManager.cancelSingleRegenerations?.();
 
             // 2. Cancel Focus Panel active generations (appreciation, refinements, analysis)
             if (FocusPanelManager._activeGenerations && FocusPanelManager._activeGenerations.size > 0) {

@@ -111,7 +111,7 @@ export const API_KEY_PROVIDER_IDS = ['google', 'albert', 'groq', 'openrouter', '
 export const FALLBACK_PROVIDER_ORDER = ['albert', 'google', 'groq', 'openrouter', 'mistral', 'ollama', 'openai', 'anthropic'];
 
 /**
- * Registre unifié des modèles IA (30 modèles actifs dans le sélecteur + 18 alias historiques).
+ * Registre unifié des modèles IA (29 modèles actifs dans le sélecteur + 19 alias historiques).
  */
 export const AI_MODELS = {
     // 1. GOOGLE GEMINI
@@ -226,20 +226,8 @@ export const AI_MODELS = {
         id: 'albert-openweight-medium',
         providerId: 'albert',
         apiModelId: 'openweight-medium',
-        shortName: 'Mistral Small 3.2 24B',
-        qualifier: 'Recommandé',
-        selectorGroup: 'Albert API (Gouv.fr) — QUOTA GRATUIT',
-        inSelector: true,
-        isReasoning: false,
-        timeoutMs: 25000,
-        costs: { input: 0, output: 0 },
-    },
-    'albert-gemma-4-31b': {
-        id: 'albert-gemma-4-31b',
-        providerId: 'albert',
-        apiModelId: 'gemma-4-31b-it',
         shortName: 'Gemma 4 31B',
-        qualifier: 'Rédaction',
+        qualifier: 'Recommandé',
         selectorGroup: 'Albert API (Gouv.fr) — QUOTA GRATUIT',
         inSelector: true,
         isReasoning: false,
@@ -247,6 +235,16 @@ export const AI_MODELS = {
         costs: { input: 0, output: 0 },
     },
     // Alias rétrocompatibles Albert
+    'albert-gemma-4-31b': {
+        id: 'albert-gemma-4-31b',
+        providerId: 'albert',
+        apiModelId: 'gemma-4-31b-it',
+        shortName: 'Gemma 4 31B',
+        inSelector: false,
+        isReasoning: false,
+        timeoutMs: 30000,
+        costs: { input: 0, output: 0 },
+    },
     'albert-openweight-large': {
         id: 'albert-openweight-large',
         providerId: 'albert',
@@ -823,7 +821,7 @@ export const PROVIDER_DEFAULT_MODELS = {
 
 export const PROVIDER_SHOWCASE_MODELS = {
     google: ['gemini-4-hydrogen', 'gemini-3.6-flash', 'gemini-3.8-flash'],
-    albert: ['albert-openweight-medium', 'albert-gemma-4-31b'],
+    albert: ['albert-openweight-medium'],
     groq: ['groq-gpt-oss-120b', 'groq-gpt-oss-20b'],
     anthropic: ['anthropic-claude-sonnet-5-5', 'anthropic-claude-haiku-5-5', 'anthropic-claude-opus-5-5'],
     mistral: ['mistral-direct-small-latest', 'mistral-direct-large-latest'],
@@ -872,7 +870,8 @@ export const LEGACY_MODEL_MIGRATIONS = Object.freeze({
     'groq-llama-3.1-8b': 'groq-gpt-oss-20b',
     'groq-gemma-2-9b': 'groq-gpt-oss-20b',
     'albert-openweight-small': 'albert-openweight-medium',
-    'albert-openweight-large': 'albert-gemma-4-31b',
+    'albert-openweight-large': 'albert-openweight-medium',
+    'albert-gemma-4-31b': 'albert-openweight-medium',
 });
 
 /**

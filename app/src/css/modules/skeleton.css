@@ -272,15 +272,19 @@
     gap: 7px;
     padding: 6px 14px;
     border-radius: var(--radius-pill);
+    background: var(--surface-color);
+    background-clip: padding-box;
+    border: 1px solid var(--border-color);
     font-size: 12px;
     font-weight: 500;
     line-height: 1;
     height: 30px;
     box-sizing: border-box;
-    transition: all var(--transition-base) ease;
+    transition: background var(--transition-base) ease,
+        border-color var(--transition-base) ease,
+        box-shadow var(--transition-base) ease,
+        color var(--transition-base) ease;
     z-index: 2;
-    backdrop-filter: blur(12px) saturate(160%);
-    -webkit-backdrop-filter: blur(12px) saturate(160%);
     pointer-events: none;
     user-select: none;
     white-space: nowrap;
@@ -336,16 +340,14 @@
     height: 10px;
 }
 
-/* État: En file d'attente (second plan, bordure continue discrète) */
+/* État: En file d'attente (second plan, surface opaque nette) */
 .generating-badge.pending {
-    background: rgba(var(--surface-color-rgb), 0.84);
-    border: 1px solid var(--border-color);
     color: var(--text-tertiary);
-    box-shadow: var(--floating-capsule-shadow);
+    box-shadow: var(--shadow-sm);
 }
 
 [data-theme="dark"] .generating-badge.pending {
-    background: rgba(var(--surface-color-rgb), 0.78);
+    background: var(--dropdown-bg);
     border-color: var(--border-default);
     color: var(--text-secondary);
 }
@@ -356,34 +358,21 @@
     opacity: 0.85;
 }
 
-/* État: Génération active (premier plan élevé, strictement neutre et haut contraste) */
+/* État: Génération active (premier plan élevé, surface opaque nette et haut contraste) */
 .generating-badge.active {
-    background: rgba(var(--surface-color-rgb), 0.96);
-    border: 1px solid var(--border-color-strong);
     color: var(--text-primary);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.09), 0 1px 2px rgba(0, 0, 0, 0.05);
-    animation: badge-subtle-pulse 2s ease-in-out infinite;
+    box-shadow: var(--shadow-md);
 }
 
 [data-theme="dark"] .generating-badge.active {
-    background: color-mix(in srgb, var(--surface-2) 92%, transparent);
-    border-color: rgba(255, 255, 255, 0.14);
+    background: var(--surface-2);
+    border-color: var(--border-color-strong);
     color: var(--text-primary);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36), 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
 .generating-badge.active iconify-icon,
 .generating-badge.active i {
     color: var(--text-primary);
-}
-
-@keyframes badge-subtle-pulse {
-    0%, 100% {
-        transform: translate(-50%, -50%) scale(1);
-    }
-    50% {
-        transform: translate(-50%, -50%) scale(1.02);
-    }
 }
 
 /* ====================================================================

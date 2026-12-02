@@ -84,7 +84,7 @@ export const SettingsUIManager = {
             if (!hintEl) return;
 
             const models = PROVIDER_SHOWCASE_MODELS[provider] || [];
-            const labelText = provider === 'ollama' ? 'Recommandés :' : 'Modèles :';
+            const labelText = provider === 'ollama' ? 'Recommandés :' : (models.length === 1 ? 'Modèle :' : 'Modèles :');
 
             const chipsHtml = models.map(id => {
                 const rawName = MODEL_SHORT_NAMES[id] || id;

@@ -1122,6 +1122,81 @@ describe('UIManager', () => {
             expect(dashboard.classList.contains('generating')).toBe(false);
             expect(fill.style.width).toBe('0%');
         });
+
+        it('synchronise les boutons inline et de sélection selon activeMassAction et restaure immédiatement à hideHeaderProgress', async () => {
+            const { appState } = await import('../state/State.js');
+
+            const generateBtn = document.createElement('button');
+            generateBtn.id = 'generateBtnInline';
+            generateBtn.dataset.tooltip = 'Générer 1 appréciation en attente (S2)';
+
+            const updateBtn = document.createElement('button');
+            updateBtn.id = 'updateBtnInline';
+            updateBtn.dataset.tooltip = 'Actualiser 2 appréciations modifiées (S2)';
+
+            const toolbar = document.createElement('div');
+            toolbar.id = 'selectionToolbar';
+            const toolbarRegenBtn = document.createElement('button');
+            toolbarRegenBtn.dataset.bulkAction = 'regenerate';
+            toolbarRegenBtn.setAttribute('data-tooltip', 'Régénérer les appréciations sélectionnées');
+            toolbar.appendChild(toolbarRegenBtn);
+
+            document.body.append(generateBtn, updateBtn, toolbar);
+
+            try {
+                // Cas 1 : régénération d'une sélection ('regenerate') -> #generateBtnInline grisé (pas .loading)
+                appState.activeMassAction = 'regenerate';
+                UI.showHeaderProgress(1, 3);
+
+                expect(generateBtn.classList.contains('loading')).toBe(false);
+                expect(generateBtn.classList.contains('disabled')).toBe(true);
+                expect(generateBtn.dataset.tooltip).toBe('Une génération IA est déjà en cours');
+                expect(updateBtn.classList.contains('disabled')).toBe(true);
+                expect(toolbarRegenBtn.classList.contains('disabled')).toBe(true);
+
+                // Cas 2 : génération des en attente ('generate') -> #generateBtnInline en .loading avec tooltip annulation
+                appState.activeMassAction = 'generate';
+                UI.showHeaderProgress(1, 2);
+
+                expect(generateBtn.classList.contains('loading')).toBe(true);
+                expect(generateBtn.classList.contains('disabled')).toBe(false);
+                expect(generateBtn.dataset.tooltip).toBe('Cliquer pour annuler la génération');
+
+                // À la fin : les boutons et tooltips sont restaurés immédiatement avant même le délai d'1s de la pilule
+                appState.activeMassAction = null;
+                UI.hideHeaderProgress(false);
+
+                expect(dashboard.classList.contains('generating')).toBe(true);
+                expect(generateBtn.classList.contains('loading')).toBe(false);
+                expect(generateBtn.classList.contains('disabled')).toBe(false);
+                expect(generateBtn.dataset.tooltip).toBe('Générer 1 appréciation en attente (S2)');
+                expect(updateBtn.dataset.tooltip).toBe('Actualiser 2 appréciations modifiées (S2)');
+                expect(toolbarRegenBtn.classList.contains('disabled')).toBe(false);
+                expect(toolbarRegenBtn.getAttribute('data-tooltip')).toBe('Régénérer les appréciations sélectionnées');
+
+                vi.advanceTimersByTime(1000);
+                expect(dashboard.classList.contains('generating')).toBe(false);
+            } finally {
+                appState.activeMassAction = null;
+                generateBtn.remove();
+                updateBtn.remove();
+                toolbar.remove();
+            }
+        });
+
+        it('isGenerationInProgress() reflète la génération unitaire (0/1) et repasse à false dès hideHeaderProgress()', () => {
+            expect(UI.isGenerationInProgress()).toBe(false);
+
+            UI.showHeaderProgress(0, 1);
+            expect(UI.isGenerationInProgress()).toBe(true);
+
+            UI.hideHeaderProgress(false);
+            expect(dashboard.classList.contains('generating')).toBe(true);
+            expect(UI.isGenerationInProgress()).toBe(false);
+
+            vi.advanceTimersByTime(1000);
+            expect(UI.isGenerationInProgress()).toBe(false);
+        });
     });
 
     describe('highlightSettingsElement', () => {

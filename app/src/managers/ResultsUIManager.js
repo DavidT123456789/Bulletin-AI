@@ -637,9 +637,11 @@ export const ResultsUIManager = {
         
         const needsUpdateCount = errorUpdateCount + dirtyUpdateCount;
 
-        const isGenerating = MassImportManager.massImportAbortController !== null;
+        const isMassGenerating = Boolean(MassImportManager.massImportAbortController);
+        const isBusy = isMassGenerating || Boolean(UI?.isGenerationInProgress?.());
         const isOllama = (appState.currentAIModel || '').startsWith('ollama');
         const isOfflineCloud = !navigator.onLine && !isOllama;
+        const busyTooltip = 'Une génération IA est déjà en cours';
 
         // === GENERATE BUTTON ===
         const generateBtn = document.getElementById('generateBtnInline');
@@ -652,9 +654,11 @@ export const ResultsUIManager = {
             if (pendingCount > 0) {
                 if (badge) badge.textContent = pendingCount;
                 const periodLabel = Utils.getPeriodLabel(appState.currentPeriod, false);
-                generateBtn.dataset.tooltip = isOfflineCloud
+                const idleTooltip = isOfflineCloud
                     ? "Connexion Internet requise pour générer avec l'IA"
                     : `Générer ${pendingCount} appréciation${pendingCount > 1 ? 's' : ''} en attente (${periodLabel})`;
+                generateBtn.dataset.idleTooltip = idleTooltip;
+                generateBtn.dataset.tooltip = idleTooltip;
 
                 if (wasHidden) {
                     generateBtn.classList.add('animate-in');
@@ -662,15 +666,16 @@ export const ResultsUIManager = {
                 }
             }
 
-            if (isGenerating && appState.activeMassAction === 'generate') {
+            if (isMassGenerating && appState.activeMassAction === 'generate') {
                 generateBtn.classList.add('loading');
                 generateBtn.classList.remove('disabled');
                 generateBtn.disabled = false;
                 generateBtn.dataset.tooltip = 'Cliquer pour annuler la génération';
-            } else if (isGenerating) {
+            } else if (isBusy) {
                 generateBtn.classList.remove('loading');
                 generateBtn.classList.add('disabled');
                 generateBtn.disabled = false;
+                generateBtn.dataset.tooltip = busyTooltip;
             } else {
                 generateBtn.classList.remove('loading', 'disabled');
                 generateBtn.disabled = false;
@@ -703,6 +708,7 @@ export const ResultsUIManager = {
                 } else {
                     tooltipText = `Actualiser ${dirtyUpdateCount} appréciation${dirtyUpdateCount > 1 ? 's' : ''} modifiée${dirtyUpdateCount > 1 ? 's' : ''} (${periodLabel})`;
                 }
+                updateBtn.dataset.idleTooltip = tooltipText;
                 updateBtn.dataset.tooltip = tooltipText;
 
                 if (wasHidden) {
@@ -711,15 +717,16 @@ export const ResultsUIManager = {
                 }
             }
 
-            if (isGenerating && appState.activeMassAction === 'update') {
+            if (isMassGenerating && appState.activeMassAction === 'update') {
                 updateBtn.classList.add('loading');
                 updateBtn.classList.remove('disabled');
                 updateBtn.disabled = false;
                 updateBtn.dataset.tooltip = "Cliquer pour annuler l'actualisation";
-            } else if (isGenerating) {
+            } else if (isBusy) {
                 updateBtn.classList.remove('loading');
                 updateBtn.classList.add('disabled');
                 updateBtn.disabled = false;
+                updateBtn.dataset.tooltip = busyTooltip;
             } else {
                 updateBtn.classList.remove('loading', 'disabled');
                 updateBtn.disabled = false;
@@ -907,6 +914,14 @@ export const ResultsUIManager = {
      * Used by the "Actualiser" button
      */
     async regenerateDirty() {
+        if (MassImportManager.massImportAbortController) {
+            UI?.showNotification?.('Une génération en lot est déjà en cours.', 'info');
+            return;
+        }
+        if (UI?.isGenerationInProgress?.()) {
+            UI?.showNotification?.('Une génération IA est déjà en cours.', 'info');
+            return;
+        }
         if (!navigator.onLine && !(appState.currentAIModel || '').startsWith('ollama')) {
             UI?.showNotification("Mode hors-ligne : connexion Internet requise pour actualiser avec l'IA.", "warning");
             return;
@@ -941,135 +956,153 @@ export const ResultsUIManager = {
 
         UI.showCustomConfirm('Les appréciations concernées seront régénérées avec les données actuelles.', async () => {
             if (MassImportManager.massImportAbortController) {
-                MassImportManager.massImportAbortController.abort();
+                UI?.showNotification?.('Une génération en lot est déjà en cours.', 'info');
+                return;
             }
+            if (UI?.isGenerationInProgress?.()) {
+                UI?.showNotification?.('Une génération IA est déjà en cours.', 'info');
+                return;
+            }
+            const batchController = new AbortController();
             appState.activeMassAction = 'update';
-            MassImportManager.massImportAbortController = new AbortController();
-            const signal = MassImportManager.massImportAbortController.signal;
+            MassImportManager.massImportAbortController = batchController;
+            const signal = batchController.signal;
 
             let successCount = 0;
             let newErrorCount = 0;
             let wasAborted = false;
+            let unexpectedError = false;
             const recentOpenings = [];
             const total = toRegen.length;
             const isSameBatchContext = () =>
                 (appState.currentClassId ?? null) === (currentClassId ?? null) &&
                 appState.currentPeriod === currentPeriod;
 
-            // Afficher "En file" sur toutes les lignes concernées
-            toRegen.forEach(resultToRegen => {
-                ListViewManager.setRowStatus(resultToRegen.id, 'pending-skeleton');
-            });
+            try {
+                // Afficher "En file" sur toutes les lignes concernées
+                toRegen.forEach(resultToRegen => {
+                    ListViewManager.setRowStatus(resultToRegen.id, 'pending-skeleton');
+                });
 
-            for (let i = 0; i < total; i++) {
-                if (signal.aborted) {
-                    wasAborted = true;
-                    break;
-                }
-
-                const resultToRegen = toRegen[i];
-
-                UI.showHeaderProgress(i + 1, total);
-
-                let nextResult = null;
-                let isSuccess = false;
-
-                try {
-                    if (isSameBatchContext()) {
-                        ListViewManager.setRowStatus(resultToRegen.id, 'generating');
-                        FocusPanelManager?.handleExternalGenerationStart?.(resultToRegen.id);
-                    }
-
-                    const updatedStudentData = Utils.deepClone(resultToRegen.studentData);
-                    updatedStudentData.id = resultToRegen.id;
-                    updatedStudentData.classId = resultToRegen.classId ?? currentClassId;
-                    updatedStudentData.currentPeriod = currentPeriod;
-                    updatedStudentData.subject = appState.useSubjectPersonalization ? appState.currentSubject : 'Générique';
-                    updatedStudentData.currentAIModel = appState.currentAIModel;
-
-                    nextResult = await Am.generateAppreciation(updatedStudentData, false, null, signal, null, { recentOpenings });
-                    nextResult.classId = resultToRegen.classId ?? currentClassId;
-                    nextResult.generationPeriod = currentPeriod;
-                    isSuccess = true;
-                } catch (e) {
-                    if (e.name === 'AbortError' || signal.aborted) {
+                for (let i = 0; i < total; i++) {
+                    if (signal.aborted) {
                         wasAborted = true;
-                        if (isSameBatchContext()) {
-                            FocusPanelManager?.handleExternalGenerationComplete?.(resultToRegen.id, resultToRegen, false, { cancelled: true });
-                        }
                         break;
                     }
 
-                    newErrorCount++;
-                    const msg = Utils.translateErrorMessage(e.message);
-                    nextResult = Am.createResultObject(
-                        resultToRegen.nom,
-                        resultToRegen.prenom,
-                        resultToRegen.appreciation || '',
-                        resultToRegen.evolutions,
-                        { ...resultToRegen.studentData, currentPeriod },
-                        {},
-                        {},
-                        `Erreur IA : ${msg}.`
-                    );
-                    nextResult.classId = resultToRegen.classId ?? currentClassId;
-                }
+                    const resultToRegen = toRegen[i];
 
-                const resultIndex = appState.generatedResults.findIndex(r => r.id === resultToRegen.id);
-                if (resultIndex > -1 && nextResult) {
-                    const updatedResult = StudentDataManager.updateResult(
-                        appState.generatedResults[resultIndex],
-                        nextResult
-                    );
+                    UI.showHeaderProgress(i + 1, total);
 
-                    const filteredIndex = appState.filteredResults.findIndex(r => r.id === resultToRegen.id);
-                    if (filteredIndex > -1) {
-                        appState.filteredResults[filteredIndex] = updatedResult;
-                    }
+                    let nextResult = null;
+                    let isSuccess = false;
 
-                    this.updateGenerateButtonState();
-
-                    if (isSuccess) {
-                        successCount++;
+                    try {
                         if (isSameBatchContext()) {
-                            await Promise.all([
-                                ListViewManager.updateRow(updatedResult.id, updatedResult, true),
-                                FocusPanelManager?.handleExternalGenerationComplete?.(updatedResult.id, updatedResult, true)
-                            ]);
+                            ListViewManager.setRowStatus(resultToRegen.id, 'generating');
+                            FocusPanelManager?.handleExternalGenerationStart?.(resultToRegen.id);
                         }
-                    } else if (isSameBatchContext()) {
-                        ListViewManager.updateRow(updatedResult.id, updatedResult, false);
-                        await FocusPanelManager?.handleExternalGenerationComplete?.(updatedResult.id, updatedResult, false);
+
+                        const updatedStudentData = Utils.deepClone(resultToRegen.studentData);
+                        updatedStudentData.id = resultToRegen.id;
+                        updatedStudentData.classId = resultToRegen.classId ?? currentClassId;
+                        updatedStudentData.currentPeriod = currentPeriod;
+                        updatedStudentData.subject = appState.useSubjectPersonalization ? appState.currentSubject : 'Générique';
+                        updatedStudentData.currentAIModel = appState.currentAIModel;
+
+                        nextResult = await Am.generateAppreciation(updatedStudentData, false, null, signal, null, { recentOpenings });
+                        nextResult.classId = resultToRegen.classId ?? currentClassId;
+                        nextResult.generationPeriod = currentPeriod;
+                        isSuccess = true;
+                    } catch (e) {
+                        if (e.name === 'AbortError' || signal.aborted) {
+                            wasAborted = true;
+                            if (isSameBatchContext()) {
+                                FocusPanelManager?.handleExternalGenerationComplete?.(resultToRegen.id, resultToRegen, false, { cancelled: true });
+                            }
+                            break;
+                        }
+
+                        newErrorCount++;
+                        const msg = Utils.translateErrorMessage(e.message);
+                        nextResult = Am.createResultObject(
+                            resultToRegen.nom,
+                            resultToRegen.prenom,
+                            resultToRegen.appreciation || '',
+                            resultToRegen.evolutions,
+                            { ...resultToRegen.studentData, currentPeriod },
+                            {},
+                            {},
+                            `Erreur IA : ${msg}.`
+                        );
+                        nextResult.classId = resultToRegen.classId ?? currentClassId;
+                    }
+
+                    const resultIndex = appState.generatedResults.findIndex(r => r.id === resultToRegen.id);
+                    if (resultIndex > -1 && nextResult) {
+                        const updatedResult = StudentDataManager.updateResult(
+                            appState.generatedResults[resultIndex],
+                            nextResult
+                        );
+
+                        const filteredIndex = appState.filteredResults.findIndex(r => r.id === resultToRegen.id);
+                        if (filteredIndex > -1) {
+                            appState.filteredResults[filteredIndex] = updatedResult;
+                        }
+
+                        this.updateGenerateButtonState();
+
+                        if (isSuccess) {
+                            successCount++;
+                            if (isSameBatchContext()) {
+                                await Promise.all([
+                                    ListViewManager.updateRow(updatedResult.id, updatedResult, true),
+                                    FocusPanelManager?.handleExternalGenerationComplete?.(updatedResult.id, updatedResult, true)
+                                ]);
+                            }
+                        } else if (isSameBatchContext()) {
+                            ListViewManager.updateRow(updatedResult.id, updatedResult, false);
+                            await FocusPanelManager?.handleExternalGenerationComplete?.(updatedResult.id, updatedResult, false);
+                        }
                     }
                 }
-            }
-
-            appState.activeMassAction = null;
-            MassImportManager.massImportAbortController = null;
-            UI.hideHeaderProgress(newErrorCount > 0 || wasAborted);
-
-            if (wasAborted) {
-                if (successCount > 0) {
-                    UI.showNotification(`Actualisation interrompue (${successCount}/${total} actualisée${successCount > 1 ? 's' : ''}).`, 'info');
+            } catch (e) {
+                unexpectedError = true;
+                console.error("Erreur inattendue lors de l'actualisation :", e);
+                UI.showNotification("Une erreur inattendue est survenue lors de l'actualisation.", 'error');
+            } finally {
+                const isOwner = MassImportManager.massImportAbortController === batchController;
+                if (isOwner) {
+                    appState.activeMassAction = null;
+                    MassImportManager.massImportAbortController = null;
+                    UI.hideHeaderProgress(newErrorCount > 0 || wasAborted || unexpectedError);
                 }
-                this.renderResults();
-            } else if (newErrorCount > 0) {
-                const errorMsg = successCount > 0
-                    ? `${successCount}/${total} actualisée${successCount > 1 ? 's' : ''} (${newErrorCount} erreur${newErrorCount > 1 ? 's' : ''}).`
-                    : `${newErrorCount} erreur${newErrorCount > 1 ? 's' : ''} lors de l'actualisation.`;
-                UI.showNotification(errorMsg, 'warning');
-                if (successCount > 0) UI?.recordSupportMilestone?.('batch-complete');
-            } else {
-                UI.showNotification(`${successCount}/${total} actualisée${successCount > 1 ? 's' : ''} avec succès.`, 'success');
-                if (successCount > 0) UI?.recordSupportMilestone?.('batch-complete');
-            }
-            StorageManager.saveAppState();
-            UI.updateStats();
-            UI.updateControlButtons();
 
-            // CRITICAL FIX: Update button state after regeneration completes
-            // This ensures the "Actualiser" button disappears when no more dirty appreciations exist
-            this.updateGenerateButtonState();
+                if (wasAborted) {
+                    if (successCount > 0) {
+                        UI.showNotification(`Actualisation interrompue (${successCount}/${total} actualisée${successCount > 1 ? 's' : ''}).`, 'info');
+                    }
+                    if (isOwner) {
+                        this.renderResults();
+                    }
+                } else if (!unexpectedError && newErrorCount > 0) {
+                    const errorMsg = successCount > 0
+                        ? `${successCount}/${total} actualisée${successCount > 1 ? 's' : ''} (${newErrorCount} erreur${newErrorCount > 1 ? 's' : ''}).`
+                        : `${newErrorCount} erreur${newErrorCount > 1 ? 's' : ''} lors de l'actualisation.`;
+                    UI.showNotification(errorMsg, 'warning');
+                    if (successCount > 0) UI?.recordSupportMilestone?.('batch-complete');
+                } else if (!unexpectedError) {
+                    UI.showNotification(`${successCount}/${total} actualisée${successCount > 1 ? 's' : ''} avec succès.`, 'success');
+                    if (successCount > 0) UI?.recordSupportMilestone?.('batch-complete');
+                }
+                StorageManager.saveAppState();
+                UI.updateStats();
+                UI.updateControlButtons();
+
+                // CRITICAL FIX: Update button state after regeneration completes
+                // This ensures the "Actualiser" button disappears when no more dirty appreciations exist
+                this.updateGenerateButtonState();
+            }
         }, null, { title: dirtyTitle, isDanger: false });
     },
 

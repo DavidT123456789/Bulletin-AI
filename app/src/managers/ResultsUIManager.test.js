@@ -10,6 +10,7 @@ import { ClassManager } from './ClassManager.js';
 import { ClassUIManager } from './ClassUIManager.js';
 import { StorageManager } from './StorageManager.js';
 import { ResultsUIManager } from './ResultsUIManager.js';
+import { MassImportManager } from './MassImportManager.js';
 
 describe('ResultsUIManager - Empty State & In-Situ Class Renaming', () => {
     let mockUI;
@@ -752,6 +753,104 @@ describe('ResultsUIManager - Empty State & In-Situ Class Renaming', () => {
             expect(student.analysisGenerationPeriod).toBe('S1');
         });
         vi.restoreAllMocks();
+    });
+
+    describe('Cohérence des boutons et garde de concurrence (regenerateDirty / updateGenerateButtonState)', () => {
+        it('passe #generateBtnInline en .disabled (et non .loading) avec tooltip explicatif quand activeMassAction vaut "regenerate"', () => {
+            const cls = ClassManager.createClass('5ème A');
+            appState.currentClassId = cls.id;
+            userSettings.academic.currentClassId = cls.id;
+            appState.currentPeriod = 'T1';
+            appState.generatedResults = [
+                {
+                    id: 'stu-pending',
+                    nom: 'DUPONT',
+                    prenom: 'Alice',
+                    classId: cls.id,
+                    isPending: true,
+                    studentData: { nom: 'DUPONT', prenom: 'Alice', periods: { T1: { grade: 14, appreciation: '' } } }
+                }
+            ];
+
+            document.body.insertAdjacentHTML('beforeend', `
+                <button type="button" id="generateBtnInline" style="display: none;">
+                    <span class="smart-action-badge">0</span>
+                </button>
+                <button type="button" id="updateBtnInline" style="display: none;">
+                    <span class="smart-action-badge">0</span>
+                </button>
+            `);
+
+            const controller = new AbortController();
+            MassImportManager.massImportAbortController = controller;
+            appState.activeMassAction = 'regenerate';
+
+            try {
+                ResultsUIManager.updateGenerateButtonState();
+
+                const generateBtn = document.getElementById('generateBtnInline');
+                expect(generateBtn.style.display).toBe('inline-flex');
+                expect(generateBtn.classList.contains('loading')).toBe(false);
+                expect(generateBtn.classList.contains('disabled')).toBe(true);
+                expect(generateBtn.dataset.idleTooltip).toContain('Générer 1 appréciation en attente');
+                expect(generateBtn.dataset.tooltip).toBe('Une génération IA est déjà en cours');
+            } finally {
+                MassImportManager.massImportAbortController = null;
+                appState.activeMassAction = null;
+            }
+        });
+
+        it('refuse de lancer regenerateDirty si une génération en lot est déjà en cours', async () => {
+            const controller = new AbortController();
+            MassImportManager.massImportAbortController = controller;
+            appState.activeMassAction = 'regenerate';
+            mockUI.showCustomConfirm = vi.fn();
+
+            try {
+                await ResultsUIManager.regenerateDirty();
+                expect(mockUI.showCustomConfirm).not.toHaveBeenCalled();
+                expect(mockUI.showNotification).toHaveBeenCalledWith('Une génération en lot est déjà en cours.', 'info');
+            } finally {
+                MassImportManager.massImportAbortController = null;
+                appState.activeMassAction = null;
+            }
+        });
+
+        it('maintient #generateBtnInline en .disabled quand UI.isGenerationInProgress() vaut true sans lot actif (0/1)', () => {
+            const cls = ClassManager.createClass('5ème B');
+            appState.currentClassId = cls.id;
+            userSettings.academic.currentClassId = cls.id;
+            appState.currentPeriod = 'T1';
+            appState.generatedResults = [
+                {
+                    id: 'stu-pending-single',
+                    nom: 'MARTIN',
+                    prenom: 'Léo',
+                    classId: cls.id,
+                    isPending: true,
+                    studentData: { nom: 'MARTIN', prenom: 'Léo', periods: { T1: { grade: 13, appreciation: '' } } }
+                }
+            ];
+
+            document.body.insertAdjacentHTML('beforeend', `
+                <button type="button" id="generateBtnInline" style="display: none;">
+                    <span class="smart-action-badge">0</span>
+                </button>
+                <button type="button" id="updateBtnInline" style="display: none;">
+                    <span class="smart-action-badge">0</span>
+                </button>
+            `);
+
+            mockUI.isGenerationInProgress = vi.fn(() => true);
+            MassImportManager.massImportAbortController = null;
+
+            ResultsUIManager.updateGenerateButtonState();
+
+            const generateBtn = document.getElementById('generateBtnInline');
+            expect(generateBtn.classList.contains('loading')).toBe(false);
+            expect(generateBtn.classList.contains('disabled')).toBe(true);
+            expect(generateBtn.dataset.tooltip).toBe('Une génération IA est déjà en cours');
+        });
     });
 });
 

@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { UI } from './UIManager.js';
 import { AppreciationsManager } from './AppreciationsManager.js';
+import { MassImportManager } from './MassImportManager.js';
+import { ListViewManager } from './ListViewManager.js';
+import { FocusPanelManager } from './FocusPanelManager.js';
+import { ResultsUIManager } from './ResultsUIManager.js';
 import { AIService } from '../services/AIService.js';
 import { appState } from '../state/State.js';
 import { StorageManager } from './StorageManager.js';
@@ -464,6 +468,86 @@ describe('AppreciationsManager', () => {
             });
 
             expect(res.appreciation).toBe("Le travail d'Arthur est sérieux : à poursuivre ; très bien.");
+        });
+    });
+
+    describe('regenerateFailedAppreciation() — garde et annulation unitaire', () => {
+        beforeEach(() => {
+            AppreciationsManager._singleRegenAbortControllers.clear();
+            MassImportManager.massImportAbortController = null;
+            appState.currentClassId = 'c1';
+            appState.currentPeriod = 'T1';
+            UI.showInlineSpinner = vi.fn();
+            UI.hideInlineSpinner = vi.fn();
+            UI.updateStats = vi.fn();
+            UI.updateControlButtons = vi.fn();
+            UI.checkAPIKeyPresence = vi.fn(() => true);
+            AppreciationsManager.init({}, UI);
+        });
+
+        it('refuse de lancer une régénération unitaire si une génération en lot est déjà active', async () => {
+            MassImportManager.massImportAbortController = new AbortController();
+            const genSpy = vi.spyOn(AppreciationsManager, 'generateAppreciation');
+
+            await AppreciationsManager.regenerateFailedAppreciation('stu-1');
+
+            expect(genSpy).not.toHaveBeenCalled();
+            expect(UI.showNotification).toHaveBeenCalledWith('Une génération en lot est déjà en cours.', 'info');
+            MassImportManager.massImportAbortController = null;
+            genSpy.mockRestore();
+        });
+
+        it('annule proprement via cancelSingleRegenerations() sans erreur rouge ni perte de copied', async () => {
+            const student = {
+                id: 'stu-single-1',
+                nom: 'DUPONT',
+                prenom: 'Camille',
+                classId: 'c1',
+                appreciation: 'Ancienne appréciation',
+                errorMessage: null,
+                studentData: {
+                    nom: 'DUPONT',
+                    prenom: 'Camille',
+                    currentPeriod: 'T1',
+                    periods: { T1: { grade: 14, appreciation: 'Ancienne appréciation', copied: true } }
+                }
+            };
+            appState.generatedResults = [student];
+            appState.filteredResults = [student];
+
+            const setRowSpy = vi.spyOn(ListViewManager, 'setRowStatus').mockImplementation(() => {});
+            const updateRowSpy = vi.spyOn(ListViewManager, 'updateStudentRow').mockImplementation(() => true);
+            const focusStartSpy = vi.spyOn(FocusPanelManager, 'handleExternalGenerationStart').mockImplementation(() => {});
+            const focusCompleteSpy = vi.spyOn(FocusPanelManager, 'handleExternalGenerationComplete').mockResolvedValue();
+            const btnSpy = vi.spyOn(ResultsUIManager, 'updateGenerateButtonState').mockImplementation(() => {});
+
+            const genSpy = vi.spyOn(AppreciationsManager, 'generateAppreciation').mockImplementation(
+                (_sd, _preview, _cfg, signal) => new Promise((_resolve, reject) => {
+                    signal.addEventListener('abort', () => {
+                        const err = new Error('Annulé');
+                        err.name = 'AbortError';
+                        reject(err);
+                    });
+                })
+            );
+
+            const regenPromise = AppreciationsManager.regenerateFailedAppreciation('stu-single-1');
+            AppreciationsManager.cancelSingleRegenerations();
+            await regenPromise;
+
+            expect(student.errorMessage).toBeNull();
+            expect(student.studentData.periods.T1.copied).toBe(true);
+            expect(updateRowSpy).toHaveBeenCalledWith('stu-single-1');
+            expect(focusCompleteSpy).toHaveBeenCalledWith('stu-single-1', student, false, { cancelled: true });
+            expect(UI.showNotification).not.toHaveBeenCalled();
+            expect(AppreciationsManager._singleRegenAbortControllers.size).toBe(0);
+
+            setRowSpy.mockRestore();
+            updateRowSpy.mockRestore();
+            focusStartSpy.mockRestore();
+            focusCompleteSpy.mockRestore();
+            btnSpy.mockRestore();
+            genSpy.mockRestore();
         });
     });
 });

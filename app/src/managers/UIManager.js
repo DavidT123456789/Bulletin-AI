@@ -922,6 +922,84 @@ export const UI = {
     },
 
     /**
+     * Indique si une génération IA (unitaire ou en lot) est activement en cours.
+     * Retourne false dès hideHeaderProgress() même pendant le maintien visuel d'1 s de la pilule.
+     * @returns {boolean}
+     */
+    isGenerationInProgress() {
+        return Boolean(DOM.headerGenDashboard?.classList.contains('generating') && !this._hideProgressTimeout);
+    },
+
+    /**
+     * Synchronise l'état visuel et les tooltips des boutons de génération inline et de sélection.
+     * @param {boolean} isGenerating - True si une génération IA est en cours
+     * @private
+     */
+    _syncInlineGenerationButtons(isGenerating) {
+        const busyTooltip = 'Une génération IA est déjà en cours';
+        const inlineTargets = [
+            {
+                el: document.getElementById('updateBtnInline'),
+                activeAction: 'update',
+                cancelTooltip: "Cliquer pour annuler l'actualisation"
+            },
+            {
+                el: document.getElementById('generateBtnInline'),
+                activeAction: 'generate',
+                cancelTooltip: 'Cliquer pour annuler la génération'
+            }
+        ];
+
+        inlineTargets.forEach(({ el, activeAction, cancelTooltip }) => {
+            if (!el) return;
+            if (isGenerating) {
+                if (!el.dataset.idleTooltip && el.dataset.tooltip) {
+                    el.dataset.idleTooltip = el.dataset.tooltip;
+                }
+                const isOwnerAction = appState.activeMassAction === activeAction;
+                el.classList.toggle('loading', isOwnerAction);
+                el.classList.toggle('disabled', !isOwnerAction);
+                el.disabled = false;
+                const nextTooltip = isOwnerAction ? cancelTooltip : busyTooltip;
+                el.dataset.tooltip = nextTooltip;
+                el.setAttribute('aria-label', nextTooltip);
+                this.updateTooltip?.(el, nextTooltip);
+            } else {
+                el.classList.remove('loading', 'disabled');
+                el.disabled = false;
+                const restoredTooltip = el.dataset.idleTooltip;
+                if (restoredTooltip) {
+                    el.dataset.tooltip = restoredTooltip;
+                    el.setAttribute('aria-label', restoredTooltip);
+                    this.updateTooltip?.(el, restoredTooltip);
+                }
+            }
+        });
+
+        const toolbarRegenBtn = document.querySelector('#selectionToolbar [data-bulk-action="regenerate"]');
+        if (toolbarRegenBtn) {
+            const fallbackTooltip = 'Régénérer les appréciations sélectionnées';
+            if (!toolbarRegenBtn.dataset.idleTooltip) {
+                toolbarRegenBtn.dataset.idleTooltip = toolbarRegenBtn.getAttribute('data-tooltip') || fallbackTooltip;
+            }
+            if (isGenerating) {
+                toolbarRegenBtn.classList.add('disabled');
+                toolbarRegenBtn.setAttribute('aria-disabled', 'true');
+                toolbarRegenBtn.setAttribute('data-tooltip', busyTooltip);
+                toolbarRegenBtn.setAttribute('aria-label', busyTooltip);
+                this.updateTooltip?.(toolbarRegenBtn, busyTooltip);
+            } else {
+                const restoredTooltip = toolbarRegenBtn.dataset.idleTooltip || fallbackTooltip;
+                toolbarRegenBtn.classList.remove('disabled');
+                toolbarRegenBtn.removeAttribute('aria-disabled');
+                toolbarRegenBtn.setAttribute('data-tooltip', restoredTooltip);
+                toolbarRegenBtn.setAttribute('aria-label', restoredTooltip);
+                this.updateTooltip?.(toolbarRegenBtn, restoredTooltip);
+            }
+        }
+    },
+
+    /**
      * Shows the generation status on the dashboard
      * @param {number} current - Current count
      * @param {number} total - Total count
@@ -930,23 +1008,8 @@ export const UI = {
         const dashboard = DOM.headerGenDashboard;
         if (!dashboard) return;
 
-        // Griser et animer les boutons d'action en-tête
-        const updateBtn = document.getElementById('updateBtnInline');
-        const generateBtn = document.getElementById('generateBtnInline');
-        if (updateBtn) {
-            const isUpdating = appState.activeMassAction === 'update';
-            updateBtn.classList.toggle('loading', isUpdating);
-            updateBtn.classList.toggle('disabled', !isUpdating);
-            updateBtn.disabled = false;
-            if (isUpdating) this.updateTooltip(updateBtn, "Cliquer pour annuler l'actualisation");
-        }
-        if (generateBtn) {
-            const isGeneratingBatch = appState.activeMassAction === 'generate';
-            generateBtn.classList.toggle('loading', isGeneratingBatch);
-            generateBtn.classList.toggle('disabled', !isGeneratingBatch);
-            generateBtn.disabled = false;
-            if (isGeneratingBatch) this.updateTooltip(generateBtn, 'Cliquer pour annuler la génération');
-        }
+        // Griser et animer les boutons d'action en-tête et la barre de sélection
+        this._syncInlineGenerationButtons(true);
 
         const stepKey = `${current}/${total}`;
         const isDuplicateActiveStep =
@@ -1003,22 +1066,11 @@ export const UI = {
 
         this._clearHeaderProgressTimers();
         this._lastProgressKey = null;
+        this._syncInlineGenerationButtons(false);
 
         const cleanup = () => {
             this._resetHeaderProgressDOM(dashboard);
             this._hideProgressTimeout = null;
-
-            // Retirer l'état loading et réactiver
-            const updateBtn = document.getElementById('updateBtnInline');
-            const generateBtn = document.getElementById('generateBtnInline');
-            if (updateBtn) {
-                updateBtn.classList.remove('loading', 'disabled');
-                updateBtn.disabled = false;
-            }
-            if (generateBtn) {
-                generateBtn.classList.remove('loading', 'disabled');
-                generateBtn.disabled = false;
-            }
         };
 
         if (!hasErrors) {
@@ -1106,6 +1158,7 @@ export const UI = {
 
         this._clearHeaderProgressTimers();
         this._lastProgressKey = null;
+        this._syncInlineGenerationButtons(false);
 
         if (DOM.dashProgressText) {
             DOM.dashProgressText.textContent = '0/0';

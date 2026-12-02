@@ -289,12 +289,31 @@ export const AppreciationsManager = {
     // NOTE: Deprecated refinement methods removed - Focus Panel handles all refinement inline
 
 
+    _singleRegenAbortControllers: new Map(),
+
+    cancelSingleRegenerations() {
+        for (const controller of this._singleRegenAbortControllers.values()) {
+            controller.abort();
+        }
+    },
+
     async regenerateFailedAppreciation(id, button) {
+        if (MassImportManager.massImportAbortController) {
+            UI?.showNotification?.('Une génération en lot est déjà en cours.', 'info');
+            return;
+        }
+        if (this._singleRegenAbortControllers.has(id)) {
+            return;
+        }
+
         const resultIndex = appState.generatedResults.findIndex(r => r.id === id);
         if (resultIndex === -1) return;
 
         const targetClassId = appState.currentClassId;
         const targetPeriod = appState.currentPeriod;
+
+        const abortController = new AbortController();
+        this._singleRegenAbortControllers.set(id, abortController);
 
         if (button) UI.showInlineSpinner(button);
 
@@ -303,7 +322,6 @@ export const AppreciationsManager = {
         FocusPanelManager?.handleExternalGenerationStart?.(id);
 
         const originalResult = appState.generatedResults[resultIndex];
-        Utils.setAppreciationCopied(originalResult, targetPeriod, false);
 
         try {
             // Mise à jour de certaines données si nécessaire
@@ -314,7 +332,7 @@ export const AppreciationsManager = {
             updatedStudentData.subject = appState.useSubjectPersonalization ? appState.currentSubject : 'Générique';
             updatedStudentData.currentAIModel = appState.currentAIModel;
 
-            const newResult = await this.generateAppreciation(updatedStudentData, false, null, null, 'single-student');
+            const newResult = await this.generateAppreciation(updatedStudentData, false, null, abortController.signal, 'single-student');
 
             // Use centralized updateResult to preserve user data (photo, journal, historyPerPeriod)
             const updatedResult = StudentDataManager.updateResult(
@@ -338,6 +356,14 @@ export const AppreciationsManager = {
             try { navigator?.vibrate?.([15, 50, 20]); } catch (_) { }
 
         } catch (e) {
+            if (e?.name === 'AbortError' || abortController.signal.aborted) {
+                if ((appState.currentClassId ?? null) === (targetClassId ?? null) && appState.currentPeriod === targetPeriod) {
+                    ListViewManager.updateStudentRow(id);
+                    await FocusPanelManager?.handleExternalGenerationComplete?.(id, originalResult, false, { cancelled: true });
+                }
+                return;
+            }
+
             const msg = Utils.translateErrorMessage(e.message);
             // Préserver l'appréciation originale en cas d'échec
             const errorResult = this.createResultObject(
@@ -372,12 +398,16 @@ export const AppreciationsManager = {
 
             UI.showNotification(`Échec pour ${originalResult.prenom} : ${msg}`, 'error');
         } finally {
+            if (this._singleRegenAbortControllers.get(id) === abortController) {
+                this._singleRegenAbortControllers.delete(id);
+            }
             if (button) UI.hideInlineSpinner(button);
             StorageManager.saveAppState();
 
             // Mettre à jour les autres éléments
             UI.updateStats();
             UI.updateControlButtons();
+            ResultsUIManager?.updateGenerateButtonState?.();
         }
     },
 
