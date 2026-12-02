@@ -441,8 +441,8 @@ body.sc-drag-over-sidebar .sc-touch-ghost {
     :where(#seatingChartView:not([data-dragging="true"]):is([data-selection-action="swap"], [data-selection-action="join"]) .sc-cell.occupied.sc-chip-selected:hover) > :is(.sc-cell-remove, .sc-cell-pin) {
         opacity: 1;
         transform: scale(1);
-        transition-duration: 0.18s, 0.22s, 0.18s, 0.18s;
-        transition-timing-function: var(--ease-spring), var(--ease-bounce), var(--ease-spring), var(--ease-spring);
+        transition-duration: 0.18s, 0.22s, 0.18s, 0.18s, 0.18s;
+        transition-timing-function: var(--ease-spring), var(--ease-bounce), var(--ease-spring), var(--ease-spring), var(--ease-spring);
     }
 }
 
@@ -475,6 +475,7 @@ body.sc-drag-over-sidebar .sc-touch-ghost {
 .sc-cell.pinned .sc-cell-pin {
     opacity: 1;
     background: var(--primary-color);
+    border-color: transparent;
     color: var(--text-on-primary);
 }
 

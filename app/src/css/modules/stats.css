@@ -1163,16 +1163,16 @@
 }
 
 /* ====================================================================
-   FILTER CLOSE BUTTON - Neutral High-Contrast 2026 Badge
-   (Base geometry, ring, bounce & interactions mutualized in ui-components.css)
+   FILTER CLOSE BUTTON - Elevated Matte Surface Badge
+   (Base geometry, surface tokens, bounce & interactions mutualized in ui-components.css)
    ==================================================================== */
 .filter-close-btn {
     right: -6px;
     z-index: 10;
     opacity: 1;
     transform: scale(1);
-    transition-duration: 0.18s, 0.22s, 0.18s, 0.18s;
-    transition-timing-function: var(--ease-spring), var(--ease-bounce), var(--ease-spring), var(--ease-spring);
+    transition-duration: 0.18s, 0.22s, 0.18s, 0.18s, 0.18s;
+    transition-timing-function: var(--ease-spring), var(--ease-bounce), var(--ease-spring), var(--ease-spring), var(--ease-spring);
 }
 
 @starting-style {
@@ -1194,7 +1194,7 @@
     right: -4px;
     width: 16px;
     height: 16px;
-    font-size: 8px;
+    font-size: 9.5px;
 }
 
 /* ====================================================================

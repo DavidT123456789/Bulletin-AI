@@ -962,23 +962,29 @@
 }
 
 /* ==========================================================================
-   UI CORNER BADGE BUTTON (Circular Overlay Action — Neutral High-Contrast 2026)
+   UI CORNER BADGE BUTTON (Circular Overlay Action — Elevated Matte Surface)
    Mutualisé entre Stats (.filter-close-btn) et Plan de classe (.sc-cell-remove, .sc-cell-pin)
    ========================================================================== */
 
 .filter-close-btn,
 .sc-cell-remove,
 .sc-cell-pin {
+    --corner-badge-bg: var(--surface-color);
+    --corner-badge-border: color-mix(in srgb, var(--surface-color), var(--text-primary) 15%);
+    --corner-badge-hover-bg: var(--bg-secondary);
+    --corner-badge-hover-border: color-mix(in srgb, var(--surface-color), var(--text-primary) 24%);
+    --corner-badge-shadow: var(--shadow-sm);
     position: absolute;
     top: -6px;
     width: 18px;
     height: 18px;
     padding: 0;
-    border: none;
+    box-sizing: border-box;
+    border: 1px solid var(--corner-badge-border);
     border-radius: 50%;
-    box-shadow: 0 0 0 2px var(--surface-color), var(--shadow-sm);
-    background: var(--text-secondary);
-    color: var(--surface-color);
+    box-shadow: var(--corner-badge-shadow);
+    background: var(--corner-badge-bg);
+    color: var(--text-secondary);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -987,7 +993,16 @@
     transition: opacity 0.18s var(--ease-spring),
                 transform 0.18s var(--ease-spring),
                 background-color 0.18s var(--ease-spring),
+                border-color 0.18s var(--ease-spring),
                 color 0.18s var(--ease-spring);
+}
+
+[data-theme="dark"] :is(.filter-close-btn, .sc-cell-remove, .sc-cell-pin) {
+    --corner-badge-bg: color-mix(in srgb, var(--bg-tertiary), var(--text-primary) 6%);
+    --corner-badge-border: color-mix(in srgb, var(--bg-tertiary), var(--text-primary) 13%);
+    --corner-badge-hover-bg: color-mix(in srgb, var(--bg-tertiary), var(--text-primary) 13%);
+    --corner-badge-hover-border: color-mix(in srgb, var(--bg-tertiary), var(--text-primary) 22%);
+    --corner-badge-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 :is(.filter-close-btn, .sc-cell-remove, .sc-cell-pin) iconify-icon {
@@ -1011,7 +1026,9 @@
     .filter-close-btn:hover,
     .sc-cell-remove:hover,
     .sc-cell-pin:hover {
-        background: var(--text-primary);
+        background: var(--corner-badge-hover-bg);
+        border-color: var(--corner-badge-hover-border);
+        color: var(--text-primary);
     }
 }
 
