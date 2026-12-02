@@ -748,7 +748,7 @@ export const SettingsUIManager = {
 
         // Affichage court : 2 premiers, badge séparé pour les autres
         const displayQueue = queue.slice(0, 2).map((m, index) => {
-            const name = MODEL_SHORT_NAMES[m] || m;
+            const name = Utils.escapeHtml(String(MODEL_SHORT_NAMES[m] || m));
             // Premier modèle en gras (primary), les suivants en normal/gris
             if (index === 0) return `<span style="font-weight:600; color:var(--text-primary)">${name}</span>`;
             return `<span style="opacity:0.8">${name}</span>`;

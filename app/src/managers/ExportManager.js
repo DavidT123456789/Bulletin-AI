@@ -204,17 +204,26 @@ export const ExportManager = {
             "Matière", "Instructions", "Forces/Faiblesses", "Pistes", "Date"
         ];
 
-        const clean = (txt) => {
+        const clean = (txt, isNumeric = false) => {
             if (txt == null) return '';
             let str = Utils.stripMarkdown(String(txt));
             str = str.replace(/[\n\r]+/g, ' ').trim();
+            if (!isNumeric && /^[=+\-@\t\r]/.test(str)) {
+                str = `'${str}`;
+            }
             str = str.replace(/"/g, '""');
             return (/[",;]/).test(str) ? `"${str}"` : str;
         };
+        const cleanText = (txt) => clean(txt, false);
+        const cleanNumeric = (txt) => clean(txt, true);
 
         const rows = results.map(r => {
             const sd = r.studentData || {};
-            let row = [r.nom, r.prenom, (sd.statuses || []).join(', ')];
+            const cells = [
+                cleanText(r.nom),
+                cleanText(r.prenom),
+                cleanText((sd.statuses || []).join(', '))
+            ];
 
             allPeriods.forEach(p => {
                 const d = sd.periods?.[p];
@@ -237,10 +246,10 @@ export const ExportManager = {
                     targetApp = r.appreciation;
                 }
 
-                row.push(
-                    !isNaN(grade) ? String(grade).replace('.', ',') : '',
-                    evolutionStr,
-                    targetApp
+                cells.push(
+                    cleanNumeric(!isNaN(grade) ? String(grade).replace('.', ',') : ''),
+                    cleanNumeric(evolutionStr),
+                    cleanText(targetApp)
                 );
             });
 
@@ -255,15 +264,15 @@ export const ExportManager = {
             const configuredDiscipline = this._getConfiguredDiscipline();
             const csvSubject = configuredDiscipline || this._sanitizeSubjectLabel(sd.subject) || this._sanitizeSubjectLabel(appState.currentSubject);
 
-            row.push(
-                csvSubject,
-                sd.periods?.[currentPeriod]?.context || '',
-                forcesAndWeaknessesStr,
-                periodAnalysis?.nextSteps?.join('; ') ?? '',
-                r.timestamp ? new Date(r.timestamp).toLocaleString() : ''
+            cells.push(
+                cleanText(csvSubject),
+                cleanText(sd.periods?.[currentPeriod]?.context || ''),
+                cleanText(forcesAndWeaknessesStr),
+                cleanText(periodAnalysis?.nextSteps?.join('; ') ?? ''),
+                cleanText(r.timestamp ? new Date(r.timestamp).toLocaleString() : '')
             );
 
-            return row.map(clean).join(';');
+            return cells.join(';');
         });
 
         const csvContent = "\uFEFF" + headers.join(';') + '\n' + rows.join('\n');

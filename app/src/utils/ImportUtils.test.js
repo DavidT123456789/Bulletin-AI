@@ -263,5 +263,20 @@ Marie AUTRE - T1 - Maths`;
             expect(EXCEL_UNSUPPORTED_IMPORT_MESSAGE).toContain('CSV');
         });
     });
+
+    describe('parseLine() CSV formula unescaping', () => {
+        it('retire symétriquement l\'apostrophe de protection devant [=+-@] sans toucher aux apostrophes françaises', () => {
+            expect(parseLine("'=CMD();'- Très bon travail;L'élève progresse", ';')).toEqual([
+                '=CMD()',
+                '- Très bon travail',
+                "L'élève progresse"
+            ]);
+            expect(parseLine("'=SUM(A1)\t'D'accord\t'@test", '\t')).toEqual([
+                '=SUM(A1)',
+                "'D'accord",
+                '@test'
+            ]);
+        });
+    });
 });
 

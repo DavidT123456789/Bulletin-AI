@@ -4,7 +4,6 @@ export const DOM = {};
 export function initDOM() {
     DOM.appLayout = document.querySelector('.app-layout');
     DOM.appVersionDisplay = document.getElementById('appVersionDisplay');
-    DOM.darkModeToggle = document.getElementById('darkModeToggle');
     DOM.settingsButton = document.getElementById('settingsButton');
     DOM.helpButton = document.getElementById('helpButton');
     DOM.mainPeriodSelector = document.getElementById('mainPeriodSelector');
@@ -43,21 +42,11 @@ export function initDOM() {
     DOM.dashProgressText = document.getElementById('dashProgressText');
     DOM.dashCancelBtn = document.getElementById('dashCancelBtn');
 
-    DOM.inputSection = document.getElementById('inputSection');
-    DOM.massImportSection = document.getElementById('massImportSection');
-    DOM.massData = document.getElementById('massData');
-    DOM.massImportPreview = document.getElementById('massImportPreview');
-    // Old progress area removed - now using headerGenerationStatus chip
     DOM.importGenerateBtn = document.getElementById('importGenerateBtn');
-    DOM.clearImportBtn = document.getElementById('clearImportBtn');
-    DOM.loadSampleDataLink = document.getElementById('loadSampleDataLink');
-    DOM.dropZone = document.getElementById('dropZone');
-    DOM.importFileBtn = document.getElementById('importFileBtn');
     DOM.statsContainer = document.getElementById('statsContainer');
     DOM.openClassDashboardBtn = document.getElementById('openClassDashboardBtn');
     DOM.periodMismatchContainer = document.getElementById('period-mismatch-container');
     DOM.resultsDiv = document.getElementById('outputList');
-    DOM.avgWordsChip = document.getElementById('avgWordsChip');
     DOM.classEvolutionCard = document.getElementById('evolutionCard');
     DOM.classEvolutionProgressStat = document.getElementById('classEvolutionProgressStat');
     DOM.classEvolutionStableStat = document.getElementById('classEvolutionStableStat');
@@ -65,12 +54,6 @@ export function initDOM() {
     DOM.currentAvgGradeOutput = document.getElementById('currentAvgGradeOutput');
     DOM.minAvgGradeOutput = document.getElementById('minAvgGradeOutput');
     DOM.maxAvgGradeOutput = document.getElementById('maxAvgGradeOutput');
-    DOM.regenerateAllBtn = document.getElementById('regenerateAllBtn');
-    // retryErrorsFloatingBtn removed - headerRetryErrorsBtn is the single source of truth
-    DOM.exportJsonBtn = document.getElementById('exportJsonBtn');
-    DOM.exportCsvBtn = document.getElementById('exportCsvBtn');
-    DOM.exportPdfBtn = document.getElementById('exportPdfBtn');
-    DOM.sortSelect = document.getElementById('sortSelect');
     DOM.fileInput = document.getElementById('fileInput');
     DOM.settingsModal = document.getElementById('appSettingsModal');
     DOM.personalizationModal = document.getElementById('personalizationModal');
@@ -125,9 +108,6 @@ export function initDOM() {
     DOM.ollamaError = document.getElementById('ollamaError');
     DOM.ollamaModelsInfo = document.getElementById('ollamaModelsInfo');
     DOM.ollamaModelsText = document.getElementById('ollamaModelsText');
-    DOM.studentDetailsModal = document.getElementById('studentDetailsModal');
-    DOM.nextStudentBtn = document.getElementById('nextStudentBtn');
-    DOM.prevStudentBtn = document.getElementById('prevStudentBtn');
     DOM.helpModal = document.getElementById('helpModal');
     DOM.closeHelpModalBtn = document.getElementById('closeHelpModalBtn');
     DOM.linkGithub = document.getElementById('linkGithub');
@@ -135,10 +115,8 @@ export function initDOM() {
     DOM.linkFeedback = document.getElementById('linkFeedback');
     DOM.linkLicense = document.getElementById('linkLicense');
 
-    DOM.helpFormatSelector = document.getElementById('helpFormatSelector');
     DOM.relaunchWelcomeGuideBtn = document.getElementById('relaunchWelcomeGuideBtn');
     DOM.loadingOverlay = document.getElementById('loadingOverlay');
-    DOM.loadingText = document.getElementById('loadingText');
     DOM.pwaInstallBanner = document.getElementById('pwaInstallBanner');
     DOM.pwaInstallSeparator = document.getElementById('pwaInstallSeparator');
     DOM.installPwaBtn = document.getElementById('installPwaBtn');
@@ -174,7 +152,6 @@ export function initDOM() {
     DOM.welcomeValidateApiKeyBtn = document.getElementById('welcomeValidateApiKeyBtn');
     DOM.welcomeApiKeyError = document.getElementById('welcomeApiKeyError');
     DOM.welcomeSkipApiKeyBtn = document.getElementById('welcomeSkipApiKeyBtn');
-    DOM.actionsIrreversiblesContainer = document.getElementById('actions-irreversibles-container');
     DOM.addStudentFab = document.getElementById('addStudentFab');
     DOM.importHubDemoAlert = document.getElementById('importHubDemoAlert');
     DOM.importHubCreateClassBtn = document.getElementById('importHubCreateClassBtn');
@@ -201,6 +178,4 @@ export function initDOM() {
     DOM.previewModelBadge = document.getElementById('previewModelBadge');
     DOM.previewStatus = document.getElementById('previewStatus');
     DOM.settingsPrivacyAnonymizeToggle = document.getElementById('settingsPrivacyAnonymizeToggle');
-
-    DOM.massImportActions = document.getElementById('massImportActions');
 }

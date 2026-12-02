@@ -1240,6 +1240,49 @@ describe('AIService', () => {
                 appState.enableApiFallback = true;
             }
         });
+
+        it('should attach HTTP status on callAI errors, guard 0 configured keys, and short-circuit Albert 403 to fallback', async () => {
+            const { appState } = await import('../state/State.js');
+            resetAllProviderKeys(appState);
+
+            // 1. Aucun modèle disponible -> message explicite sans "0 modèle ()"
+            appState.currentAIModel = 'gemini-4-hydrogen';
+            await expect(AIService.callAIWithFallback('Test')).rejects.toThrow(/Aucune clé API valide/i);
+
+            // 2. callAI attache .status sur l'erreur HTTP
+            appState.albertApiKey = 'sk-albert-expired';
+            global.fetch.mockResolvedValueOnce({
+                ok: false,
+                status: 403,
+                headers: new Headers(),
+                json: async () => ({ error: { message: 'Account expired' } })
+            });
+            await expect(AIService.callAI('Test', { modelOverride: 'albert-openweight-medium' })).rejects.toMatchObject({
+                status: 403
+            });
+
+            // 3. callAIWithFallback court-circuite Albert sur HTTP 403 et bascule vers Google
+            appState.currentAIModel = 'albert-openweight-medium';
+            appState.googleApiKey = 'AIzaSy-valid-google-key';
+            global.fetch
+                .mockResolvedValueOnce({
+                    ok: false,
+                    status: 403,
+                    headers: new Headers(),
+                    json: async () => ({ error: { message: 'Account expired' } })
+                })
+                .mockResolvedValueOnce({
+                    ok: true,
+                    json: async () => ({
+                        candidates: [{ content: { parts: [{ text: 'Réponse Google après 403 Albert.' }] } }]
+                    })
+                });
+
+            const res = await AIService.callAIWithFallback('Test');
+            expect(res.text).toBe('Réponse Google après 403 Albert.');
+            expect(res.modelUsed).toBe('gemini-4-hydrogen');
+            expect(global.fetch).toHaveBeenCalledTimes(3);
+        });
     });
 });
 

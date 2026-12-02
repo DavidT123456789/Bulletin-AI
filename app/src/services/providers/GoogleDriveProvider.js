@@ -38,6 +38,12 @@ export const GoogleDriveProvider = {
     /** @type {string|null} File ID of the sync file */
     _fileId: null,
 
+    /** @type {Promise<void>|null} In-flight GSI script load promise */
+    _gsiLoadPromise: null,
+
+    /** @type {Promise<void>|null} In-flight GAPI client load promise */
+    _gapiLoadPromise: null,
+
     // =========================================================================
     // AUTHENTICATION
     // =========================================================================
@@ -47,21 +53,35 @@ export const GoogleDriveProvider = {
      * @private
      */
     _ensureGapiLoaded() {
-        return new Promise((resolve, reject) => {
-            if (window.google?.accounts?.oauth2) {
-                resolve();
-                return;
-            }
+        if (window.google?.accounts?.oauth2) {
+            return Promise.resolve();
+        }
+        if (this._gsiLoadPromise) {
+            return this._gsiLoadPromise;
+        }
 
-            const timeout = setTimeout(() => reject(new Error('Google API load timeout')), 8000);
+        this._gsiLoadPromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            const cleanupFailure = (err) => {
+                clearTimeout(timeout);
+                this._gsiLoadPromise = null;
+                script.remove?.();
+                reject(err);
+            };
+            const timeout = setTimeout(() => cleanupFailure(new Error('Google API load timeout')), 8000);
 
             // Load Google Identity Services
-            const script = document.createElement('script');
             script.src = 'https://accounts.google.com/gsi/client';
-            script.onload = () => { clearTimeout(timeout); resolve(); };
-            script.onerror = () => { clearTimeout(timeout); reject(new Error('Failed to load Google API')); };
+            script.onload = () => {
+                clearTimeout(timeout);
+                this._gsiLoadPromise = null;
+                resolve();
+            };
+            script.onerror = () => cleanupFailure(new Error('Failed to load Google API'));
             document.head.appendChild(script);
         });
+
+        return this._gsiLoadPromise;
     },
 
     /**
@@ -69,15 +89,23 @@ export const GoogleDriveProvider = {
      * @private
      */
     async _loadGapiClient() {
-        return new Promise((resolve, reject) => {
-            if (window.gapi?.client?.drive) {
-                resolve();
-                return;
-            }
+        if (window.gapi?.client?.drive) {
+            return;
+        }
+        if (this._gapiLoadPromise) {
+            return this._gapiLoadPromise;
+        }
 
-            const timeout = setTimeout(() => reject(new Error('GAPI client load timeout')), 8000);
-
+        this._gapiLoadPromise = new Promise((resolve, reject) => {
             const script = document.createElement('script');
+            const cleanupFailure = (err) => {
+                clearTimeout(timeout);
+                this._gapiLoadPromise = null;
+                script.remove?.();
+                reject(err);
+            };
+            const timeout = setTimeout(() => cleanupFailure(new Error('GAPI client load timeout')), 8000);
+
             script.src = 'https://apis.google.com/js/api.js';
             script.onload = () => {
                 window.gapi.load('client', async () => {
@@ -87,16 +115,18 @@ export const GoogleDriveProvider = {
                             discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest'],
                         });
                         clearTimeout(timeout);
+                        this._gapiLoadPromise = null;
                         resolve();
                     } catch (e) {
-                        clearTimeout(timeout);
-                        reject(e);
+                        cleanupFailure(e);
                     }
                 });
             };
-            script.onerror = () => { clearTimeout(timeout); reject(new Error('Failed to load GAPI')); };
+            script.onerror = () => cleanupFailure(new Error('Failed to load GAPI'));
             document.head.appendChild(script);
         });
+
+        return this._gapiLoadPromise;
     },
 
     /**
@@ -457,7 +487,8 @@ export const GoogleDriveProvider = {
      */
     async write(data) {
         try {
-            const fileId = await this._ensureFile();
+            const usedCachedFileId = Boolean(this._fileId);
+            let fileId = await this._ensureFile();
             const content = JSON.stringify(data, null, 2);
 
             // Use multipart upload
@@ -479,7 +510,7 @@ export const GoogleDriveProvider = {
                 `--${boundary}--`
             ].join('\r\n');
 
-            const response = await Utils.fetchWithTimeout(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`, {
+            const upload = (targetFileId) => Utils.fetchWithTimeout(`https://www.googleapis.com/upload/drive/v3/files/${targetFileId}?uploadType=multipart`, {
                 method: 'PATCH',
                 headers: {
                     'Authorization': `Bearer ${this._token?.access_token}`,
@@ -487,6 +518,15 @@ export const GoogleDriveProvider = {
                 },
                 body: body
             }, DRIVE_UPLOAD_TIMEOUT_MS);
+
+            let response = await upload(fileId);
+
+            // If cached _fileId no longer exists on Drive (404), invalidate cache, re-acquire fileId, and retry once
+            if (!response.ok && response.status === 404 && usedCachedFileId) {
+                this._fileId = null;
+                fileId = await this._ensureFile({ createIfMissing: true });
+                response = await upload(fileId);
+            }
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));

@@ -278,7 +278,6 @@ export const MassImportManager = {
                     UI?.recordSupportMilestone?.('batch-complete');
                 }
                 appState.importJustCompleted = true;
-                if (DOM.massData) DOM.massData.value = '';
             } else if (successCount > 0) {
                 UI.showNotification(
                     `Génération interrompue (${successCount}/${totalProcessed} générée${successCount > 1 ? 's' : ''}).`,

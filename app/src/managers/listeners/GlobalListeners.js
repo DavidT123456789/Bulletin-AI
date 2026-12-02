@@ -133,16 +133,6 @@ export const GlobalListeners = {
                         UI.closeAllModals();
                     }
                 }
-
-                const keyMap = {
-                    'studentDetailsModal': { 'ArrowLeft': DOM.prevStudentBtn, 'ArrowRight': DOM.nextStudentBtn }
-                    // refinementModal removed - Focus Panel handles all refinement inline
-                };
-                const navButtons = keyMap[UI.activeModal.id];
-                if (navButtons && navButtons[e.key] && !navButtons[e.key].disabled) {
-                    e.preventDefault();
-                    navButtons[e.key].click();
-                }
             }
         });
     },

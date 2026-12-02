@@ -24,16 +24,16 @@ export function createLazyManagerLoader(globalKey, importFn) {
         }
 
         const promise = importFn()
-            .then((manager) => {
+            .then(async (manager) => {
                 if (!manager) {
                     throw new Error(`[LazyManagers] Module introuvable pour ${globalKey}`);
                 }
+                if (typeof manager.init === 'function' && !manager._lazyInitialized) {
+                    await manager.init();
+                    manager._lazyInitialized = true;
+                }
                 if (typeof window !== 'undefined') {
                     window[globalKey] = manager;
-                }
-                if (typeof manager.init === 'function' && !manager._lazyInitialized) {
-                    manager._lazyInitialized = true;
-                    manager.init();
                 }
                 _loadedManagers.set(globalKey, manager);
                 _pendingLoads.delete(globalKey);

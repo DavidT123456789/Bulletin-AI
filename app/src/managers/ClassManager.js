@@ -655,11 +655,16 @@ export const ClassManager = {
         const sourceStudents = (appState.generatedResults || []).filter(r => r.classId === classId);
 
         if (sourceStudents.length > 0) {
-            const duplicatedStudents = sourceStudents.map(student => ({
-                ...student,
-                id: generateUUID(),
-                classId: duplicatedClass.id
-            }));
+            const duplicatedStudents = sourceStudents.map(student => {
+                const cloned = Utils.deepClone(student);
+                cloned.id = generateUUID();
+                cloned.classId = duplicatedClass.id;
+                cloned._lastModified = Date.now();
+                if (cloned.studentData && typeof cloned.studentData === 'object' && 'classId' in cloned.studentData) {
+                    cloned.studentData.classId = duplicatedClass.id;
+                }
+                return cloned;
+            });
 
             try {
                 // Persister les nouveaux élèves en DB (upsert non-destructif)

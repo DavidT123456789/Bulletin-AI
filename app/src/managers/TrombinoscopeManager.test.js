@@ -2392,7 +2392,90 @@ describe('TrombinoscopeManager Auto-Grid Detection & Calibration', () => {
 
                 TrombinoscopeManager._reset();
                 expect(revokeUrlSpy).toHaveBeenCalledWith('blob:mock-trombi-page');
+
+                // Vérifie aussi que _removeImage() révoque immédiatement les ObjectURLs précédents
+                await TrombinoscopeManager._canvasToImageUrl(fakeCanvas, 0.92);
+                revokeUrlSpy.mockClear();
+                TrombinoscopeManager._removeImage();
+                expect(revokeUrlSpy).toHaveBeenCalledWith('blob:mock-trombi-page');
             } finally {
+                URL.createObjectURL = origCreate;
+                URL.revokeObjectURL = origRevoke;
+            }
+        });
+
+        it('synchronise immédiatement les dimensions et met à jour trombiStep2Image après résolution asynchrone de toBlob()', async () => {
+            const origCreate = URL.createObjectURL;
+            const origRevoke = URL.revokeObjectURL;
+            URL.createObjectURL = vi.fn(() => 'blob:mock-page-2');
+            URL.revokeObjectURL = vi.fn();
+
+            let resolveBlob;
+            const deferredCanvas = {
+                toBlob: vi.fn((cb) => {
+                    resolveBlob = () => cb(new Blob(['page-2-img'], { type: 'image/jpeg' }));
+                }),
+                toDataURL: vi.fn(() => 'data:image/jpeg;base64,FALLBACK')
+            };
+
+            const origBody = document.body.innerHTML;
+            const applyZoomSpy = vi.spyOn(TrombinoscopeManager, '_applyZoom').mockImplementation(() => {});
+            const renderGridSpy = vi.spyOn(TrombinoscopeManager, '_renderAssignmentGrid').mockImplementation(() => {});
+            const syncSlidersSpy = vi.spyOn(TrombinoscopeManager, '_syncSlidersToState').mockImplementation(() => {});
+
+            try {
+                // 1. switchPdfPage : dimensions mises à jour synchronement avant la résolution de toBlob()
+                document.body.innerHTML = '<img id="trombiStep2Image" src="blob:mock-page-1">';
+                TrombinoscopeManager._parsedPdfData = {
+                    numPages: 2,
+                    pages: [
+                        { width: 800, height: 1000, imageUrl: 'blob:mock-page-1', zones: [], studentsCount: 4 },
+                        { width: 1200, height: 900, canvas: deferredCanvas, imageUrl: '', zones: [], studentsCount: 3 }
+                    ]
+                };
+                TrombinoscopeManager._currentPageIndex = 0;
+                TrombinoscopeManager._imageSrc = 'blob:mock-page-1';
+                TrombinoscopeManager._imageNaturalWidth = 800;
+                TrombinoscopeManager._imageNaturalHeight = 1000;
+                TrombinoscopeManager._zones = [];
+
+                TrombinoscopeManager._switchPdfPage(1);
+
+                expect(TrombinoscopeManager._imageNaturalWidth).toBe(1200);
+                expect(TrombinoscopeManager._imageNaturalHeight).toBe(900);
+                expect(applyZoomSpy).toHaveBeenCalledTimes(1);
+
+                resolveBlob();
+                await Promise.resolve();
+                await Promise.resolve();
+
+                expect(TrombinoscopeManager._imageSrc).toBe('blob:mock-page-2');
+                expect(document.getElementById('trombiStep2Image').getAttribute('src')).toBe('blob:mock-page-2');
+                expect(applyZoomSpy).toHaveBeenCalledTimes(2);
+
+                // 2. previewPdfPageInStep1 puis passage rapide à l'Étape 2 avant fin de toBlob()
+                TrombinoscopeManager._parsedPdfData.pages[1].imageUrl = '';
+                TrombinoscopeManager._currentPageIndex = 0;
+                TrombinoscopeManager._imageSrc = 'blob:mock-page-1';
+                document.body.innerHTML = '<img id="trombiPreviewImg" src="blob:mock-page-1">';
+
+                TrombinoscopeManager._previewPdfPageInStep1(1);
+                expect(TrombinoscopeManager._imageNaturalWidth).toBe(1200);
+                expect(TrombinoscopeManager._imageSrc).toBe('');
+
+                // Simule le montage de l'Étape 2 pendant que toBlob() est encore en cours
+                document.body.innerHTML = '<img id="trombiStep2Image" src="">';
+                resolveBlob();
+                await Promise.resolve();
+                await Promise.resolve();
+
+                expect(document.getElementById('trombiStep2Image').getAttribute('src')).toBe('blob:mock-page-2');
+            } finally {
+                applyZoomSpy.mockRestore();
+                renderGridSpy.mockRestore();
+                syncSlidersSpy.mockRestore();
+                document.body.innerHTML = origBody;
+                TrombinoscopeManager._reset();
                 URL.createObjectURL = origCreate;
                 URL.revokeObjectURL = origRevoke;
             }

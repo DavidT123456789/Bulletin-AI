@@ -62,6 +62,27 @@ describe('LazyManagers', () => {
         expect(managerInstance.init).toHaveBeenCalledTimes(1);
     });
 
+    it('ne marque pas _lazyInitialized si init() échoue et réessaie init() au chargement suivant', async () => {
+        let shouldFail = true;
+        const managerInstance = {
+            init: vi.fn(() => {
+                if (shouldFail) throw new Error('Init failed');
+            })
+        };
+        const load = createLazyManagerLoader('TestLazyManager', () => Promise.resolve(managerInstance));
+
+        await expect(load()).rejects.toThrow('Init failed');
+        expect(managerInstance._lazyInitialized).toBeUndefined();
+        expect(window.TestLazyManager).toBeUndefined();
+
+        shouldFail = false;
+        const recovered = await load();
+        expect(recovered).toBe(managerInstance);
+        expect(window.TestLazyManager).toBe(managerInstance);
+        expect(managerInstance.init).toHaveBeenCalledTimes(2);
+        expect(managerInstance._lazyInitialized).toBe(true);
+    });
+
     it('rejette proprement si le module chargé est nul/invalide', async () => {
         const load = createLazyManagerLoader('TestLazyManager', () => Promise.resolve(null));
         await expect(load()).rejects.toThrow('TestLazyManager');

@@ -9,6 +9,7 @@ export const DBService = {
     dbName: 'BulletinAssistantDB',
     version: 2,
     db: null,
+    _openPromise: null,
 
     /**
      * Ouvre la connexion à la base de données.
@@ -22,8 +23,11 @@ export const DBService = {
             }
             this.close();
         }
+        if (this._openPromise) {
+            return this._openPromise;
+        }
 
-        return new Promise((resolve, reject) => {
+        this._openPromise = new Promise((resolve, reject) => {
             const request = indexedDB.open(this.dbName, this.version);
 
             request.onupgradeneeded = (event) => {
@@ -52,6 +56,11 @@ export const DBService = {
                 }
             };
 
+            request.onblocked = () => {
+                this._openPromise = null;
+                reject(new Error('Base IndexedDB bloquée par un autre onglet. Fermez les autres onglets et réessayez.'));
+            };
+
             request.onsuccess = (event) => {
                 const db = event.target.result;
                 db.onversionchange = () => {
@@ -61,20 +70,25 @@ export const DBService = {
                     }
                 };
                 this.db = db;
+                this._openPromise = null;
                 resolve(this.db);
             };
 
             request.onerror = (event) => {
+                this._openPromise = null;
                 console.error("Erreur ouverture IndexedDB:", event.target.error);
                 reject(event.target.error);
             };
         });
+
+        return this._openPromise;
     },
 
     /**
      * Ferme proprement la connexion active à IndexedDB.
      */
     close() {
+        this._openPromise = null;
         if (this.db) {
             try {
                 this.db.close();
@@ -147,9 +161,13 @@ export const DBService = {
             const transaction = this.db.transaction([storeName], 'readwrite');
             const store = transaction.objectStore(storeName);
             const request = store.put(value);
+            let result;
 
-            request.onsuccess = () => resolve(request.result);
+            request.onsuccess = () => { result = request.result; };
             request.onerror = () => reject(request.error);
+            transaction.oncomplete = () => resolve(result);
+            transaction.onerror = () => reject(transaction.error || request.error);
+            transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
         });
     },
 
@@ -352,8 +370,10 @@ export const DBService = {
             const store = transaction.objectStore(storeName);
             const request = store.delete(key);
 
-            request.onsuccess = () => resolve();
             request.onerror = () => reject(request.error);
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error || request.error);
+            transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
         });
     },
 
@@ -368,8 +388,10 @@ export const DBService = {
             const store = transaction.objectStore(storeName);
             const request = store.clear();
 
-            request.onsuccess = () => resolve();
             request.onerror = () => reject(request.error);
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error || request.error);
+            transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
         });
     }
 };

@@ -218,4 +218,15 @@ describe('DBService (T-01 & Lot 10 — BulletinAssistantDB v2, Migration v1->v2 
         expect(await DBService.getAll('generatedResults')).toEqual([initialStudent]);
         expect(await DBService.getAll('classes')).toEqual([initialClass]);
     });
+
+    it('déduplique les appels concurrents à open() en une seule ouverture IndexedDB', async () => {
+        DBService.close();
+        const openSpy = vi.spyOn(indexedDB, 'open');
+
+        const [db1, db2] = await Promise.all([DBService.open(), DBService.open()]);
+
+        expect(openSpy).toHaveBeenCalledTimes(1);
+        expect(db1).toBe(db2);
+        openSpy.mockRestore();
+    });
 });

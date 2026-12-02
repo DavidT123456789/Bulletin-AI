@@ -1,4 +1,3 @@
-import { DOM } from '../../utils/DOM.js';
 import { EventHandlersManager } from '../EventHandlersManager.js';
 import { MassImportManager } from '../MassImportManager.js';
 
@@ -8,8 +7,6 @@ export const OutputListeners = {
      * @param {Function} addClickListener - Helper pour ajouter un listener click
      */
     setup(addClickListener) {
-        DOM.sortSelect?.addEventListener('change', EventHandlersManager.handleSortSelectChange);
-
         // Note: Le menu d'actions global et la recherche inline sont dans le header du tableau
         // et leurs listeners sont attachés par ListViewEvents.attachEventListeners()
 

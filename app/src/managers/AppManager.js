@@ -61,7 +61,6 @@ export const App = {
             const aboutVersionEl = document.querySelector('.about-version');
             if (aboutVersionEl) aboutVersionEl.textContent = `v${APP_VERSION}`;
             WelcomeManager.handleFirstVisit();
-            document.querySelectorAll('#actions-irreversibles-container details').forEach(d => d.removeAttribute('open'));
         });
 
         await loadStatePromise;

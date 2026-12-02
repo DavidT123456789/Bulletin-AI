@@ -2092,4 +2092,92 @@ describe('StorageManager', () => {
             downloadSpy.mockRestore();
         });
     });
+
+    describe('Fiabilité persistance, migration de modèles, accent personnalisé et fallback storage', () => {
+        it('migre les anciens identifiants de modèles IA lors d\'importBackup et mergeRemoteData', async () => {
+            await StorageManager.importBackup(JSON.stringify({
+                _meta: { exportType: 'full_backup' },
+                settings: {
+                    subjects: { 'Générique': { iaConfig: {} } },
+                    currentAIModel: 'albert-gemma-4-31b'
+                },
+                generatedResults: [],
+                classes: []
+            }), { mergeData: false, silent: true, skipSnapshot: true });
+
+            expect(appState.currentAIModel).toBe('albert-openweight-medium');
+            expect(userSettings.api.currentAIModel).toBe('albert-openweight-medium');
+
+            // mergeRemoteData quand le modèle local n'a pas de clé valide
+            appState.currentAIModel = '';
+            userSettings.api.currentAIModel = '';
+            await StorageManager.mergeRemoteData({
+                settings: { currentAIModel: 'albert-gemma-4-31b' },
+                generatedResults: [],
+                classes: []
+            }, { skipSnapshot: true });
+
+            expect(appState.currentAIModel).toBe('albert-openweight-medium');
+            expect(userSettings.api.currentAIModel).toBe('albert-openweight-medium');
+        });
+
+        it('synchronise bulletin_custom_accent lors d\'importBackup avec une couleur hex personnalisée', async () => {
+            await StorageManager.importBackup(JSON.stringify({
+                _meta: { exportType: 'full_backup' },
+                settings: {
+                    subjects: { 'Générique': { iaConfig: {} } },
+                    accentColor: '#22AA88'
+                },
+                generatedResults: [],
+                classes: []
+            }), { mergeData: false, silent: true, skipSnapshot: true });
+
+            expect(localStorage.getItem('bulletin_accent')).toBe('#22aa88');
+            expect(localStorage.getItem('bulletin_custom_accent')).toBe('#22aa88');
+        });
+
+        it('laisse _lastSaveHash réessayable lorsque DBService.replaceAll(classes) échoue dans _doSaveAppState', async () => {
+            StorageManager._isFirstLoadSave = false;
+            StorageManager._lastSaveHash = 'previous-hash';
+            StorageManager._lastClassesSaveHash = 'previous-classes-hash';
+            userSettings.academic.classes = [{ id: 'c1', name: '3ème A' }];
+            DBService.replaceAll.mockRejectedValueOnce(new Error('QuotaExceededError'));
+
+            await StorageManager._doSaveAppState();
+
+            expect(StorageManager._lastSaveHash).toBe('previous-hash');
+        });
+
+        it('déclenche le rechargement inter-onglets via _handleStorageEvent quand un autre onglet modifie uniquement les élèves (resultsHash différent)', async () => {
+            userSettings.academic.classes = [{ id: 'c1', name: '3ème A' }];
+            runtimeState.data.generatedResults = [{ id: 's1', nom: 'A', prenom: 'B', classId: 'c1' }];
+            StorageManager._isFirstLoadSave = false;
+            StorageManager._lastSaveHash = null;
+            StorageManager._lastSavedTimestamp = 0;
+
+            await StorageManager._doSaveAppState();
+            const writtenRaw = localStorage.getItem('bulletin-assistant-state');
+            const written = JSON.parse(writtenRaw);
+
+            const syncSpy = vi.spyOn(StorageManager, '_handleTabSyncMessage').mockResolvedValue();
+
+            // Simuler un autre onglet écrivant uniquement un nouveau resultsHash
+            await StorageManager._handleStorageEvent({
+                key: 'bulletin-assistant-state',
+                newValue: JSON.stringify({
+                    ...written,
+                    sourceTabId: 'remote_tab_99',
+                    updatedAt: written.updatedAt + 500,
+                    resultsHash: 'different-results-hash'
+                })
+            });
+
+            expect(syncSpy).toHaveBeenCalledWith(expect.objectContaining({
+                type: 'STATE_UPDATED',
+                sourceTabId: 'remote_tab_99'
+            }));
+
+            syncSpy.mockRestore();
+        });
+    });
 });

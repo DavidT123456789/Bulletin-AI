@@ -211,12 +211,16 @@ export const StorageManager = {
 
         try {
             const parsed = JSON.parse(event.newValue);
+            if (parsed?.sourceTabId && parsed.sourceTabId === this._tabId) return;
             const remoteUpdatedAt = parsed?.updatedAt || 0;
             if (remoteUpdatedAt && this._lastSavedTimestamp && remoteUpdatedAt <= this._lastSavedTimestamp) {
                 return;
             }
-            const resultsSaveHash = this._computeResultsSaveHash(runtimeState.data.generatedResults);
-            const candidateSaveHash = `${this._hashString(event.newValue)}:${resultsSaveHash}`;
+            const settingsOnlyHash = (parsed?.version !== undefined && parsed?.settings !== undefined)
+                ? this._hashString(JSON.stringify({ version: parsed.version, settings: parsed.settings }))
+                : this._hashString(event.newValue);
+            const resultsSaveHash = parsed?.resultsHash || this._computeResultsSaveHash(runtimeState.data.generatedResults);
+            const candidateSaveHash = `${settingsOnlyHash}:${resultsSaveHash}`;
             if (this._lastSaveHash && candidateSaveHash === this._lastSaveHash) {
                 return;
             }
@@ -1073,7 +1077,15 @@ export const StorageManager = {
         }
         this._isFirstLoadSave = false;
 
-        const lsSaved = SafeStorage.set(CONFIG.LS_APP_STATE_KEY, stringifiedSettings);
+        const saveTimestamp = Date.now();
+        const persistedPayload = JSON.stringify({
+            ...lsData,
+            updatedAt: saveTimestamp,
+            sourceTabId: this._tabId,
+            deviceId: this.getDeviceId(),
+            resultsHash: resultsSaveHash
+        });
+        const lsSaved = SafeStorage.set(CONFIG.LS_APP_STATE_KEY, persistedPayload);
         if (lsSaved) {
             this._lsQuotaNotified = false;
         } else if (!this._lsQuotaNotified && UI?.showNotification) {
@@ -1115,8 +1127,9 @@ export const StorageManager = {
                         updatedAt: nowTs
                     });
                 }
-            } catch (_) {
-                /* tolérance aux mocks partiels de DBService dans certains tests */
+            } catch (error) {
+                idbSaved = false;
+                console.error('[StorageManager] Échec écriture IndexedDB (classes/appData):', error);
             }
         } else {
             this._lastClassesSaveHash = classesSaveHash;
@@ -2116,9 +2129,13 @@ export const StorageManager = {
                 );
                 if (settings.subjects) {
                     const isMerge = Boolean(options.mergeData);
+                    const rawAccent = settings.accentColor || appState.accentColor || 'anthracite';
+                    const normalizedAccent = (typeof rawAccent === 'string' && /^#[0-9a-fA-F]{6}$/.test(rawAccent.trim()))
+                        ? rawAccent.trim().toLowerCase()
+                        : rawAccent;
                     Object.assign(appState, {
                         theme: settings.theme || appState.theme,
-                        accentColor: settings.accentColor || appState.accentColor || 'anthracite',
+                        accentColor: normalizedAccent,
                         isAppreciationFullView: settings.isAppreciationFullView ?? appState.isAppreciationFullView,
                         seatingStatusDots: settings.seatingStatusDots || appState.seatingStatusDots || { ...DEFAULT_SEATING_STATUS_DOTS },
                         useSubjectPersonalization: settings.useSubjectPersonalization ?? true,
@@ -2127,7 +2144,7 @@ export const StorageManager = {
                         subjects: settings.subjects,
                         evolutionThresholds: settings.evolutionThresholds || appState.evolutionThresholds,
                         massImportFormats: settings.massImportFormats || { trimestres: {}, semestres: {} },
-                        currentAIModel: canAdoptModel(settings.currentAIModel) ? settings.currentAIModel : appState.currentAIModel,
+                        currentAIModel: canAdoptModel(settings.currentAIModel) ? migrateLegacyModelId(settings.currentAIModel) : appState.currentAIModel,
                         enableApiFallback: settings.enableApiFallback ?? appState.enableApiFallback,
                         privacy: settings.privacy || appState.privacy || { ...DEFAULT_PRIVACY_SETTINGS },
                         seatingGrid: isMerge ? (settings.seatingGrid || appState.seatingGrid) : (settings.seatingGrid ?? null),
@@ -2140,11 +2157,15 @@ export const StorageManager = {
                     userSettings.api.enableApiFallback = appState.enableApiFallback;
                     if (appState.theme) SafeStorage.set(STORAGE_KEYS.THEME, appState.theme);
                     if (appState.accentColor) SafeStorage.set(STORAGE_KEYS.ACCENT, appState.accentColor);
+                    if (typeof appState.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(appState.accentColor)) {
+                        SafeStorage.set(STORAGE_KEYS.CUSTOM_ACCENT, appState.accentColor);
+                    }
                     stats.settingsImported = true;
                 } else {
                     if (canAdoptModel(settings.currentAIModel)) {
-                        appState.currentAIModel = settings.currentAIModel;
-                        userSettings.api.currentAIModel = settings.currentAIModel;
+                        const migratedModel = migrateLegacyModelId(settings.currentAIModel);
+                        appState.currentAIModel = migratedModel;
+                        userSettings.api.currentAIModel = migratedModel;
                         stats.settingsImported = true;
                     }
                     if (settings.enableApiFallback !== undefined) {
@@ -2362,8 +2383,9 @@ export const StorageManager = {
                 hasValidApiKey(getProviderForModel(localModel), { state: userSettings.api })
             );
             if (rSettings.currentAIModel && !rSettings.currentAIModel.startsWith('ollama') && (!localModel || !hasLocalModelKey)) {
-                userSettings.api.currentAIModel = rSettings.currentAIModel;
-                appState.currentAIModel = rSettings.currentAIModel;
+                const migratedRemoteModel = migrateLegacyModelId(rSettings.currentAIModel);
+                userSettings.api.currentAIModel = migratedRemoteModel;
+                appState.currentAIModel = migratedRemoteModel;
             }
             if (rSettings.enableApiFallback !== undefined && userSettings.api.enableApiFallback === undefined) {
                 userSettings.api.enableApiFallback = rSettings.enableApiFallback;

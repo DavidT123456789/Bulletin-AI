@@ -377,12 +377,7 @@ export const TrombinoscopeManager = {
             this._controlPanelAbortController.abort();
             this._controlPanelAbortController = null;
         }
-        if (this._objectUrls) {
-            this._objectUrls.forEach(url => {
-                try { URL.revokeObjectURL?.(url); } catch (_) { /* ignore */ }
-            });
-            this._objectUrls.clear();
-        }
+        this._revokeObjectUrls();
 
         if (typeof document === 'undefined') return;
 
@@ -873,6 +868,14 @@ export const TrombinoscopeManager = {
     // ========================================================================
     // DELEGATIONS TO SUB-MODULES
     // ========================================================================
+
+    _revokeObjectUrls() {
+        if (!this._objectUrls) return;
+        this._objectUrls.forEach(url => {
+            try { URL.revokeObjectURL?.(url); } catch (_) { /* ignore */ }
+        });
+        this._objectUrls.clear();
+    },
 
     // --- TrombiPdfLoader ---
     _loadFile(file) { return TrombiPdfLoader.loadFile(this, file); },

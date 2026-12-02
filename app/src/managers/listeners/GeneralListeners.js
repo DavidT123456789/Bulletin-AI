@@ -8,7 +8,6 @@ import { appState, UIState } from '../../state/State.js';
 import { UI } from '../UIManager.js';
 import { SettingsUIManager } from '../SettingsUIManager.js';
 import { FormUI } from '../FormUIManager.js';
-import { FileImportManager } from '../FileImportManager.js';
 import { CloudActionsManager } from '../CloudActionsManager.js';
 import { StorageManager } from '../StorageManager.js';
 import { EventHandlersManager } from '../EventHandlersManager.js';
@@ -46,9 +45,6 @@ export const GeneralListeners = {
         });
         if (DOM.linkFeedback) DOM.linkFeedback.href = APP_LINKS.FEEDBACK;
         if (DOM.linkLicense) DOM.linkLicense.href = APP_LINKS.LICENSE;
-
-        addClickListener(DOM.importGenerateBtn, () => FileImportManager.handleMassImportTrigger());
-        addClickListener(DOM.darkModeToggle, UI.toggleDarkMode);
 
         // Header Menu Logic - with teleportation for mobile to escape backdrop-filter containing block
         if (DOM.headerMenuBtn && DOM.headerMenuDropdown) {

@@ -2129,7 +2129,6 @@ export const ModalUI = {
             this.stackedModal,
             DOM.settingsModal,
             DOM.personalizationModal,
-            DOM.studentDetailsModal,
             DOM.helpModal,
             DOM.welcomeModal,
             ...document.querySelectorAll('.modal.modal-visible, .modal.show, #trombiWizardModal.visible')

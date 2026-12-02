@@ -513,7 +513,9 @@ export const AIService = {
 
                     let errorMsg = `Erreur API ${status}: ${errorDetails}`;
                     if (isValidation) errorMsg = `Clé invalide (${status}): ${errorDetails}`;
-                    throw new Error(errorMsg);
+                    const apiError = new Error(errorMsg);
+                    apiError.status = status;
+                    throw apiError;
                 }
 
                 if (isValidation) return { text: 'Validation réussie', usage: null };
@@ -763,13 +765,7 @@ export const AIService = {
         try {
             const baseUrl = this._getSafeOllamaBaseUrl();
             if (!baseUrl) return false;
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 3000); // 3s timeout
-
-            const response = await fetch(`${baseUrl}/api/tags`, {
-                signal: controller.signal
-            });
-            clearTimeout(timeoutId);
+            const response = await Utils.fetchWithTimeout(`${baseUrl}/api/tags`, {}, 3000);
 
             if (response.ok) {
                 const data = await response.json();
@@ -903,14 +899,23 @@ export const AIService = {
                         throw error;
                     }
 
-                    // HTTP 401 : écarter ce fournisseur et basculer vers un autre fournisseur configuré
-                    if (error?.status === 401 || errMsg.includes('401')) {
+                    // HTTP 401 (ou 403 sur Albert) : écarter ce fournisseur et basculer vers un autre fournisseur configuré
+                    const isProviderAuthError =
+                        error?.status === 401 ||
+                        (modelProvider === 'albert' && error?.status === 403) ||
+                        (!error?.status && errMsg.includes('401'));
+                    if (isProviderAuthError) {
                         invalidAuthProviders.add(modelProvider);
                         continue;
                     }
 
                     // Si paiement requis / crédits épuisés (HTTP 402), inutile de tester les autres modèles payants du même provider
-                    if (errMsg.includes('402') || errLower.includes('insufficient credits') || errLower.includes('payment required')) {
+                    if (
+                        error?.status === 402 ||
+                        (!error?.status && errMsg.includes('402')) ||
+                        errLower.includes('insufficient credits') ||
+                        errLower.includes('payment required')
+                    ) {
                         exhaustedPaidProviders.add(modelProvider);
                     }
 
@@ -923,8 +928,15 @@ export const AIService = {
 
             outcomeFailed = true;
 
+            if (attemptedModels.length === 0) {
+                throw new Error("Aucune clé API valide n'est configurée pour les modèles disponibles.");
+            }
+
             // Tous les modèles ont échoué
-            if (invalidAuthProviders.size > 0 && attemptedModels.length > 0 && (lastError?.status === 401 || String(lastError?.message || '').includes('401'))) {
+            if (
+                invalidAuthProviders.size > 0 &&
+                (lastError?.status === 401 || lastError?.status === 403 || String(lastError?.message || '').includes('401'))
+            ) {
                 throw lastError;
             }
 
@@ -938,8 +950,8 @@ export const AIService = {
 
             // Déterminer la cause principale
             const lastMsg = String(lastError?.message || '');
-            const isQuotaError = lastMsg.includes('429') || lastMsg.toLowerCase().includes('quota');
-            const is404Error = lastMsg.includes('404');
+            const isQuotaError = lastError?.status === 429 || lastMsg.includes('429') || lastMsg.toLowerCase().includes('quota');
+            const is404Error = lastError?.status === 404 || lastMsg.includes('404');
             const isTimeoutError = lastError?.name === 'TimeoutError' || /timeout|expir[ée]/i.test(lastMsg);
             const isTruncatedError = lastError?.name === 'TruncatedResponseError' || /tronqu[ée]|json invalide/i.test(lastMsg);
 

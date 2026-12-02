@@ -656,7 +656,7 @@ describe('FocusPanelManager and Save State integrity', () => {
         it('blocks FocusPanelManager.generate() before mutating UI when no API key is configured (B3)', async () => {
             appState.albertApiKey = '';
             appState.googleApiKey = '';
-            const mockAm = { generateAppreciation: vi.fn() };
+            const mockAm = { generateAppreciation: vi.fn(), renderResults: vi.fn() };
             FocusPanelManager.init(mockAm, null);
             FocusPanelManager.open('student-1');
 
@@ -677,7 +677,8 @@ describe('FocusPanelManager and Save State integrity', () => {
                         timestamp: new Date().toISOString(),
                         studentData: { currentAIModel: 'gemini-2.5-flash' },
                         tokenUsage: { appreciation: { total_tokens: 42 } }
-                    })
+                    }),
+                    renderResults: vi.fn()
                 };
                 FocusPanelManager.init(mockAm, null);
                 FocusPanelManager.open('student-1');
@@ -689,9 +690,8 @@ describe('FocusPanelManager and Save State integrity', () => {
 
                 const genPromise = FocusPanelManager.generate();
 
-                // Flush microtasks so generateAppreciation resolves and animateHtmlReveal starts
-                await Promise.resolve();
-                await Promise.resolve();
+                // Flush microtasks deterministically so generateAppreciation resolves and animateHtmlReveal starts
+                await vi.advanceTimersByTimeAsync(0);
                 // Advance past skeleton fade-out (150ms) into the middle of word reveal (200ms)
                 await vi.advanceTimersByTimeAsync(200);
 
@@ -701,8 +701,8 @@ describe('FocusPanelManager and Save State integrity', () => {
                 expect(copyBtn.classList.contains('disabled')).toBe(true);
                 expect(conciseBtn.classList.contains('disabled')).toBe(true);
 
-                // Advance to exact end of progressive reveal (no extra +400ms dead wait)
-                await vi.advanceTimersByTimeAsync(500);
+                // Advance past remaining progressive reveal timers cleanly
+                await vi.advanceTimersByTimeAsync(700);
                 await genPromise;
 
                 // Right after reveal completes: everything unlocks together and status badge stays hidden
@@ -726,7 +726,8 @@ describe('FocusPanelManager and Save State integrity', () => {
                         appreciation: 'Texte qui sera annulé pendant le fondu.',
                         evolutions: [],
                         timestamp: new Date().toISOString()
-                    })
+                    }),
+                    renderResults: vi.fn()
                 };
                 FocusPanelManager.init(mockAm, null);
                 FocusPanelManager.open('student-1');

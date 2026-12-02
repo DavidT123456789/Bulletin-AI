@@ -1,7 +1,6 @@
 import { appState } from '../state/State.js';
 import { AI_PROVIDERS, getProviderForModel } from '../config/aiRegistry.js';
 import { getSampleImportData } from '../data/SampleData.js';
-import { DOM } from '../utils/DOM.js';
 import { Utils } from '../utils/Utils.js';
 
 import { StorageManager } from './StorageManager.js';
@@ -12,7 +11,6 @@ import { PromptService } from '../services/PromptService.js';
 import { StudentDataManager } from './StudentDataManager.js';
 import { ResultsUIManager } from './ResultsUIManager.js';
 import { MassImportManager } from './MassImportManager.js';
-import { FileImportManager } from './FileImportManager.js';
 import { ListViewManager } from './ListViewManager.js';
 import { FocusPanelManager } from './FocusPanelManager.js';
 
@@ -418,20 +416,8 @@ export const AppreciationsManager = {
     loadSampleData() {
         const sampleDataText = getSampleImportData(appState.currentPeriod);
 
-        // Store in sessionStorage for later use
+        // Store in sessionStorage for later use until welcome modal closes
         sessionStorage.setItem('pendingSampleData', sampleDataText);
-
-        // If massData textarea exists (main app view), fill it directly
-        if (DOM.massData) {
-            DOM.massData.value = sampleDataText;
-            DOM.massData.dispatchEvent(new Event('input'));
-            sessionStorage.removeItem('pendingSampleData');
-            // Trigger import wizard
-            setTimeout(() => {
-                FileImportManager.handleMassImportTrigger();
-            }, 100);
-        }
-        // Otherwise data stays in sessionStorage until welcome modal closes
     }
 };
 

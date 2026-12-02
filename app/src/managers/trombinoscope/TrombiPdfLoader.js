@@ -18,6 +18,31 @@ async function switchToImportWizard(manager, file) {
     });
 }
 
+function resolvePageImageUrl(manager, page, pageIndex, onReady) {
+    if (page.imageUrl) {
+        onReady(page.imageUrl, false);
+        return;
+    }
+    if (!page.canvas) {
+        onReady('', false);
+        return;
+    }
+    const isJsdom = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '');
+    const canUseBlob = typeof page.canvas.toBlob === 'function' &&
+        (!isJsdom || Object.prototype.hasOwnProperty.call(page.canvas, 'toBlob'));
+    if (canUseBlob) {
+        manager._canvasToImageUrl(page.canvas, 0.9).then((url) => {
+            page.imageUrl = url;
+            if (manager._parsedPdfData?.pages?.[pageIndex] === page && manager._currentPageIndex === pageIndex) {
+                onReady(url, true);
+            }
+        });
+        return;
+    }
+    page.imageUrl = typeof page.canvas.toDataURL === 'function' ? page.canvas.toDataURL('image/jpeg', 0.9) : '';
+    onReady(page.imageUrl, false);
+}
+
 export const TrombiPdfLoader = {
     async loadFile(manager, file) {
         const fileName = (file.name || '').toLowerCase();
@@ -256,24 +281,35 @@ export const TrombiPdfLoader = {
         const isNext = pageIndex > manager._currentPageIndex;
         manager._currentPageIndex = pageIndex;
         const page = manager._parsedPdfData.pages[pageIndex];
-        if (!page.imageUrl && page.canvas) {
-            page.imageUrl = typeof page.canvas.toDataURL === 'function' ? page.canvas.toDataURL('image/jpeg', 0.9) : '';
-        }
-        manager._imageSrc = page.imageUrl || '';
+
         manager._imageNaturalWidth = page.width;
         manager._imageNaturalHeight = page.height;
+        manager._imageSrc = page.imageUrl || '';
 
-        const previewImg = document.getElementById('trombiPreviewImg');
-        if (previewImg) {
-            const animClass = isNext ? 'trombi-page-slide-next' : 'trombi-page-slide-prev';
-            previewImg.classList.remove('trombi-page-slide-next', 'trombi-page-slide-prev');
-            void previewImg.offsetWidth;
-            previewImg.classList.add(animClass);
-            previewImg.addEventListener('animationend', () => {
-                previewImg.classList.remove(animClass);
-            }, { once: true });
-            previewImg.src = manager._imageSrc;
-        }
+        resolvePageImageUrl(manager, page, pageIndex, (url, wasAsync) => {
+            manager._imageSrc = url || '';
+
+            const previewImg = document.getElementById('trombiPreviewImg');
+            if (previewImg) {
+                const animClass = isNext ? 'trombi-page-slide-next' : 'trombi-page-slide-prev';
+                previewImg.classList.remove('trombi-page-slide-next', 'trombi-page-slide-prev');
+                void previewImg.offsetWidth;
+                previewImg.classList.add(animClass);
+                previewImg.addEventListener('animationend', () => {
+                    previewImg.classList.remove(animClass);
+                }, { once: true });
+                previewImg.src = manager._imageSrc;
+            }
+
+            // Couvre le cas où l'utilisateur clique sur « Suivant » avant la fin de toBlob()
+            const step2Img = document.getElementById('trombiStep2Image');
+            if (step2Img && step2Img.src !== manager._imageSrc) {
+                step2Img.src = manager._imageSrc;
+                if (wasAsync) {
+                    manager._applyZoom?.();
+                }
+            }
+        });
 
         document.querySelectorAll('#trombiStep1PageSelectorBar .page-tab-btn').forEach(btn => {
             btn.classList.toggle('active', parseInt(btn.dataset.step1Page, 10) === pageIndex);
@@ -294,17 +330,20 @@ export const TrombiPdfLoader = {
         const page = manager._parsedPdfData.pages[pageIndex];
 
         manager._cachedImage = null; // Invalidate cached preview image for new page
-        if (!page.imageUrl && page.canvas) {
-            page.imageUrl = typeof page.canvas.toDataURL === 'function' ? page.canvas.toDataURL('image/jpeg', 0.9) : '';
-        }
-        manager._imageSrc = page.imageUrl || '';
         manager._imageNaturalWidth = page.width;
         manager._imageNaturalHeight = page.height;
+        manager._imageSrc = page.imageUrl || '';
 
-        const img = document.getElementById('trombiStep2Image');
-        if (img) {
-            img.src = manager._imageSrc;
-        }
+        resolvePageImageUrl(manager, page, pageIndex, (url, wasAsync) => {
+            manager._imageSrc = url || '';
+            const img = document.getElementById('trombiStep2Image');
+            if (img) {
+                img.src = manager._imageSrc;
+            }
+            if (wasAsync) {
+                manager._applyZoom?.();
+            }
+        });
 
         const contentWrapper = document.querySelector('.trombi-content-wrapper');
         if (contentWrapper) {
@@ -385,6 +424,7 @@ export const TrombiPdfLoader = {
     },
 
     removeImage(manager) {
+        manager._revokeObjectUrls?.();
         manager._imageSrc = null;
         manager._parsedPdfData = null;
         manager._updateExistingPhotos = null;

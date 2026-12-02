@@ -280,4 +280,51 @@ describe('ClassManager - Lot 10 (Persistance IndexedDB v2, Tombstones & EventBus
             unsubs.forEach(fn => fn());
         }
     });
+
+    it('duplicateClass clone en profondeur les données imbriquées sans partager les références avec la classe source', async () => {
+        vi.spyOn(DBService, 'put').mockResolvedValue(true);
+        const putAllSpy = vi.spyOn(DBService, 'putAll').mockResolvedValue(true);
+
+        const sourceClass = ClassManager.createClass('3ème C', '2025-2026', 'Maths');
+        const originalStudent = {
+            id: 'stu-orig-1',
+            nom: 'DUPONT',
+            prenom: 'Alice',
+            classId: sourceClass.id,
+            studentData: {
+                classId: sourceClass.id,
+                statuses: ['DYS'],
+                periods: {
+                    T1: { grade: 14, appreciation: 'Bon trimestre.', context: 'Sérieuse' }
+                }
+            },
+            journal: [{ id: 'j1', text: 'Participation orale active' }],
+            historyPerPeriod: { T1: [{ text: 'Bon trimestre.', source: 'original' }] }
+        };
+        appState.generatedResults = [originalStudent];
+
+        const duplicatedClass = await ClassManager.duplicateClass(sourceClass.id);
+
+        expect(duplicatedClass.id).not.toBe(sourceClass.id);
+        expect(putAllSpy).toHaveBeenCalledTimes(1);
+        const copiedStudent = appState.generatedResults.find(r => r.classId === duplicatedClass.id);
+        expect(copiedStudent).toBeDefined();
+        expect(copiedStudent.id).not.toBe(originalStudent.id);
+        expect(copiedStudent.studentData.classId).toBe(duplicatedClass.id);
+
+        // Mutate nested structures on the copy
+        copiedStudent.studentData.periods.T1.grade = 5;
+        copiedStudent.studentData.periods.T1.appreciation = 'Modifiée';
+        copiedStudent.studentData.statuses.push('PAP');
+        copiedStudent.journal.push({ id: 'j2', text: 'Nouvelle note' });
+        copiedStudent.historyPerPeriod.T1.push({ text: 'Modifiée', source: 'edit' });
+
+        // Original student must remain completely intact
+        expect(originalStudent.studentData.classId).toBe(sourceClass.id);
+        expect(originalStudent.studentData.periods.T1.grade).toBe(14);
+        expect(originalStudent.studentData.periods.T1.appreciation).toBe('Bon trimestre.');
+        expect(originalStudent.studentData.statuses).toEqual(['DYS']);
+        expect(originalStudent.journal).toHaveLength(1);
+        expect(originalStudent.historyPerPeriod.T1).toHaveLength(1);
+    });
 });

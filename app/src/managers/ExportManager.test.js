@@ -446,6 +446,35 @@ describe('ExportManager', () => {
             await ExportManager.copyAppreciation('period-copy-1', null);
             expect(Utils.isAppreciationCopied(student, 'T2')).toBe(true);
         });
+
+        it('neutralise les formules Excel/Calc sur les colonnes texte sans altérer les valeurs numériques d\'évolution', () => {
+            Utils.getRelevantEvolution.mockImplementationOnce(() => ({ delta: 2.5 }));
+            appState.filteredResults = [{
+                nom: '=CMD()',
+                prenom: 'Lucas',
+                appreciation: '- Très bon travail en classe.',
+                generationPeriod: 'T1',
+                studentData: {
+                    currentPeriod: 'T1',
+                    statuses: [],
+                    periods: {
+                        T1: { grade: 15.5, appreciation: '- Très bon travail en classe.', context: '@mention' },
+                        T2: { grade: null, appreciation: '' },
+                        T3: { grade: null, appreciation: '' }
+                    }
+                }
+            }];
+
+            ExportManager.exportToCsv();
+            const [content] = StorageManager._downloadFile.mock.calls[0];
+            const dataRow = content.replace(/^\uFEFF/, '').split('\n')[1];
+            const cols = dataRow.split(';');
+
+            expect(cols[0]).toBe("'=CMD()");
+            expect(cols[3]).toBe('"15,5"');
+            expect(cols[4]).toBe('"+2,5"');
+            expect(cols[5]).toBe("'- Très bon travail en classe.");
+        });
     });
 
     describe('exportToPdf', () => {

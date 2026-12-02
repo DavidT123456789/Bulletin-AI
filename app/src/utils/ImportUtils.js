@@ -80,6 +80,8 @@ export function detectSeparator(rawData) {
  * @returns {string[]} Tableau des valeurs splittées et trimées
  */
 export function parseLine(line, separator) {
+    const unescapeCsvFormula = (val) => val.replace(/^'(?=[=+\-@])/, '');
+
     if (separator === '\t') {
         // Pour les fichiers tabulés (TSV), un split simple est suffisant et performant
         return line.split('\t').map(p => {
@@ -87,7 +89,7 @@ export function parseLine(line, separator) {
             if (trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2) {
                 trimmed = trimmed.substring(1, trimmed.length - 1).trim();
             }
-            return trimmed;
+            return unescapeCsvFormula(trimmed);
         });
     }
 
@@ -108,13 +110,13 @@ export function parseLine(line, separator) {
                 inQuotes = !inQuotes; // Bascule l'état
             }
         } else if (char === separator && !inQuotes) {
-            result.push(currentField.trim());
+            result.push(unescapeCsvFormula(currentField.trim()));
             currentField = '';
         } else {
             currentField += char;
         }
     }
-    result.push(currentField.trim());
+    result.push(unescapeCsvFormula(currentField.trim()));
 
     return result;
 }
