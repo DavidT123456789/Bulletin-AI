@@ -1786,20 +1786,7 @@
     color: var(--error-text) !important;
     margin: 0 !important;
     flex-shrink: 0;
-    animation:
-        word-fade-in 0.18s cubic-bezier(0.32, 0.72, 0, 1) both,
-        stop-square-pulse 1.8s ease-in-out 0.18s infinite;
-}
-
-@keyframes stop-square-pulse {
-    0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-    50% {
-        opacity: 0.72;
-        transform: scale(0.92);
-    }
+    animation: word-fade-in 0.18s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
 /* Hover state during loading (desktop pointer only): clearly signals cancellation */
