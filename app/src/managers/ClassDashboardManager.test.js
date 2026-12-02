@@ -61,7 +61,7 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
         }).not.toThrow();
     });
 
-    it('devrait automatiquement trouver et lier le modal quand il est présent dans le DOM et masquer le bouton Générer redondant au reset', () => {
+    it('devrait automatiquement trouver et lier le modal quand il est présent dans le DOM et conserver Générer dans l\'en-tête au reset', () => {
         document.body.innerHTML = `
             <div id="classDashboardModal">
                 <div id="aiSynthesisContent"></div>
@@ -85,7 +85,8 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
         const content = document.getElementById('aiSynthesisContent');
         const generateBtn = document.getElementById('generateSynthesisBtn');
         expect(content.innerHTML).toContain('ai-placeholder');
-        expect(generateBtn.style.display).toBe('none');
+        expect(document.getElementById('generateSynthesisPlaceholderBtn')).toBeNull();
+        expect(generateBtn.style.display).toBe('inline-flex');
     });
 
     it('devrait restaurer l\'analyse enregistrée et afficher le bouton Régénérer quand le modal existe', () => {
@@ -650,12 +651,27 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
         expect(stats.appreciationsList[0].text).toContain('Très investie à l\'oral.');
         expect(stats.appreciationsList[0].text).toContain('Observations: Participe');
 
-        // Le prompt IA inclut les tendances du journal et les observations anonymisées
+        // Le prompt IA inclut les tendances du journal et les observations anonymisées (titre adapté si 0 appréciation rédigée)
         const { userPrompt } = ClassDashboardManager.buildAIPrompt(stats);
         expect(userPrompt).toContain('• Tendances du journal de suivi : Participe (2 élèves), Bavardage (1 élève)');
+        expect(userPrompt).toContain('**OBSERVATIONS & SUIVI INDIVIDUEL (avant rédaction des appréciations) :**');
+        expect(userPrompt).not.toContain('**APPRÉCIATIONS INDIVIDUELLES');
         expect(userPrompt).toContain('Très investie à l\'oral.');
         expect(userPrompt).not.toMatch(/\bAlice\b/i);
         expect(userPrompt).not.toMatch(/\bBob\b/i);
+
+        // Titre adapté selon que les appréciations sont mixtes ou toutes rédigées
+        const { userPrompt: mixedPrompt } = ClassDashboardManager.buildAIPrompt({
+            ...stats,
+            writtenAppreciationsCount: 1
+        });
+        expect(mixedPrompt).toContain('**APPRÉCIATIONS & SUIVI INDIVIDUEL (pour contexte qualitatif) :**');
+
+        const { userPrompt: fullPrompt } = ClassDashboardManager.buildAIPrompt({
+            ...stats,
+            writtenAppreciationsCount: 2
+        });
+        expect(fullPrompt).toContain('**APPRÉCIATIONS INDIVIDUELLES (pour contexte qualitatif) :**');
 
         // Les tendances Attitude - utilisent le libellé court en UI et le promptLabel explicite dans le prompt IA (et excluent remarque)
         appState.generatedResults[0].journal.push(
@@ -1139,7 +1155,7 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
     it('affiche la barre de répartition, les KPI enrichis, les tendances du journal (>= 2 élèves) et la pagination Top 5', () => {
         document.body.innerHTML = `
             <div id="classDashboardModal">
-                <span id="dashboardTitlePrefix">Analyse de la classe</span>
+                <span id="dashboardTitlePrefix">Bilan de la classe</span>
                 <span id="dashboardTitleSep" hidden>·</span>
                 <span id="dashboardClassBadge" hidden></span>
                 <span id="dashboardSubjectBadge" hidden></span>
@@ -1206,10 +1222,10 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
         const stats = ClassDashboardManager.calculateStatistics(students);
         ClassDashboardManager.renderDashboard(stats, students);
 
-        // Titre principal intègre le nom de la classe (ou repli "Analyse de la classe" sans classe)
+        // Titre principal intègre le nom de la classe (ou repli "Bilan de la classe" sans classe)
         appState.classes = [{ id: 'class-1', name: '3ème B' }];
         ClassDashboardManager.renderDashboard(stats, students);
-        expect(document.getElementById('dashboardTitlePrefix').textContent).toBe('Analyse');
+        expect(document.getElementById('dashboardTitlePrefix').textContent).toBe('Bilan');
         expect(document.getElementById('dashboardTitleSep').hidden).toBe(false);
         expect(document.getElementById('dashboardClassBadge').textContent).toBe('3ème B');
 
@@ -1551,7 +1567,7 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
         await ClassDashboardManager.generateAISynthesis();
         expect(aiSpy).toHaveBeenCalledTimes(1);
         expect(notifSpy).toHaveBeenCalledWith(
-            'Analyse de la classe prête.',
+            'Bilan de la classe prêt.',
             'success',
             5000,
             expect.objectContaining({
@@ -1778,5 +1794,181 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
             ClassDashboardManager._cancelIntroReveal();
             vi.useRealTimers();
         }
+    });
+
+    it('construit #aiPlaceholderSources, #aiPlaceholderHint et #aiSynthesisSourceInfo selon les données disponibles', () => {
+        document.body.innerHTML = `
+            <div id="classDashboardModal">
+                <div id="aiSynthesisContent"></div>
+                <button id="generateSynthesisBtn"></button>
+                <button id="copyDashboardSynthesisBtn"></button>
+                <div id="aiRefinementToolbar"></div>
+                <div id="aiSynthesisMeta"><span id="aiSynthesisSourceInfo"></span></div>
+            </div>
+        `;
+        ClassDashboardManager._ensureModal();
+
+        // 1. Cas limite null / vide
+        expect(ClassDashboardManager._buildPlaceholderSourcesSummary(null)).toBe('');
+        expect(ClassDashboardManager._buildPlaceholderSourcesSummary({ count: 0 })).toBe('');
+        expect(ClassDashboardManager._buildPlaceholderHint(null)).toBe('');
+        expect(ClassDashboardManager._buildPlaceholderHint({ count: 0 })).toBe('');
+        ClassDashboardManager.cachedStats = null;
+        ClassDashboardManager.resetAISection();
+        expect(document.getElementById('aiPlaceholderSources')).toBeNull();
+        expect(document.getElementById('aiPlaceholderHint')).toBeNull();
+
+        // 2. Données complètes (notes + évolutions + appréciations complètes + tendances journal) : pas de conseil d'ordre
+        ClassDashboardManager.cachedStats = {
+            count: 8,
+            hasEvolutionData: true,
+            writtenAppreciationsCount: 8,
+            qualitativeContextCount: 8,
+            journalTrends: [{ id: 'participation+', count: 3 }]
+        };
+        ClassDashboardManager.resetAISection();
+        expect(document.getElementById('aiPlaceholderSources').textContent).toBe(
+            '8 notes · évolutions · 8 appréciations · journal'
+        );
+        expect(document.querySelector('#aiPlaceholderSources .is-pending')).toBeNull();
+        expect(document.getElementById('aiPlaceholderHint')).toBeNull();
+
+        // 3. Appréciations partielles (format X/Y appréciations en accent + encart conseil)
+        const partialStats = {
+            count: 8,
+            hasEvolutionData: true,
+            writtenAppreciationsCount: 5,
+            qualitativeContextCount: 6,
+            journalTrends: []
+        };
+        expect(ClassDashboardManager._buildPlaceholderSourcesSummary(partialStats)).toBe(
+            '8 notes · évolutions · 5/8 appréciations'
+        );
+        expect(ClassDashboardManager._buildPlaceholderHint(partialStats)).toBe(
+            "Terminez d'abord les appréciations individuelles pour éviter d'actualiser ce bilan ensuite."
+        );
+        ClassDashboardManager.cachedStats = partialStats;
+        ClassDashboardManager.resetAISection();
+        expect(document.querySelector('#aiPlaceholderSources .is-pending').textContent).toBe(
+            '5/8 appréciations'
+        );
+        ClassDashboardManager._updateSynthesisMeta(partialStats);
+        expect(document.getElementById('aiSynthesisSourceInfo').textContent).toBe(
+            'Basé sur 8 notes et 5/8 appréciations'
+        );
+
+        // 4. Suivi indications/journal sans appréciations rédigées (0/8 appréciation + encart conseil)
+        const ctxOnlyStats = {
+            count: 8,
+            hasEvolutionData: false,
+            writtenAppreciationsCount: 0,
+            qualitativeContextCount: 4,
+            journalTrends: []
+        };
+        expect(ClassDashboardManager._buildPlaceholderSourcesSummary(ctxOnlyStats)).toBe(
+            '8 notes · 4 suivis (indications/journal) · 0/8 appréciation'
+        );
+        expect(ClassDashboardManager._buildPlaceholderHint(ctxOnlyStats)).toBe(
+            "Générez d'abord les appréciations individuelles pour éviter d'actualiser ce bilan ensuite."
+        );
+        ClassDashboardManager._updateSynthesisMeta(ctxOnlyStats);
+        expect(document.getElementById('aiSynthesisSourceInfo').textContent).toBe(
+            'Basé sur 8 notes et 4 suivis (indications/journal)'
+        );
+
+        // 5. T1/S1 notes uniquement (aucune appréciation ni suivi)
+        ClassDashboardManager.cachedStats = {
+            count: 8,
+            hasEvolutionData: false,
+            writtenAppreciationsCount: 0,
+            qualitativeContextCount: 0,
+            journalTrends: []
+        };
+        ClassDashboardManager.resetAISection();
+        expect(document.getElementById('aiPlaceholderSources').textContent).toBe(
+            '8 notes uniquement · 0/8 appréciation'
+        );
+        expect(document.querySelector('#aiPlaceholderSources .is-pending').textContent).toBe(
+            '0/8 appréciation'
+        );
+        expect(document.getElementById('aiPlaceholderHint').textContent.trim()).toBe(
+            "Rédigez d'abord les appréciations individuelles pour enrichir ce bilan."
+        );
+    });
+
+    it('ajoute les infobulles explicatives adaptées sur Progressions et Élèves en vigilance', () => {
+        document.body.innerHTML = `
+            <div id="classDashboardModal">
+                <div id="highlightProgressGroup">
+                    <div class="highlight-group-title"><span>Progressions</span></div>
+                    <span id="highlightProgressCount"></span>
+                    <div id="highlightProgressList"></div>
+                </div>
+                <div id="highlightRiskGroup">
+                    <div class="highlight-group-title"><span>Élèves en vigilance</span></div>
+                    <span id="highlightRiskCount"></span>
+                    <div id="highlightRiskList"></div>
+                </div>
+            </div>
+        `;
+        ClassDashboardManager._ensureModal();
+        appState.evolutionThresholds = { veryPositive: 2, positive: 0.5, negative: -0.5, veryNegative: -2 };
+
+        // Avec historique d'évolution (T2/S2)
+        ClassDashboardManager.updateHighlights({
+            hasEvolutionData: true,
+            topProgressions: [],
+            atRisk: []
+        });
+        const progressTitle = document.querySelector('#highlightProgressGroup .highlight-group-title');
+        const riskTitle = document.querySelector('#highlightRiskGroup .highlight-group-title');
+        expect(progressTitle.dataset.tooltip).toContain('+0,5 pt');
+        expect(riskTitle.dataset.tooltip).toContain('Moyenne &lt; 10/20');
+        expect(riskTitle.dataset.tooltip).toContain('-0,5 pt');
+
+        // Sans historique d'évolution (T1/S1)
+        ClassDashboardManager.updateHighlights({
+            hasEvolutionData: false,
+            topProgressions: [],
+            atRisk: []
+        });
+        expect(progressTitle.dataset.tooltip).toContain('période précédente');
+        expect(riskTitle.dataset.tooltip).toBe(
+            '<strong>Élèves en vigilance</strong><br>Élèves dont la moyenne est inférieure à 10/20'
+        );
+    });
+
+    it('acquitte l\'état obsolète (dataHash) lorsqu\'une retouche manuelle est enregistrée sur le bilan', () => {
+        vi.spyOn(StorageManager, 'saveAppState').mockImplementation(() => {});
+        const initialJson = JSON.stringify({
+            synthesis: 'Bilan modifié manuellement.',
+            strengths: ['Bonne dynamique'],
+            vigilances: [],
+            recommendations: []
+        });
+        const initialHtml = `<div class="ai-synthesis-text">${ClassDashboardManager._formatSynthesisText(initialJson)}</div>`;
+
+        document.body.innerHTML = `
+            <div id="classDashboardModal">
+                <div id="aiSynthesisContent">${initialHtml}</div>
+                <button id="generateSynthesisBtn"></button>
+            </div>
+        `;
+        ClassDashboardManager._ensureModal();
+        appState.currentClassId = 'class-1';
+        appState.currentPeriod = 'T2';
+        appState.classes = [{ id: 'class-1', name: '3e B', analyses: {} }];
+        ClassDashboardManager.cachedStats = { dataHash: 'cd_new' };
+        ClassDashboardManager.cachedSynthesisDataHash = 'cd_old';
+        ClassDashboardManager.cachedSynthesisClassId = 'class-1';
+        ClassDashboardManager.cachedSynthesisPeriod = 'T2';
+        ClassDashboardManager.cachedSynthesisHTML = initialHtml;
+        ClassDashboardManager.originalSynthesisHTML = initialHtml;
+
+        ClassDashboardManager._syncManualSynthesisEdit();
+
+        expect(ClassDashboardManager.cachedSynthesisDataHash).toBe('cd_new');
+        expect(appState.classes[0].analyses.T2.dataHash).toBe('cd_new');
+        expect(document.getElementById('generateSynthesisBtn').classList.contains('btn-warning')).toBe(false);
     });
 });

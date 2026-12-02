@@ -10,10 +10,10 @@
  */
 
 import { appState } from '../state/State.js';
-import { DOM } from '../utils/DOM.js';
 import { Utils } from '../utils/Utils.js';
 import { StatsService } from '../services/StatsService.js';
 import { PromptService } from '../services/PromptService.js';
+import { ClassManager } from './ClassManager.js';
 import { SettingsModalListeners } from './listeners/SettingsModalListeners.js';
 import { UI } from './UIManager.js';
 import { GRADE_BRACKET_IDS, GRADE_BRACKET_CLASSES } from '../config/academicConstants.js';
@@ -361,6 +361,63 @@ export const StatsUI = {
     },
 
     /**
+     * Résout l'effectif complet de la classe courante (physique ou reconstituée),
+     * indépendant des filtres de recherche ou de statistiques actifs.
+     * @param {string|null} [classId=appState.currentClassId]
+     * @returns {Array}
+     * @private
+     */
+    _getFullClassRoster(classId = appState.currentClassId) {
+        if (classId && Array.isArray(appState.generatedResults) && appState.generatedResults.length > 0) {
+            const classRoster = ClassManager.getStudentsForClass?.(classId);
+            if (Array.isArray(classRoster) && classRoster.length > 0) {
+                return classRoster;
+            }
+        }
+        return appState.filteredResults || [];
+    },
+
+    /**
+     * Synchronise l'état visuel calme (2 états : non généré / bilan rédigé)
+     * du bouton « Bilan » dans l'en-tête de la carte Moyenne, sans charger ClassDashboardManager.
+     * @param {string} [activePeriod=appState.currentPeriod] - Période active
+     */
+    syncClassDashboardButton(activePeriod = appState.currentPeriod) {
+        const btn = document.getElementById('openClassDashboardBtn');
+        if (!btn) return;
+
+        const currentClassId = appState.currentClassId;
+        const currentClass = currentClassId
+            ? (appState.classes || []).find(c => c.id === currentClassId)
+            : null;
+        const savedAnalysis = (currentClassId && activePeriod)
+            ? (currentClass?.analyses?.[activePeriod]
+                || appState.virtualClassAnalyses?.[currentClassId]?.[activePeriod]
+                || null)
+            : null;
+        const hasSynthesis = Boolean(savedAnalysis && (savedAnalysis.content || savedAnalysis.rawText));
+
+        btn.classList.toggle('has-synthesis', hasSynthesis);
+
+        const iconEl = btn.querySelector('.stat-card-action-icon') || btn.querySelector('iconify-icon');
+        if (iconEl) {
+            const nextIcon = hasSynthesis ? 'solar:chart-square-bold' : 'solar:chart-square-linear';
+            if (iconEl.getAttribute('icon') !== nextIcon) {
+                iconEl.setAttribute('icon', nextIcon);
+            }
+        }
+
+        const tooltip = hasSynthesis
+            ? 'Consulter le bilan de la classe'
+            : 'Bilan & appréciation de la classe';
+        btn.dataset.tooltip = tooltip;
+        btn.setAttribute('aria-label', tooltip);
+        if (btn._tippy && typeof btn._tippy.setContent === 'function') {
+            btn._tippy.setContent(tooltip);
+        }
+    },
+
+    /**
      * Résout les élèves actifs de la classe courante pour la période donnée,
      * indépendamment des filtres de recherche ou de statistiques actifs.
      * Permet de maintenir les 3 cartes statistiques stables comme sélecteurs de filtre.
@@ -368,12 +425,9 @@ export const StatsUI = {
      * @returns {Array} Élèves de la classe pour la période
      */
     _getStatsSourceResults(activePeriod = appState.currentPeriod) {
-        if (appState.currentClassId && Array.isArray(appState.generatedResults) && appState.generatedResults.length > 0) {
-            return appState.generatedResults.filter(
-                r => r.classId === appState.currentClassId && !Utils.isStudentDepartedBeforePeriod?.(r, activePeriod)
-            );
-        }
-        return appState.filteredResults || [];
+        return this._getFullClassRoster(appState.currentClassId).filter(
+            r => !Utils.isStudentDepartedBeforePeriod?.(r, activePeriod)
+        );
     },
 
     /**
@@ -399,12 +453,18 @@ export const StatsUI = {
         if (performanceCard) {
             performanceCard.classList.toggle('is-empty', !hasGrades);
         }
-
-        const hasEvolutionData = this._updateEvolutionCardEmptyState(previousPeriod, statsSource.length, stats);
+        this.syncClassDashboardButton(activePeriod);
 
         const avgEvolution = (hasGrades && typeof stats.prevAvgGrade === 'number')
             ? (stats.avgGrade - stats.prevAvgGrade)
             : null;
+
+        const hasEvolutionData = this._updateEvolutionCardEmptyState(
+            previousPeriod,
+            statsSource.length,
+            stats,
+            { activePeriod, avgEvolution, animationPromises }
+        );
 
         const elementsToAnimate = {
             currentAvgGradeOutput: stats.avgGrade,
@@ -478,54 +538,6 @@ export const StatsUI = {
             } else {
                 avgWordsEl.setAttribute('tabindex', '-1');
                 avgWordsEl.removeAttribute('aria-label');
-            }
-        }
-
-        const avgEvoEl = DOM.classEvolutionAverageStat;
-        const evolutionChip = document.getElementById('classEvolutionChip');
-        if (avgEvoEl && evolutionChip) {
-            evolutionChip.classList.remove('positive', 'negative', 'stable');
-            if (avgEvolution === null) {
-                avgEvoEl.textContent = '--';
-                evolutionChip.removeAttribute('data-tooltip');
-                evolutionChip.classList.remove('tooltip');
-                evolutionChip.classList.add('stable');
-                evolutionChip.style.display = 'none';
-            } else {
-                evolutionChip.style.display = '';
-                if (previousPeriod && typeof stats.prevAvgGrade === 'number') {
-                    const prevAvgFormatted = stats.prevAvgGrade.toFixed(1).replace('.', ',');
-                    evolutionChip.classList.add('tooltip');
-                    evolutionChip.setAttribute('data-tooltip', `Moyenne ${previousPeriod} : ${prevAvgFormatted}/20`);
-                } else {
-                    evolutionChip.removeAttribute('data-tooltip');
-                    evolutionChip.classList.remove('tooltip');
-                }
-                const formatEvoText = (val) => {
-                    const unit = Math.abs(val) >= 2 ? 'pts' : 'pt';
-                    return `${val >= 0 ? '+' : ''}${val.toFixed(1).replace('.', ',')} ${unit}`;
-                };
-                const targetEvoText = formatEvoText(avgEvolution);
-                if (avgEvoEl.textContent !== targetEvoText) {
-                    const startVal = parseFloat(avgEvoEl.textContent.replace(',', '.')) || 0;
-                    animationPromises.push(new Promise(resolve => {
-                        let startTimestamp = null;
-                        const duration = 500;
-                        const step = (timestamp) => {
-                            if (!startTimestamp) startTimestamp = timestamp;
-                            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-                            const currentVal = startVal + progress * (avgEvolution - startVal);
-                            avgEvoEl.textContent = progress < 1 ? formatEvoText(currentVal) : targetEvoText;
-                            if (progress < 1) window.requestAnimationFrame(step);
-                            else resolve();
-                        };
-                        window.requestAnimationFrame(step);
-                    }));
-                }
-
-                if (avgEvolution >= appState.evolutionThresholds.positive) evolutionChip.classList.add('positive');
-                else if (avgEvolution <= appState.evolutionThresholds.negative) evolutionChip.classList.add('negative');
-                else evolutionChip.classList.add('stable');
             }
         }
 
@@ -668,14 +680,20 @@ export const StatsUI = {
     },
 
     /**
-     * Gère l'état de repos ("Blueprint 2026") et l'indicateur contextuel de la carte Dynamique.
-     * Conserve la structure Bento alignée en S1/T1 avec un badge contextuel en en-tête.
+     * Gère l'état de repos ("Blueprint 2026") et la pilule d'en-tête de la carte Dynamique
+     * ("Dès le S2" en S1/T1, ou delta moyen "+0,5 pt" avec tooltip détaillé en S2/T2+).
      * @param {string|null} previousPeriod - Période précédente
-     * @param {number} studentCount - Nombre d'élèves affichés
+     * @param {number} studentCount - Nombre d'élèves actifs de la classe
      * @param {Object|null} [stats=null] - Statistiques calculées
+     * @param {Object} [options={}] - Contexte d'affichage ({ activePeriod, avgEvolution, animationPromises })
      * @private
      */
-    _updateEvolutionCardEmptyState(previousPeriod, studentCount, stats = null) {
+    _updateEvolutionCardEmptyState(previousPeriod, studentCount, stats = null, options = {}) {
+        const {
+            activePeriod = appState.currentPeriod,
+            avgEvolution = null,
+            animationPromises = []
+        } = options;
         const comparedCount = stats ? (stats.progress + stats.stable + stats.regression) : 0;
         const hasEvolutionData = previousPeriod !== null && comparedCount > 0;
         const evolutionCard = document.getElementById('evolutionCard');
@@ -708,6 +726,11 @@ export const StatsUI = {
         }
 
         if (statusBadge) {
+            if (typeof statusBadge._cancelAnimation === 'function') {
+                statusBadge._cancelAnimation();
+                statusBadge._cancelAnimation = null;
+            }
+
             if (!previousPeriod && studentCount > 0) {
                 const isSemestre = appState.periodSystem === 'semestres';
                 statusBadge.className = 'homogeneity-badge muted tooltip';
@@ -717,11 +740,62 @@ export const StatsUI = {
                     `Disponible à partir du prochain ${isSemestre ? 'semestre' : 'trimestre'}`
                 );
                 statusBadge.style.display = '';
-            } else if (hasEvolutionData) {
-                statusBadge.className = 'homogeneity-badge plain-context tooltip';
-                statusBadge.textContent = `${comparedCount} élève${comparedCount > 1 ? 's' : ''} vs ${previousPeriod}`;
-                statusBadge.setAttribute('data-tooltip', `Comparaison des moyennes avec ${previousPeriod}`);
+            } else if (hasEvolutionData && typeof avgEvolution === 'number' && !isNaN(avgEvolution)) {
+                const cleanEvo = Math.round(avgEvolution * 10) / 10 || 0;
+                const posThreshold = appState.evolutionThresholds?.positive ?? 0.5;
+                const negThreshold = appState.evolutionThresholds?.negative ?? -0.5;
+                const toneClass = cleanEvo >= posThreshold
+                    ? 'positive'
+                    : (cleanEvo <= negThreshold ? 'negative' : 'stable');
+                statusBadge.className = `homogeneity-badge tooltip ${toneClass}`;
                 statusBadge.style.display = '';
+
+                const formatEvoText = (val) => {
+                    const rounded = Math.round(val * 10) / 10 || 0;
+                    const unit = Math.abs(rounded) >= 2 ? 'pts' : 'pt';
+                    return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1).replace('.', ',')} ${unit}`;
+                };
+                const targetEvoText = formatEvoText(cleanEvo);
+                if (statusBadge.textContent !== targetEvoText) {
+                    const parsedStart = parseFloat(statusBadge.textContent.replace(',', '.'));
+                    const startVal = Number.isFinite(parsedStart) ? parsedStart : 0;
+                    animationPromises.push(new Promise(resolve => {
+                        let frameId = null;
+                        let cancelled = false;
+                        statusBadge._cancelAnimation = () => {
+                            cancelled = true;
+                            if (frameId !== null) window.cancelAnimationFrame(frameId);
+                            resolve();
+                        };
+                        let startTimestamp = null;
+                        const duration = 500;
+                        const step = (timestamp) => {
+                            if (cancelled) return;
+                            if (!startTimestamp) startTimestamp = timestamp;
+                            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                            const currentVal = startVal + progress * (cleanEvo - startVal);
+                            statusBadge.textContent = progress < 1 ? formatEvoText(currentVal) : targetEvoText;
+                            if (progress < 1) {
+                                frameId = window.requestAnimationFrame(step);
+                            } else {
+                                statusBadge._cancelAnimation = null;
+                                resolve();
+                            }
+                        };
+                        frameId = window.requestAnimationFrame(step);
+                    }));
+                }
+
+                const prevAvgFormatted = stats.prevAvgGrade.toFixed(1).replace('.', ',');
+                const currAvgFormatted = stats.avgGrade.toFixed(1).replace('.', ',');
+                const cohortMeta = (studentCount > 0 && comparedCount < studentCount)
+                    ? `${comparedCount}/${studentCount} élève${comparedCount > 1 ? 's' : ''} comparé${comparedCount > 1 ? 's' : ''}`
+                    : `${comparedCount} élève${comparedCount > 1 ? 's' : ''}`;
+                const periodLabel = activePeriod ? `${previousPeriod} → ${activePeriod}` : previousPeriod;
+                statusBadge.setAttribute(
+                    'data-tooltip',
+                    `<strong>${periodLabel}</strong> · ${cohortMeta}<br>Moyenne : ${prevAvgFormatted} → ${currAvgFormatted}/20`
+                );
             } else {
                 statusBadge.textContent = '';
                 statusBadge.removeAttribute('data-tooltip');

@@ -62,6 +62,11 @@
     transform: scale(0.97);
 }
 
+:is(.sc-placement-size-pill, .sc-config-preset-pill, .sc-paint-aisles-trigger, .sc-config-step-btn):focus-visible {
+    outline: 2px solid var(--text-secondary);
+    outline-offset: 2px;
+}
+
 @media (hover: hover) and (pointer: fine) {
     :is(.sc-placement-size-pill, .sc-config-preset-pill):not(.active):hover {
         background: var(--item-hover-bg);
@@ -279,10 +284,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 8px 6px 7px;
-    font-size: 0.72rem;
-    font-weight: 500;
+    gap: 5px;
+    padding: 9px 6px 8px;
     text-align: center;
     white-space: nowrap;
     min-width: 0;
@@ -292,14 +295,6 @@
     font-size: 0.73rem;
     font-weight: 600;
     line-height: 1.2;
-    margin-top: 2px;
-}
-
-.sc-config-preset-sub {
-    font-size: 0.64rem;
-    font-weight: 400;
-    color: var(--text-tertiary);
-    line-height: 1.15;
 }
 
 .sc-mini-diagram {
@@ -310,12 +305,8 @@
     gap: 2px;
     padding: 4px 6px;
     border-radius: var(--radius-xs, 4px);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
-}
-
-[data-theme="dark"] .sc-mini-diagram {
     background: var(--item-idle-bg);
+    border: 1px solid var(--border-color);
 }
 
 .sc-mini-row {
@@ -334,22 +325,21 @@
     transition: background-color var(--transition-fast), opacity var(--transition-fast);
 }
 
-.sc-config-preset-pill .sc-mini-diagram b.aisle {
+.sc-config-preset-pill .sc-mini-diagram :is(b.aisle, b.aisle-wide) {
     display: inline-block;
-    width: 4px;
     height: 4.5px;
     margin: 0;
     border-left: 1px dashed var(--border-color-hover);
     border-right: 1px dashed var(--border-color-hover);
 }
 
+.sc-config-preset-pill .sc-mini-diagram b.aisle {
+    width: 4px;
+}
+
 .sc-config-preset-pill .sc-mini-diagram.is-u-shape b.aisle-wide {
-    display: inline-block;
+    box-sizing: border-box;
     width: 24px;
-    height: 4.5px;
-    margin: 0 1px;
-    border-left: 1px dashed var(--border-color-hover);
-    border-right: 1px dashed var(--border-color-hover);
 }
 
 .sc-paint-aisles-trigger {
@@ -362,7 +352,7 @@
     padding: 6px 10px;
     border-radius: var(--radius-control, 10px);
     border: 1px dashed var(--border-color-strong);
-    background: var(--bg-secondary);
+    background: transparent;
     color: var(--text-secondary);
     font-family: inherit;
     font-size: 0.74rem;
@@ -389,11 +379,6 @@
     transform: scale(0.985);
 }
 
-.sc-paint-aisles-trigger:focus-visible {
-    outline: 2px solid var(--text-secondary);
-    outline-offset: 2px;
-}
-
 @media (max-width: 768px), (pointer: coarse) {
     .sc-paint-aisles-trigger {
         min-height: 44px;
@@ -408,16 +393,12 @@
     }
 }
 
-.sc-config-preset-pill.active {
-    font-weight: 600;
-}
-
 .sc-config-preset-pill.active .sc-mini-diagram i {
     background: var(--text-primary);
     opacity: 0.95;
 }
 
-.sc-config-preset-pill.active .sc-mini-diagram b.aisle {
+.sc-config-preset-pill.active .sc-mini-diagram :is(b.aisle, b.aisle-wide) {
     border-left-color: var(--text-tertiary);
     border-right-color: var(--text-tertiary);
 }
@@ -441,6 +422,7 @@
 }
 
 .sc-config-step-btn {
+    position: relative;
     width: 22px;
     height: 22px;
     border-radius: var(--radius-full);
@@ -459,7 +441,7 @@
     padding: 0;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
     .sc-config-step-btn:hover:not(:disabled) {
         background: var(--tonal-hover-bg);
         color: var(--text-primary);
@@ -473,6 +455,20 @@
 .sc-config-step-btn:disabled {
     opacity: 0.35;
     cursor: not-allowed;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+    .sc-config-step-btn {
+        width: 28px;
+        height: 28px;
+        font-size: 0.78rem;
+    }
+
+    .sc-config-step-btn::after {
+        content: '';
+        position: absolute;
+        inset: -6px -4px;
+    }
 }
 
 .sc-config-value {
@@ -491,10 +487,11 @@
     justify-content: center;
     gap: 5px;
     padding: 5px 8px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-control);
     background: var(--tonal-bg);
     font-size: 0.72rem;
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
     color: var(--text-secondary);
 }
 

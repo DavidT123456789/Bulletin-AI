@@ -345,5 +345,29 @@ export const StatsService = {
             topRegressions,
             atRisk
         };
+    },
+
+    /**
+     * Calcule un hash déterministe (DJB2) des données de classe normalisées
+     * (notes, appréciations, indications et synthèses du journal).
+     * Utilisé notamment par ClassDashboardManager pour détecter les bilans obsolètes.
+     * @param {Array<{id: *, grade: number, appreciation?: string, context?: string, journalSynthesis?: string}>} students
+     * @returns {string}
+     */
+    computeClassDataHash(students) {
+        if (!Array.isArray(students) || students.length === 0) return '';
+        const raw = students.map(s => {
+            const app = (s.appreciation || '').trim();
+            const ctx = (s.context || '').trim();
+            const jrn = (s.journalSynthesis || '').trim();
+            return `${s.id}:${s.grade}:${app}:${ctx}:${jrn}`;
+        }).join('|');
+
+        let hash = 5381;
+        for (let i = 0; i < raw.length; i++) {
+            hash = ((hash << 5) + hash) + raw.charCodeAt(i);
+            hash = hash & hash;
+        }
+        return `cd_${(hash >>> 0).toString(16)}`;
     }
 };

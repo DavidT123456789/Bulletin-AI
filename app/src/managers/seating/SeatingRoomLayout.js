@@ -174,7 +174,7 @@ export const SeatingRoomLayout = {
         this._placementPopoverOpen ? this._closePlacementPopover() : this._openPlacementPopover();
     },
 
-    _openPlacementPopover() {
+    _openPlacementPopover({ highlight = false } = {}) {
         this._exitAislePaintMode?.();
         this._dismissOnboardingHint?.();
         this._closeConfigPopover();
@@ -183,6 +183,7 @@ export const SeatingRoomLayout = {
         if (!popover) return;
         this._syncPlacementPopover();
         popover.classList.add('open');
+        if (highlight) UI.pulseHighlight?.(popover);
         document.getElementById('scAutoPlaceBtn')?.classList.add('active');
         this._placementPopoverOpen = true;
 
@@ -194,7 +195,7 @@ export const SeatingRoomLayout = {
     _closePlacementPopover() {
         const popover = document.getElementById('scPlacementPopover');
         if (!popover) return;
-        popover.classList.remove('open');
+        popover.classList.remove('open', 'settings-focus-highlight');
         document.getElementById('scAutoPlaceBtn')?.classList.remove('active');
         this._placementPopoverOpen = false;
 
@@ -211,7 +212,7 @@ export const SeatingRoomLayout = {
         this._configPopoverOpen ? this._closeConfigPopover() : this._openConfigPopover();
     },
 
-    _openConfigPopover() {
+    _openConfigPopover({ highlight = false } = {}) {
         this._exitAislePaintMode?.();
         this._dismissOnboardingHint?.();
         this._closePlacementPopover();
@@ -220,6 +221,7 @@ export const SeatingRoomLayout = {
         if (!popover) return;
         this._syncConfigPopoverUI();
         popover.classList.add('open');
+        if (highlight) UI.pulseHighlight?.(popover);
         const configBtn = document.getElementById('scConfigBtn');
         configBtn?.classList.remove('sc-has-pulse');
         configBtn?.classList.add('active');
@@ -233,7 +235,7 @@ export const SeatingRoomLayout = {
     _closeConfigPopover() {
         const popover = document.getElementById('scConfigPopover');
         if (!popover) return;
-        popover.classList.remove('open');
+        popover.classList.remove('open', 'settings-focus-highlight');
         document.getElementById('scConfigBtn')?.classList.remove('active');
         this._configPopoverOpen = false;
 
@@ -571,18 +573,18 @@ export const SeatingRoomLayout = {
         const seatsLabel = `${totalSeats} ${unitLabel}${totalSeats > 1 ? 's' : ''}`;
 
         if (isShortForCurrent) {
-            return `<iconify-icon icon="solar:danger-triangle-bold"></iconify-icon><span><strong>${seatsLabel}</strong> · Insuffisant (${activeClassStudents} élèves)</span>`;
+            return `<iconify-icon icon="solar:danger-triangle-bold"></iconify-icon><span><strong>${seatsLabel}</strong> · Insuffisant (${activeClassStudents} élève${activeClassStudents > 1 ? 's' : ''})</span>`;
         }
         if (!isActivity && isShortForMax) {
-            return `<iconify-icon icon="solar:info-circle-bold"></iconify-icon><span><strong>${seatsLabel}</strong> · Autre classe à ${maxClassStudents} élèves</span>`;
+            return `<iconify-icon icon="solar:info-circle-bold"></iconify-icon><span><strong>${seatsLabel}</strong> · Autre classe à ${maxClassStudents} élève${maxClassStudents > 1 ? 's' : ''}</span>`;
         }
         if (!isActivity && maxClassStudents > activeClassStudents && maxClassStudents > 0) {
-            return `<iconify-icon icon="solar:check-circle-bold"></iconify-icon><span><strong>${seatsLabel}</strong> · Calibré (max ${maxClassStudents} élèves)</span>`;
+            return `<iconify-icon icon="solar:check-circle-bold"></iconify-icon><span><strong>${seatsLabel}</strong> · Classe max : ${maxClassStudents} élève${maxClassStudents > 1 ? 's' : ''}</span>`;
         }
         if (activeClassStudents > 0) {
             return `<iconify-icon icon="solar:check-circle-bold"></iconify-icon><span><strong>${seatsLabel}</strong> pour ${activeClassStudents} élève${activeClassStudents > 1 ? 's' : ''}</span>`;
         }
-        return `<iconify-icon icon="solar:chair-linear"></iconify-icon><span><strong>${seatsLabel}</strong> disponibles</span>`;
+        return `<iconify-icon icon="solar:chair-linear"></iconify-icon><span><strong>${seatsLabel}</strong> disponible${totalSeats > 1 ? 's' : ''}</span>`;
     },
 
     _getPresetAisleCols(presetId, cols) {
@@ -948,6 +950,10 @@ export const SeatingRoomLayout = {
         if (!popover) return;
 
         const isActivity = this._isActivityMode();
+        const headerTitle = document.getElementById('scConfigHeaderTitle');
+        const headerMeta = document.getElementById('scConfigHeaderMeta');
+        if (headerTitle) headerTitle.textContent = isActivity ? 'Dimensions' : 'Disposition';
+        if (headerMeta) headerMeta.textContent = isActivity ? 'Communes aux classes' : 'Commune aux classes';
         const presetsSection = document.getElementById('scConfigPresetsSection');
         if (presetsSection) {
             presetsSection.style.display = isActivity ? 'none' : '';
@@ -965,8 +971,11 @@ export const SeatingRoomLayout = {
         popover.querySelectorAll('.sc-config-step-btn').forEach(btn => {
             const dim = btn.dataset.dim;
             const delta = parseInt(btn.dataset.delta, 10);
-            const val = dim === 'cols' ? cols : rows;
-            btn.disabled = (delta < 0 && val <= 2) || (delta > 0 && val >= 10);
+            const isCols = dim === 'cols';
+            const val = isCols ? cols : rows;
+            const min = isCols ? MIN_COLS : MIN_ROWS;
+            const max = isCols ? MAX_COLS : MAX_ROWS;
+            btn.disabled = (delta < 0 && val <= min) || (delta > 0 && val >= max);
         });
 
         const capEl = document.getElementById('scConfigCapacity');
@@ -983,7 +992,9 @@ export const SeatingRoomLayout = {
         const slider = document.getElementById(isCols ? 'scColsSlider' : 'scRowsSlider');
         const valEl = document.getElementById(isCols ? 'scColsValue' : 'scRowsValue');
         const current = isCols ? this._getCols() : this._getRows();
-        const next = Math.max(2, Math.min(10, current + delta));
+        const min = isCols ? MIN_COLS : MIN_ROWS;
+        const max = isCols ? MAX_COLS : MAX_ROWS;
+        const next = Math.max(min, Math.min(max, current + delta));
         if (next === current) return;
 
         this._snapshotGrid();

@@ -142,7 +142,7 @@ export const SeatingMobileSheet = {
                         <iconify-icon icon="solar:transfer-horizontal-linear"></iconify-icon>
                     </span>
                     <span class="sc-sheet-action-text">
-                        <span class="sc-sheet-action-label">Copier / Déplacer…</span>
+                        <span class="sc-sheet-action-label">Copier / Déplacer</span>
                     </span>
                     <span class="sc-sheet-action-chevron" aria-hidden="true">
                         <iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon>
@@ -153,7 +153,7 @@ export const SeatingMobileSheet = {
                         <iconify-icon icon="solar:eraser-linear"></iconify-icon>
                     </span>
                     <span class="sc-sheet-action-text">
-                        <span class="sc-sheet-action-label">Effacer le contenu…</span>
+                        <span class="sc-sheet-action-label">Effacer le contenu</span>
                     </span>
                     <span class="sc-sheet-action-chevron" aria-hidden="true">
                         <iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon>
@@ -899,7 +899,7 @@ export const SeatingMobileSheet = {
         hint.querySelector('#scHintEditRoomBtn')?.addEventListener('click', (e) => {
             e.stopPropagation();
             this._dismissOnboardingHint();
-            this._openConfigPopover?.();
+            this._openConfigPopover?.({ highlight: true });
         });
 
         hint.querySelector('#scHintAutoExpandRowsBtn')?.addEventListener('click', (e) => {
@@ -912,12 +912,12 @@ export const SeatingMobileSheet = {
         hint.querySelector('#scHintAutoBtn')?.addEventListener('click', (e) => {
             e.stopPropagation();
             this._dismissOnboardingHint();
-            this._openPlacementPopover?.();
+            this._openPlacementPopover?.({ highlight: true });
         });
         hint.querySelector('#scHintActivityPlaceBtn')?.addEventListener('click', (e) => {
             e.stopPropagation();
             this._dismissOnboardingHint();
-            this._openPlacementPopover?.();
+            this._openPlacementPopover?.({ highlight: true });
         });
         hint.querySelector('#scHintManualBtn')?.addEventListener('click', (e) => {
             e.stopPropagation();

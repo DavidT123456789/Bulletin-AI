@@ -113,7 +113,7 @@
 
 /* ==========================================================================
    SEMANTIC MINERAL BADGES (Cohort Success Metric & Highlight Counters)
-   Mutualized with stats.css (.evolution-chip / .homogeneity-badge)
+   Mutualized with stats.css (.homogeneity-badge)
    ========================================================================== */
 .cohort-header-metric,
 .highlight-count-badge {
@@ -366,7 +366,7 @@ button.synthesis-intro-copy-btn.copied iconify-icon {
     width: 1px;
     height: 26px;
     margin-top: 8px;
-    background: var(--border-subtle);
+    background: var(--border-default);
 }
 
 /* ==========================================================================
@@ -545,6 +545,10 @@ button.synthesis-intro-copy-btn.copied iconify-icon {
     font-size: var(--font-sm);
     font-weight: 600;
     color: var(--text-primary);
+}
+
+.highlight-group-title[data-tooltip] {
+    cursor: help;
 }
 
 .highlight-group-title iconify-icon {
@@ -1064,6 +1068,14 @@ body:has(#synthesisHistoryPopover) #classDashboardModal :is(.synthesis-intro-car
     box-shadow: none;
 }
 
+.ai-placeholder-lead-icon {
+    font-size: 1.55rem;
+    color: var(--ai-icon-color);
+    opacity: 0.9;
+    z-index: 1;
+    margin-bottom: -2px;
+}
+
 .ai-placeholder-title {
     font-size: var(--font-lg);
     font-weight: 600;
@@ -1085,6 +1097,51 @@ body:has(#synthesisHistoryPopover) #classDashboardModal :is(.synthesis-intro-car
 .ai-placeholder button.btn-ai {
     margin-top: var(--space-2);
     z-index: 1;
+}
+
+.ai-placeholder-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    max-width: 440px;
+    margin-top: var(--space-1);
+    z-index: 1;
+}
+
+.ai-placeholder-sources {
+    font-size: 0.74rem;
+    color: var(--text-tertiary);
+    line-height: 1.45;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.ai-placeholder-sources .is-pending {
+    color: var(--warning-text);
+    font-weight: 500;
+}
+
+.ai-placeholder-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    max-width: 360px;
+    padding: 10px 14px;
+    border-radius: var(--radius-control);
+    background: var(--tonal-bg);
+    border: 1px solid var(--border-subtle);
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    line-height: 1.45;
+    text-align: left;
+}
+
+.ai-placeholder-hint iconify-icon {
+    font-size: 1rem;
+    color: var(--warning-text);
+    flex-shrink: 0;
+    margin-top: 1px;
 }
 
 /* ==========================================================================
@@ -1202,12 +1259,18 @@ body:has(#synthesisHistoryPopover) #classDashboardModal :is(.synthesis-intro-car
         padding: 8px 12px;
     }
 
-    .highlight-toggle-more-btn {
+    .highlight-toggle-more-btn,
+    .dashboard-panel .panel-header-actions .btn-small {
         min-height: 44px;
     }
 }
 
 @media (max-width: 600px) {
+    .ai-placeholder {
+        min-height: 180px;
+        padding: var(--space-5) var(--space-3);
+    }
+
     .ai-refinement-toolbar .refinement-pills-group {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));

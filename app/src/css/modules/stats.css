@@ -431,6 +431,108 @@
     margin: 0;
 }
 
+/* Bouton d'action en en-tête de carte (surface mate surélevée, harmonisée avec .filter-close-btn) */
+.stat-card-action-btn {
+    --action-pill-bg: var(--surface-color);
+    --action-pill-border: color-mix(in srgb, var(--surface-color), var(--text-primary) 15%);
+    --action-pill-hover-bg: var(--bg-secondary);
+    --action-pill-hover-border: color-mix(in srgb, var(--surface-color), var(--text-primary) 24%);
+    --action-pill-shadow: var(--shadow-sm);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 7px 0 9px;
+    box-sizing: border-box;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--action-pill-border);
+    background: var(--action-pill-bg);
+    box-shadow: var(--action-pill-shadow);
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--transition-fast),
+                border-color var(--transition-fast),
+                box-shadow var(--transition-fast),
+                color var(--transition-fast),
+                transform var(--transition-fast);
+}
+
+[data-theme="dark"] .stat-card-action-btn {
+    --action-pill-bg: color-mix(in srgb, var(--bg-tertiary), var(--text-primary) 6%);
+    --action-pill-border: color-mix(in srgb, var(--bg-tertiary), var(--text-primary) 13%);
+    --action-pill-hover-bg: color-mix(in srgb, var(--bg-tertiary), var(--text-primary) 13%);
+    --action-pill-hover-border: color-mix(in srgb, var(--bg-tertiary), var(--text-primary) 22%);
+    --action-pill-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.stat-card-action-btn .stat-card-action-icon {
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    color: currentColor;
+}
+
+.stat-card-action-btn .stat-card-action-chevron {
+    font-size: 0.72rem;
+    flex-shrink: 0;
+    margin-left: -1px;
+    color: var(--text-tertiary);
+    transition: transform var(--transition-fast), color var(--transition-fast);
+}
+
+.stat-card-action-btn.has-synthesis {
+    color: var(--text-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .stat-card-action-btn:hover {
+        background: var(--action-pill-hover-bg);
+        border-color: var(--action-pill-hover-border);
+        color: var(--text-primary);
+    }
+
+    .stat-card-action-btn:hover .stat-card-action-chevron {
+        color: var(--text-primary);
+        transform: translateX(1.5px);
+    }
+}
+
+.stat-card-action-btn:active {
+    background: var(--action-pill-hover-bg);
+    border-color: var(--action-pill-hover-border);
+    box-shadow: none;
+    color: var(--text-primary);
+    transform: scale(0.96);
+}
+
+.stat-card-action-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--border-color-hover);
+    color: var(--text-primary);
+}
+
+/* Cible tactile 44x44px sur mobile/tactile sans empiéter sur .performance-details */
+@media (max-width: 768px), (pointer: coarse) {
+    .stat-card-action-btn::after {
+        content: '';
+        position: absolute;
+        inset: -10px -8px;
+    }
+}
+
+/* Masqué tant qu'aucune note n'est saisie (aligné avec le garde-fou openDashboard) */
+.performance-card.is-empty .stat-card-action-btn {
+    display: none;
+}
+
 /* ====================================================================
    PERFORMANCE CARD - Version Compacte (Inspired by iOS 2025 Mockup)
    ==================================================================== */
@@ -471,48 +573,6 @@
 /* Grade range colors - Grand KPI 44px Bold : rendu lumineux WCAG AA Large (>= 3:1) */
 .performance-card .main-average-value[class*="grade-range-"] {
     color: color-mix(in srgb, var(--grade-ink) 45%, var(--grade-accent));
-}
-
-/* Chip d'évolution - Minimaliste (harmonisé avec homogeneity-badge) */
-.performance-card .evolution-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 0 10px;
-    height: 24px;
-    line-height: 24px;
-    box-sizing: border-box;
-    border-radius: var(--radius-pill);
-    font-size: 0.7rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    transition: all var(--transition-base) cubic-bezier(0.4, 0, 0.2, 1);
-    background: var(--tonal-bg);
-    color: var(--text-secondary);
-    white-space: nowrap;
-}
-
-/* États sémantiques mutualisés (evolution-chip & homogeneity-badge) - Palette minérale douce */
-.evolution-chip.positive,
-.homogeneity-badge.positive {
-    background: rgba(var(--grade-range-16-20-rgb), 0.12);
-    color: var(--grade-range-16-20-ink);
-}
-
-.evolution-chip.negative,
-.homogeneity-badge.negative {
-    background: rgba(var(--grade-range-0-4-rgb), 0.12);
-    color: var(--grade-range-0-4-ink);
-}
-
-.evolution-chip.positive::before,
-.evolution-chip.negative::before {
-    content: none;
-}
-
-.evolution-chip.stable {
-    background: var(--tonal-bg);
-    color: var(--text-secondary);
 }
 
 /* === Bento Sub-Tiles Mutualisées (Performance Details & Evolution Legend) ===
@@ -568,7 +628,7 @@
     top: 22%;
     height: 56%;
     width: 1px;
-    background: var(--border-subtle);
+    background: var(--border-default);
     pointer-events: none;
     transition: opacity 0.2s ease;
 }
@@ -793,27 +853,6 @@
     content: none;
 }
 
-/* Muted variant for status badges (Dès le S2 / ⩾ 2 notes requises) */
-.homogeneity-badge.muted {
-    background: var(--item-idle-bg);
-    border: 1px solid var(--border-color);
-    color: var(--text-tertiary);
-    font-weight: 600;
-    font-size: 0.65rem;
-}
-
-/* Plain text context variant for S2/T2+ header metadata ("8 élèves vs S1") */
-.homogeneity-badge.plain-context {
-    background: transparent;
-    border: none;
-    padding: 0;
-    height: auto;
-    line-height: 1.2;
-    color: var(--text-tertiary);
-    font-weight: 500;
-    font-size: 0.72rem;
-}
-
 /* ====================================================================
    Focus Visible - Accessibilité
    ==================================================================== */
@@ -830,12 +869,13 @@
 
 /* Header uses global .stat-card-header (margin-bottom: 12px) */
 
-/* Badge Homogénéité - Minimaliste (harmonisé avec evolution-chip) */
+/* Pilule d'en-tête sémantique (Répartition : Homogène / Dynamique : +0,5 pt, Dès le S2) */
 .homogeneity-badge {
     display: inline-flex;
     align-items: center;
     font-size: 0.7rem;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     padding: 0 10px;
     height: 24px;
     line-height: 24px;
@@ -851,20 +891,34 @@
     display: none;
 }
 
-/* États .positive et .negative mutualisés avec .evolution-chip ci-dessus */
+/* États sémantiques - Palette minérale douce */
+.homogeneity-badge.positive {
+    background: rgba(var(--grade-range-16-20-rgb), 0.12);
+    color: var(--grade-range-16-20-ink);
+}
+
+.homogeneity-badge.negative {
+    background: rgba(var(--grade-range-0-4-rgb), 0.12);
+    color: var(--grade-range-0-4-ink);
+}
+
 .homogeneity-badge.warning {
     background: rgba(var(--grade-range-8-12-rgb), 0.14);
     color: var(--grade-range-8-12-ink);
 }
 
-/* Indicateur d'infobulle discret ("Homogène ⓘ") */
-.dispersion-card .homogeneity-badge.tooltip:not(.muted)::after {
-    content: 'ⓘ';
-    font-size: 0.72rem;
-    font-weight: 400;
-    margin-left: 4px;
-    opacity: 0.75;
-    line-height: 1;
+.homogeneity-badge.stable {
+    background: var(--tonal-bg);
+    color: var(--text-secondary);
+}
+
+/* Variante discrète pour les états d'attente (Dès le S2 / ⩾ 2 notes requises) */
+.homogeneity-badge.muted {
+    background: var(--item-idle-bg);
+    border: 1px solid var(--border-color);
+    color: var(--text-tertiary);
+    font-weight: 600;
+    font-size: 0.65rem;
 }
 
 
@@ -1194,7 +1248,6 @@
     right: -4px;
     width: 16px;
     height: 16px;
-    font-size: 9.5px;
 }
 
 /* ====================================================================

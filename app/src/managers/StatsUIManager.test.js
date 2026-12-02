@@ -10,12 +10,9 @@ import { StatsUI } from './StatsUIManager.js';
 vi.mock('../state/State.js', () => ({
     appState: {
         evolutionThresholds: { positive: 0.5, veryPositive: 2, negative: -0.5, veryNegative: -2 }
-    }
-}));
-
-// Mock DOM module
-vi.mock('../utils/DOM.js', () => ({
-    DOM: {}
+    },
+    userSettings: { academic: { classes: [], currentClassId: null } },
+    runtimeState: {}
 }));
 
 // Mock Utils
@@ -435,23 +432,14 @@ describe('StatsUIManager', () => {
             expect(bar0_4.getAttribute('aria-disabled')).toBe('true');
         });
 
-        it('should activate evolution legend and show comparison period badge in S2', async () => {
+        it('should activate evolution legend and show average delta pill in Dynamique header in S2', async () => {
             const { appState } = await import('../state/State.js');
             const { Utils } = await import('../utils/Utils.js');
-            const { DOM } = await import('../utils/DOM.js');
             Utils.getPeriods.mockReturnValue(['S1', 'S2']);
             appState.currentPeriod = 'S2';
             appState.filteredResults = [
                 { studentData: { periods: { S1: { grade: 12 }, S2: { grade: 15 } } } }
             ];
-
-            const evoChip = document.createElement('div');
-            evoChip.id = 'classEvolutionChip';
-            const evoStat = document.createElement('span');
-            evoStat.id = 'classEvolutionAverageStat';
-            evoChip.appendChild(evoStat);
-            document.body.appendChild(evoChip);
-            DOM.classEvolutionAverageStat = evoStat;
 
             await StatsUI.updateStats();
 
@@ -462,16 +450,79 @@ describe('StatsUIManager', () => {
 
             expect(evolutionCard.classList.contains('is-empty')).toBe(false);
             expect(badge.style.display).toBe('');
-            expect(badge.textContent).toBe('1 élève vs S1');
-            expect(badge.classList.contains('plain-context')).toBe(true);
+            expect(badge.textContent).toBe('+3,0 pts');
+            expect(badge.classList.contains('positive')).toBe(true);
+            expect(badge.getAttribute('data-tooltip')).toBe('<strong>S1 → S2</strong> · 1 élève<br>Moyenne : 12,0 → 15,0/20');
             expect(progressItem.getAttribute('data-count')).toBe('1');
             expect(progressItem.getAttribute('tabindex')).toBe('0');
             expect(progressItem.hasAttribute('aria-disabled')).toBe(false);
             expect(regressionItem.getAttribute('data-count')).toBe('0');
             expect(regressionItem.getAttribute('tabindex')).toBe('-1');
             expect(regressionItem.getAttribute('aria-disabled')).toBe('true');
-            expect(evoChip.getAttribute('data-tooltip')).toBe('Moyenne S1 : 12,0/20');
-            expect(evoChip.querySelector('#classEvolutionRef')).toBeNull();
+        });
+
+        it('should detail partial comparison cohort and negative delta in Dynamique header badge', async () => {
+            const { appState } = await import('../state/State.js');
+            const { Utils } = await import('../utils/Utils.js');
+            Utils.getPeriods.mockReturnValue(['T1', 'T2', 'T3']);
+            appState.currentPeriod = 'T3';
+            appState.filteredResults = [
+                { studentData: { periods: { T2: { grade: 14 }, T3: { grade: 13 } } } },
+                { studentData: { periods: { T2: { grade: '' }, T3: { grade: 13 } } } }
+            ];
+
+            await StatsUI.updateStats();
+
+            const badge = document.getElementById('evolutionStatusBadge');
+            expect(badge.style.display).toBe('');
+            expect(badge.textContent).toBe('-1,0 pt');
+            expect(badge.classList.contains('negative')).toBe(true);
+            expect(badge.getAttribute('data-tooltip')).toBe('<strong>T2 → T3</strong> · 1/2 élève comparé<br>Moyenne : 14,0 → 13,0/20');
+        });
+
+        it('should align badge tone with rounded delta (+0.48 -> +0,5 pt positive) and cancel in-flight animation on S2 -> S1 switch', async () => {
+            const { appState } = await import('../state/State.js');
+            const { Utils } = await import('../utils/Utils.js');
+            Utils.getPeriods.mockReturnValue(['S1', 'S2']);
+            appState.periodSystem = 'semestres';
+            appState.filteredResults = [
+                { studentData: { periods: { S1: { grade: 12.66 }, S2: { grade: 13.14 } } } }
+            ];
+
+            // 1. Rounded delta (+0.48 -> +0,5 pt) matches positive threshold 0.5
+            appState.currentPeriod = 'S2';
+            await StatsUI.updateStats();
+            const badge = document.getElementById('evolutionStatusBadge');
+            expect(badge.textContent).toBe('+0,5 pt');
+            expect(badge.classList.contains('positive')).toBe(true);
+
+            // 2. Rapid switch S2 -> S1 mid-animation cancels rAF and preserves "Dès le S2"
+            const queuedFrames = [];
+            const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+                queuedFrames.push(cb);
+                return queuedFrames.length;
+            });
+            const cafSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+
+            try {
+                badge.textContent = '';
+                appState.currentPeriod = 'S2';
+                const s2Promise = StatsUI.updateStats();
+
+                appState.currentPeriod = 'S1';
+                await StatsUI.updateStats();
+                await s2Promise;
+
+                // Even if a stale frame callback fires, it must not overwrite S1 badge
+                queuedFrames.forEach(cb => cb(1000));
+
+                expect(cafSpy).toHaveBeenCalled();
+                expect(badge.textContent).toBe('Dès le S2');
+                expect(badge.classList.contains('muted')).toBe(true);
+            } finally {
+                rafSpy.mockRestore();
+                cafSpy.mockRestore();
+            }
         });
 
         it('should preserve full class statistics and histogram bars when a stat filter restricts filteredResults', async () => {
@@ -596,6 +647,79 @@ describe('StatsUIManager', () => {
             expect(minItem.hasAttribute('aria-disabled')).toBe(false);
             expect(minItem.dataset.tooltip).toBe('<strong>Note la plus basse (8,5/20)</strong><br>PETIT Hugo');
             expect(maxItem.dataset.tooltip).toBe('<strong>Note la plus haute (18/20)</strong><br>BERNARD Thomas');
+        });
+
+        it('should sync #openClassDashboardBtn across idle and generated states for physical, virtual and empty classes', async () => {
+            const { appState } = await import('../state/State.js');
+            const perfCard = document.createElement('div');
+            perfCard.id = 'performanceCard';
+            const btn = document.createElement('button');
+            btn.id = 'openClassDashboardBtn';
+            const icon = document.createElement('iconify-icon');
+            icon.setAttribute('icon', 'solar:chart-square-linear');
+            btn.appendChild(icon);
+            const setContentSpy = vi.fn();
+            btn._tippy = { setContent: setContentSpy };
+            perfCard.appendChild(btn);
+            document.body.appendChild(perfCard);
+
+            const student1 = {
+                id: 's1',
+                classId: 'c1',
+                nom: 'MARTIN',
+                prenom: 'Lucas',
+                studentData: {
+                    name: 'MARTIN Lucas',
+                    classe: '3e A',
+                    periods: { S1: { grade: 14, appreciation: 'Bon travail.', context: '' } }
+                }
+            };
+
+            // 1. Aucun bilan enregistré (0 note -> carte .is-empty, icône chart)
+            appState.currentClassId = 'c1';
+            appState.currentPeriod = 'S1';
+            appState.classes = [{ id: 'c1', name: '3e A', analyses: {} }];
+            appState.virtualClassAnalyses = {};
+            appState.generatedResults = [];
+            appState.filteredResults = [];
+
+            await StatsUI.updateStats();
+            expect(perfCard.classList.contains('is-empty')).toBe(true);
+            expect(btn.classList.contains('has-synthesis')).toBe(false);
+            expect(icon.getAttribute('icon')).toBe('solar:chart-square-linear');
+            expect(btn.dataset.tooltip).toBe('Bilan & appréciation de la classe');
+
+            // 2. Bilan sauvegardé sur une classe physique -> état calme (chart-square-bold)
+            appState.generatedResults = [student1];
+            appState.filteredResults = [student1];
+            appState.classes[0].analyses.S1 = { rawText: '{"synthesis":"Bon semestre."}', dataHash: 'cd_old' };
+
+            await StatsUI.updateStats();
+            expect(perfCard.classList.contains('is-empty')).toBe(false);
+            expect(btn.classList.contains('has-synthesis')).toBe(true);
+            expect(icon.getAttribute('icon')).toBe('solar:chart-square-bold');
+            expect(btn.dataset.tooltip).toBe('Consulter le bilan de la classe');
+            expect(setContentSpy).toHaveBeenLastCalledWith('Consulter le bilan de la classe');
+
+            // 3. Changement de période sans bilan enregistré -> retour idle
+            appState.currentPeriod = 'S2';
+            StatsUI.syncClassDashboardButton('S2');
+            expect(btn.classList.contains('has-synthesis')).toBe(false);
+            expect(icon.getAttribute('icon')).toBe('solar:chart-square-linear');
+
+            // 4. Classe virtuelle avec bilan sauvegardé
+            appState.currentClassId = 'virtual:3e a';
+            appState.virtualClassAnalyses = {
+                'virtual:3e a': { S2: { content: '<p>Bilan</p>' } }
+            };
+            StatsUI.syncClassDashboardButton('S2');
+            expect(btn.classList.contains('has-synthesis')).toBe(true);
+            expect(icon.getAttribute('icon')).toBe('solar:chart-square-bold');
+
+            // 5. Repli sans classe active
+            appState.currentClassId = null;
+            StatsUI.syncClassDashboardButton('S2');
+            expect(btn.classList.contains('has-synthesis')).toBe(false);
         });
     });
 });

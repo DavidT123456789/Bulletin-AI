@@ -327,5 +327,20 @@ describe('StatsService', () => {
             expect(cohort.atRisk.map(s => s.id)).toEqual(['5', '4', '3']);
             expect(cohort.distribution).toEqual(cohort.distributionMap);
         });
+
+        it('should compute deterministic class data hashes and detect grade/appreciation/context/journal changes', () => {
+            expect(StatsService.computeClassDataHash(null)).toBe('');
+            expect(StatsService.computeClassDataHash([])).toBe('');
+
+            const base = [{ id: 'e1', grade: 14, appreciation: 'Bien.', context: 'Actif', journalSynthesis: 'Participation+' }];
+            const h1 = StatsService.computeClassDataHash(base);
+            expect(h1).toMatch(/^cd_[0-9a-f]+$/);
+            expect(StatsService.computeClassDataHash(base)).toBe(h1);
+
+            // Changement de note -> hash différent
+            expect(StatsService.computeClassDataHash([{ ...base[0], grade: 15 }])).not.toBe(h1);
+            // Changement d'appréciation / synthèse journal -> hash différent
+            expect(StatsService.computeClassDataHash([{ ...base[0], journalSynthesis: 'Bavardages' }])).not.toBe(h1);
+        });
     });
 });

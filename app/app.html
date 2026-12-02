@@ -372,10 +372,14 @@
                         <!-- 1. PERFORMANCE (avec Médiane intégrée) -->
                         <div class="stat-card performance-card" id="performanceCard">
                             <div class="stat-card-header">
-                                <h4 class="stat-title">Moyenne de classe</h4>
-                                <div class="evolution-chip" id="classEvolutionChip">
-                                    <span id="classEvolutionAverageStat">--</span>
-                                </div>
+                                <h4 class="stat-title">Moyenne</h4>
+                                <button type="button" class="stat-card-action-btn tooltip" id="openClassDashboardBtn"
+                                    data-tooltip="Bilan &amp; appréciation de la classe"
+                                    aria-label="Ouvrir le bilan de la classe">
+                                    <iconify-icon icon="solar:chart-square-linear" class="stat-card-action-icon" aria-hidden="true"></iconify-icon>
+                                    <span>Bilan</span>
+                                    <iconify-icon icon="solar:alt-arrow-right-linear" class="stat-card-action-chevron" aria-hidden="true"></iconify-icon>
+                                </button>
                             </div>
                             <div class="performance-overview">
                                 <span class="main-average-value" id="currentAvgGradeOutput">--</span>
@@ -3023,8 +3027,8 @@
                                 <div class="help-pillar-card">
                                     <div class="help-pillar-icon is-emerald"><iconify-icon icon="solar:chart-square-bold"></iconify-icon></div>
                                     <div class="help-pillar-body">
-                                        <h4>Analyse de la classe</h4>
-                                        <p>Menu <span class="help-ui-pill"><iconify-icon icon="ph:dots-three-vertical-bold"></iconify-icon></span> → <em>Analyse de la classe</em> pour consulter les statistiques et générer le bilan.</p>
+                                        <h4>Bilan de la classe</h4>
+                                        <p>Bouton <em>Bilan</em> dans la carte Moyenne (ou menu <span class="help-ui-pill"><iconify-icon icon="ph:dots-three-vertical-bold"></iconify-icon></span>) pour consulter les résultats de cohorte et générer l'appréciation de classe.</p>
                                     </div>
                                 </div>
                             </div>
@@ -4074,7 +4078,7 @@
                 <div class="dashboard-header-left">
                     <h2 class="modal-title" id="classDashboardModalTitle">
                         <iconify-icon class="iconify-inline" icon="solar:chart-square-linear"></iconify-icon>
-                        <span id="dashboardTitlePrefix">Analyse de la classe</span>
+                        <span id="dashboardTitlePrefix">Bilan de la classe</span>
                         <span class="dashboard-title-sep" id="dashboardTitleSep" hidden aria-hidden="true">·</span>
                         <span id="dashboardClassBadge" class="dashboard-title-class" hidden></span>
                     </h2>
@@ -4102,12 +4106,12 @@
                     <!-- LEFT COLUMN: AI SYNTHESIS -->
                     <div class="dashboard-panel panel-left">
                         <div class="panel-header">
-                            <h3 class="panel-title">Bilan</h3>
+                            <h3 class="panel-title">Synthèse</h3>
                             <div class="panel-header-actions">
                                 <button type="button" class="btn btn-neutral btn-small tooltip" id="copyDashboardSynthesisBtn" data-tooltip="Copier le bilan complet (4 sections)" style="display: none;">
                                     <iconify-icon icon="solar:copy-linear"></iconify-icon> Tout copier
                                 </button>
-                                <button type="button" class="btn btn-ai btn-small tooltip" id="generateSynthesisBtn" data-tooltip="Générer le bilan de la classe avec l'IA<br><span class='kbd-hint'>Clic droit : aperçu du prompt</span>" style="display: none;">
+                                <button type="button" class="btn btn-ai btn-small tooltip" id="generateSynthesisBtn" data-tooltip="Générer le bilan de la classe avec l'IA<br><span class='kbd-hint'>Clic droit : aperçu du prompt</span>">
                                     <iconify-icon class="iconify-inline" icon="solar:stars-bold-duotone"></iconify-icon> Générer
                                 </button>
                             </div>
@@ -4115,11 +4119,9 @@
                         <div class="panel-content" id="aiSynthesisContent">
                             <div class="ai-placeholder">
                                 <div class="ai-placeholder-glow"></div>
-                                <h4 class="ai-placeholder-title">Bilan de la classe</h4>
-                                <p class="ai-placeholder-text">Générez le bilan complet de votre classe en un instant. L'IA croise les notes, les évolutions et les appréciations individuelles pour rédiger l'appréciation de classe, les points forts, les points de vigilance et des pistes pédagogiques.</p>
-                                <button type="button" class="btn btn-ai tooltip" id="generateSynthesisPlaceholderBtn" data-tooltip="Générer le bilan de la classe avec l'IA<br><span class='kbd-hint'>Clic droit : aperçu du prompt</span>">
-                                    <iconify-icon class="iconify-inline" icon="solar:stars-bold-duotone"></iconify-icon> Générer le bilan
-                                </button>
+                                <iconify-icon class="ai-placeholder-lead-icon" icon="solar:stars-bold-duotone" aria-hidden="true"></iconify-icon>
+                                <h4 class="ai-placeholder-title">Appréciation &amp; bilan de classe</h4>
+                                <p class="ai-placeholder-text">Rédige l'appréciation de classe, les points forts, les points de vigilance et des pistes pédagogiques à partir des données de la période.</p>
                             </div>
                         </div>
                         <div class="ai-refinement-toolbar" id="aiRefinementToolbar" style="display: none;" role="group" aria-label="Retouches rapides de l'appréciation de classe">

@@ -1037,3 +1037,9 @@
 .sc-cell-pin:active {
     transform: scale(0.92);
 }
+
+:is(.filter-close-btn, .sc-cell-remove, .sc-cell-pin):focus-visible {
+    outline: 1.5px solid var(--highlight-standard-border);
+    outline-offset: 1.5px;
+    box-shadow: var(--corner-badge-shadow);
+}

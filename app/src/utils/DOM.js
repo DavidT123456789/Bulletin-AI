@@ -54,11 +54,11 @@ export function initDOM() {
     DOM.dropZone = document.getElementById('dropZone');
     DOM.importFileBtn = document.getElementById('importFileBtn');
     DOM.statsContainer = document.getElementById('statsContainer');
+    DOM.openClassDashboardBtn = document.getElementById('openClassDashboardBtn');
     DOM.periodMismatchContainer = document.getElementById('period-mismatch-container');
     DOM.resultsDiv = document.getElementById('outputList');
     DOM.avgWordsChip = document.getElementById('avgWordsChip');
     DOM.classEvolutionCard = document.getElementById('evolutionCard');
-    DOM.classEvolutionAverageStat = document.getElementById('classEvolutionAverageStat');
     DOM.classEvolutionProgressStat = document.getElementById('classEvolutionProgressStat');
     DOM.classEvolutionStableStat = document.getElementById('classEvolutionStableStat');
     DOM.classEvolutionRegressionStat = document.getElementById('classEvolutionRegressionStat');

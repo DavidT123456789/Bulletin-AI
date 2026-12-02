@@ -126,10 +126,10 @@ export const ListViewRenderer = {
         return `
                 <h5 class="dropdown-header">${Utils.escapeHtml(headerLabel)}</h5>
                 <button type="button" class="action-dropdown-item" role="menuitem" data-action="move-student">
-                    <iconify-icon icon="solar:transfer-horizontal-linear"></iconify-icon> Copier / Déplacer${escapedSuffix}…
+                    <iconify-icon icon="solar:transfer-horizontal-linear"></iconify-icon> Copier / Déplacer${escapedSuffix}
                 </button>
                 <button type="button" class="action-dropdown-item" role="menuitem" data-action="reset-student">
-                    <iconify-icon icon="solar:eraser-linear"></iconify-icon> Effacer le contenu${escapedSuffix}…
+                    <iconify-icon icon="solar:eraser-linear"></iconify-icon> Effacer le contenu${escapedSuffix}
                 </button>
                 <div class="dropdown-divider" role="separator"></div>
                 <button type="button" class="action-dropdown-item danger" role="menuitem" data-action="delete-student">
@@ -617,7 +617,7 @@ export const ListViewRenderer = {
                             
                             <!-- SECTION VUE -->
                             <button type="button" class="action-dropdown-item action-analyze-class" id="analyzeClassBtn-shortcut">
-                                <iconify-icon icon="solar:chart-square-linear"></iconify-icon> Analyse de la classe
+                                <iconify-icon icon="solar:chart-square-linear"></iconify-icon> Bilan de la classe
                             </button>
 
                             <!-- SECTION COPIER -->

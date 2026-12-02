@@ -29,7 +29,6 @@ describe('DOM', () => {
                 <div id="outputList"></div>
                 <span id="avgWordsChip"></span>
                 <div id="evolutionCard"></div>
-                <span id="classEvolutionAverageStat"></span>
                 <span id="classEvolutionProgressStat"></span>
                 <span id="classEvolutionStableStat"></span>
                 <span id="classEvolutionRegressionStat"></span>

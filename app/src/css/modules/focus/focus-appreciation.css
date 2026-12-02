@@ -201,7 +201,7 @@
     display: none;
     width: 1px;
     height: 14px;
-    background: var(--border-color);
+    background: var(--border-color-strong);
     flex-shrink: 0;
     margin: 0 2px;
 }

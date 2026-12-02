@@ -94,6 +94,7 @@
     /* --- Range Sliders Tokens --- */
     /* Sliders Génériques */
     --slider-track-height-default: 4px;
+    --slider-track-bg: var(--bg-tertiary);
     --slider-thumb-size-default: 16px;
     --slider-thumb-bg-default: #ffffff;
     --slider-thumb-border-default: 1px solid rgba(163, 163, 163, 0.4);
@@ -691,6 +692,7 @@
     --ai-progress-fill-border: rgba(186, 208, 232, 0.20);
     --toggle-track-off: rgba(255, 255, 255, 0.12);
     --toggle-track-off-hover: rgba(255, 255, 255, 0.18);
+    --slider-track-bg: rgba(255, 255, 255, 0.14);
     --toggle-track-on: var(--primary-color);
     --toggle-track-on-hover: color-mix(in srgb, var(--primary-color), white 9%);
     --toggle-knob-off: #ffffff;

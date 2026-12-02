@@ -795,7 +795,7 @@ input[type="number"]::-webkit-outer-spin-button {
 
 .control-slider::-webkit-slider-runnable-track {
     height: var(--slider-track-height-default);
-    background: var(--bg-tertiary);
+    background: var(--slider-track-bg);
     border-radius: var(--radius-xs);
     border: none;
 }
@@ -826,7 +826,7 @@ input[type="number"]::-webkit-outer-spin-button {
 
 .control-slider::-moz-range-track {
     height: var(--slider-track-height-default);
-    background: var(--bg-tertiary);
+    background: var(--slider-track-bg);
     border-radius: var(--radius-xs);
     border: none;
 }

@@ -843,7 +843,7 @@
     transform: translateY(-50%);
     width: 1px;
     height: 16px;
-    background: var(--border-color);
+    background: var(--border-color-strong);
     pointer-events: none;
     transition: opacity var(--transition-fast);
 }

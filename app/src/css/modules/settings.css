@@ -621,6 +621,12 @@
     --focus-highlight-peak: color-mix(in srgb, var(--surface-color), var(--primary-color) 12%);
 }
 
+:is(.sc-placement-popover, .sc-config-popover).settings-focus-highlight {
+    --focus-highlight-base: var(--dropdown-bg);
+    --focus-highlight-peak: color-mix(in srgb, var(--dropdown-bg), var(--primary-color) 12%);
+    border-radius: var(--dropdown-radius);
+}
+
 @keyframes settings-focus-glow {
 
     0%,

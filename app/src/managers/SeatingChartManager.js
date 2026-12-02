@@ -233,48 +233,44 @@ export const SeatingChartManager = {
                                         <iconify-icon icon="solar:settings-linear"></iconify-icon>
                                     </button>
                                     <div class="sc-config-popover" id="scConfigPopover">
+                                        <div class="sc-config-section-header">
+                                            <div class="sc-config-section-title" id="scConfigHeaderTitle">Disposition</div>
+                                            <span class="sc-config-section-meta" aria-hidden="true">·</span>
+                                            <span class="sc-config-section-meta" id="scConfigHeaderMeta">Commune aux classes</span>
+                                        </div>
                                         <div class="sc-config-presets-section" id="scConfigPresetsSection">
-                                            <div class="sc-config-section-header">
-                                                <div class="sc-config-section-title">Disposition</div>
-                                                <span class="sc-config-section-meta" aria-hidden="true">·</span>
-                                                <span class="sc-config-section-meta">Commune aux classes</span>
-                                            </div>
                                             <div class="sc-config-preset-pills" role="group" aria-label="Modèles de salle">
-                                                <button type="button" class="sc-config-preset-pill" data-preset="compact" data-tooltip="Grille continue sans allée">
+                                                <button type="button" class="sc-config-preset-pill" data-preset="compact">
                                                     <span class="sc-mini-diagram is-compact" aria-hidden="true">
                                                         <span class="sc-mini-row"><i></i><i></i><i></i><i></i><i></i><i></i></span>
                                                         <span class="sc-mini-row"><i></i><i></i><i></i><i></i><i></i><i></i></span>
                                                         <span class="sc-mini-row"><i></i><i></i><i></i><i></i><i></i><i></i></span>
                                                     </span>
                                                     <span class="sc-config-preset-title">Sans allée</span>
-                                                    <span class="sc-config-preset-sub">6 col. continues</span>
                                                 </button>
-                                                <button type="button" class="sc-config-preset-pill" data-preset="center-aisle" data-tooltip="2 rangées de 3 tables (1 allée centrale)">
+                                                <button type="button" class="sc-config-preset-pill" data-preset="center-aisle">
                                                     <span class="sc-mini-diagram is-center-aisle" aria-hidden="true">
                                                         <span class="sc-mini-row"><i></i><i></i><i></i><b class="aisle"></b><i></i><i></i><i></i></span>
                                                         <span class="sc-mini-row"><i></i><i></i><i></i><b class="aisle"></b><i></i><i></i><i></i></span>
                                                         <span class="sc-mini-row"><i></i><i></i><i></i><b class="aisle"></b><i></i><i></i><i></i></span>
                                                     </span>
                                                     <span class="sc-config-preset-title">1 allée</span>
-                                                    <span class="sc-config-preset-sub">2 rangées de 3</span>
                                                 </button>
-                                                <button type="button" class="sc-config-preset-pill" data-preset="double-aisles" data-tooltip="3 rangées doubles (2 allées)">
+                                                <button type="button" class="sc-config-preset-pill" data-preset="double-aisles">
                                                     <span class="sc-mini-diagram is-double-aisles" aria-hidden="true">
                                                         <span class="sc-mini-row"><i></i><i></i><b class="aisle"></b><i></i><i></i><b class="aisle"></b><i></i><i></i></span>
                                                         <span class="sc-mini-row"><i></i><i></i><b class="aisle"></b><i></i><i></i><b class="aisle"></b><i></i><i></i></span>
                                                         <span class="sc-mini-row"><i></i><i></i><b class="aisle"></b><i></i><i></i><b class="aisle"></b><i></i><i></i></span>
                                                     </span>
                                                     <span class="sc-config-preset-title">2 allées</span>
-                                                    <span class="sc-config-preset-sub">3 rangées doubles</span>
                                                 </button>
-                                                <button type="button" class="sc-config-preset-pill" data-preset="u-shape" data-tooltip="Disposition en U (fond + côtés face au centre)">
+                                                <button type="button" class="sc-config-preset-pill" data-preset="u-shape">
                                                     <span class="sc-mini-diagram is-u-shape" aria-hidden="true">
                                                         <span class="sc-mini-row"><i></i><i></i><i></i><i></i><i></i><i></i></span>
                                                         <span class="sc-mini-row"><i></i><b class="aisle-wide"></b><i></i></span>
                                                         <span class="sc-mini-row"><i></i><b class="aisle-wide"></b><i></i></span>
                                                     </span>
                                                     <span class="sc-config-preset-title">En U</span>
-                                                    <span class="sc-config-preset-sub">Fond + côtés</span>
                                                 </button>
                                             </div>
                                             <button type="button" class="sc-paint-aisles-trigger" id="scPaintAislesBtn">
@@ -285,22 +281,22 @@ export const SeatingChartManager = {
                                         <div class="sc-config-row">
                                             <label class="sc-config-label" for="scColsSlider">Colonnes</label>
                                             <button type="button" class="sc-config-step-btn" data-dim="cols" data-delta="-1" aria-label="Moins de colonnes">
-                                                <iconify-icon icon="ph:minus-bold"></iconify-icon>
+                                                <iconify-icon icon="ph:minus-bold" aria-hidden="true"></iconify-icon>
                                             </button>
                                             <input type="range" class="control-slider" id="scColsSlider" min="2" max="10" value="${DEFAULT_COLS}">
                                             <button type="button" class="sc-config-step-btn" data-dim="cols" data-delta="1" aria-label="Plus de colonnes">
-                                                <iconify-icon icon="ph:plus-bold"></iconify-icon>
+                                                <iconify-icon icon="ph:plus-bold" aria-hidden="true"></iconify-icon>
                                             </button>
                                             <span class="sc-config-value" id="scColsValue">${DEFAULT_COLS}</span>
                                         </div>
                                         <div class="sc-config-row">
                                             <label class="sc-config-label" for="scRowsSlider">Rangées</label>
                                             <button type="button" class="sc-config-step-btn" data-dim="rows" data-delta="-1" aria-label="Moins de rangées">
-                                                <iconify-icon icon="ph:minus-bold"></iconify-icon>
+                                                <iconify-icon icon="ph:minus-bold" aria-hidden="true"></iconify-icon>
                                             </button>
                                             <input type="range" class="control-slider" id="scRowsSlider" min="2" max="10" value="${DEFAULT_ROWS}">
                                             <button type="button" class="sc-config-step-btn" data-dim="rows" data-delta="1" aria-label="Plus de rangées">
-                                                <iconify-icon icon="ph:plus-bold"></iconify-icon>
+                                                <iconify-icon icon="ph:plus-bold" aria-hidden="true"></iconify-icon>
                                             </button>
                                             <span class="sc-config-value" id="scRowsValue">${DEFAULT_ROWS}</span>
                                         </div>

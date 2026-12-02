@@ -459,7 +459,7 @@
 .grid-toolbar-divider {
     width: 1px;
     height: 16px;
-    background: var(--border-color);
+    background: var(--border-color-strong);
     flex-shrink: 0;
 }
 

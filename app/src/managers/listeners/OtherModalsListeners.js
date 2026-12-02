@@ -5,7 +5,7 @@
 
 import { DOM } from '../../utils/DOM.js';
 import { UI } from '../UIManager.js';
-import { loadClassDashboard, withLazyManager } from '../../utils/LazyManagers.js';
+import { loadClassDashboard, prefetchOnHover, withLazyManager } from '../../utils/LazyManagers.js';
 import { WelcomeManager } from '../WelcomeManager.js';
 import { FocusPanelManager } from '../FocusPanelManager.js';
 import { SettingsModalListeners } from './SettingsModalListeners.js';
@@ -223,6 +223,15 @@ export const OtherModalsListeners = {
      * Setup listeners for the new Class Dashboard modal
      */
     _setupClassDashboardModal(addClickListener) {
+        // Trigger button in Performance card header (prefetch lazy module on hover)
+        const openBtn = DOM.openClassDashboardBtn || document.getElementById('openClassDashboardBtn');
+        if (openBtn) {
+            prefetchOnHover(openBtn, loadClassDashboard);
+            addClickListener(openBtn, () =>
+                withLazyManager(loadClassDashboard, (dashboard) => dashboard.openDashboard())
+            );
+        }
+
         const modal = document.getElementById('classDashboardModal');
         if (!modal) return;
 

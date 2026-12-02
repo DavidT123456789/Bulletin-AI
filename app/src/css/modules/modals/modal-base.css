@@ -310,7 +310,7 @@
 .modal-header-actions-divider {
     width: 1px;
     height: 18px;
-    background: var(--border-color);
+    background: var(--border-color-strong);
     margin: 0 4px;
     flex-shrink: 0;
 }

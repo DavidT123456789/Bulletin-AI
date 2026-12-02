@@ -192,7 +192,7 @@ export const ClassDashboardManager = {
 
         // Attach Context Menu listener for Prompt Preview (Right Click on Generate or Refinement buttons)
         this.modal.addEventListener('contextmenu', (e) => {
-            const triggerBtn = e.target.closest('#generateSynthesisBtn, #generateSynthesisPlaceholderBtn');
+            const triggerBtn = e.target.closest('#generateSynthesisBtn');
             if (triggerBtn) {
                 e.preventDefault();
                 if (!triggerBtn.classList.contains('is-loading')) {
@@ -633,20 +633,7 @@ export const ClassDashboardManager = {
      * @private
      */
     _computeClassDataHash(students) {
-        if (!students || students.length === 0) return '';
-        const raw = students.map(s => {
-            const app = (s.appreciation || '').trim();
-            const ctx = (s.context || '').trim();
-            const jrn = (s.journalSynthesis || '').trim();
-            return `${s.id}:${s.grade}:${app}:${ctx}:${jrn}`;
-        }).join('|');
-
-        let hash = 5381;
-        for (let i = 0; i < raw.length; i++) {
-            hash = ((hash << 5) + hash) + raw.charCodeAt(i);
-            hash = hash & hash;
-        }
-        return `cd_${(hash >>> 0).toString(16)}`;
+        return StatsService.computeClassDataHash(students);
     },
 
     /**
@@ -678,7 +665,7 @@ export const ClassDashboardManager = {
         // Retrieve and display class name directly in the modal main title (physical or virtual class)
         const currentClassName = Utils.getCurrentClassName(appState.currentClassId);
         if (currentClassName) {
-            if (titlePrefix) titlePrefix.textContent = 'Analyse';
+            if (titlePrefix) titlePrefix.textContent = 'Bilan';
             if (titleSep) titleSep.hidden = false;
             if (classBadge) {
                 classBadge.textContent = currentClassName;
@@ -686,7 +673,7 @@ export const ClassDashboardManager = {
                 classBadge.style.display = '';
             }
         } else {
-            if (titlePrefix) titlePrefix.textContent = 'Analyse de la classe';
+            if (titlePrefix) titlePrefix.textContent = 'Bilan de la classe';
             if (titleSep) titleSep.hidden = true;
             if (classBadge) {
                 classBadge.textContent = '';
@@ -920,6 +907,109 @@ export const ClassDashboardManager = {
     },
 
     /**
+     * Build structured source-summary segments shown below the empty-state CTA.
+     * @param {Object|null} [stats=null]
+     * @returns {Array<{text: string, isPending?: boolean}>}
+     * @private
+     */
+    _getPlaceholderSourceParts(stats = null) {
+        if (!stats || !stats.count) return [];
+        const count = stats.count;
+        const appCount = stats.writtenAppreciationsCount ?? 0;
+        const ctxCount = stats.qualitativeContextCount ?? 0;
+        const hasJournalTrends = Array.isArray(stats.journalTrends) && stats.journalTrends.length > 0;
+        const parts = [];
+
+        if (appCount === 0 && ctxCount === 0 && !stats.hasEvolutionData) {
+            parts.push({ text: `${count} note${count > 1 ? 's' : ''} uniquement` });
+            parts.push({ text: `0/${count} appréciation`, isPending: true });
+            return parts;
+        }
+
+        parts.push({ text: `${count} note${count > 1 ? 's' : ''}` });
+        if (stats.hasEvolutionData) parts.push({ text: 'évolutions' });
+
+        if (appCount >= count) {
+            parts.push({ text: `${appCount} appréciation${appCount > 1 ? 's' : ''}` });
+            if (hasJournalTrends) parts.push({ text: 'journal' });
+        } else if (appCount > 0) {
+            parts.push({ text: `${appCount}/${count} appréciation${appCount > 1 ? 's' : ''}`, isPending: true });
+            if (hasJournalTrends) parts.push({ text: 'journal' });
+        } else if (ctxCount > 0) {
+            parts.push({ text: `${ctxCount} suivi${ctxCount > 1 ? 's' : ''} (indications/journal)` });
+            parts.push({ text: `0/${count} appréciation`, isPending: true });
+        } else {
+            parts.push({ text: `0/${count} appréciation`, isPending: true });
+        }
+
+        return parts;
+    },
+
+    /**
+     * Build the discrete ready-sources summary shown below the empty-state CTA.
+     * @param {Object|null} [stats=null]
+     * @returns {string}
+     * @private
+     */
+    _buildPlaceholderSourcesSummary(stats = null) {
+        return this._getPlaceholderSourceParts(stats).map(p => p.text).join(' · ');
+    },
+
+    /**
+     * Build the discrete workflow hint shown below the sources summary when appreciations are missing.
+     * @param {Object|null} [stats=null]
+     * @returns {string}
+     * @private
+     */
+    _buildPlaceholderHint(stats = null) {
+        if (!stats || !stats.count) return '';
+        const count = stats.count;
+        const appCount = stats.writtenAppreciationsCount ?? 0;
+        if (appCount >= count) return '';
+
+        const ctxCount = stats.qualitativeContextCount ?? 0;
+        if (appCount > 0) {
+            return "Terminez d'abord les appréciations individuelles pour éviter d'actualiser ce bilan ensuite.";
+        }
+        if (ctxCount > 0) {
+            return "Générez d'abord les appréciations individuelles pour éviter d'actualiser ce bilan ensuite.";
+        }
+        return "Rédigez d'abord les appréciations individuelles pour enrichir ce bilan.";
+    },
+
+    /**
+     * Build the empty-state placeholder HTML for the left synthesis panel.
+     * @param {Object|null} [stats=this.cachedStats]
+     * @returns {string}
+     * @private
+     */
+    _buildPlaceholderHTML(stats = this.cachedStats) {
+        const sourcesParts = this._getPlaceholderSourceParts(stats);
+        const placeholderHint = this._buildPlaceholderHint(stats);
+        const sourcesInnerHTML = sourcesParts
+            .map(p => (p.isPending
+                ? `<span class="is-pending">${Utils.escapeHtml(p.text)}</span>`
+                : Utils.escapeHtml(p.text)))
+            .join(' · ');
+        const sourcesHTML = sourcesInnerHTML
+            ? `<div class="ai-placeholder-meta">
+                <p class="ai-placeholder-sources" id="aiPlaceholderSources">${sourcesInnerHTML}</p>
+                ${placeholderHint ? `<div class="ai-placeholder-hint" id="aiPlaceholderHint"><iconify-icon icon="solar:info-circle-linear" aria-hidden="true"></iconify-icon><span>${Utils.escapeHtml(placeholderHint)}</span></div>` : ''}
+            </div>`
+            : '';
+
+        return `
+                <div class="ai-placeholder">
+                    <div class="ai-placeholder-glow"></div>
+                    <iconify-icon class="ai-placeholder-lead-icon" icon="solar:stars-bold-duotone" aria-hidden="true"></iconify-icon>
+                    <h4 class="ai-placeholder-title">Appréciation &amp; bilan de classe</h4>
+                    <p class="ai-placeholder-text">Rédige l'appréciation de classe, les points forts, les points de vigilance et des pistes pédagogiques à partir des données de la période.</p>
+                    ${sourcesHTML}
+                </div>
+            `;
+    },
+
+    /**
      * Update the discrete synthesis data-source line in the left panel footer.
      * @param {Object|null} [stats=null]
      * @private
@@ -938,9 +1028,12 @@ export const ClassDashboardManager = {
         const ctxCount = resolvedStats.qualitativeContextCount ?? 0;
 
         if (appCount > 0) {
-            sourceEl.textContent = `Basé sur ${notesLabel} et ${appCount} appréciation${appCount > 1 ? 's' : ''}`;
+            const appLabel = appCount < count
+                ? `${appCount}/${count} appréciation${appCount > 1 ? 's' : ''}`
+                : `${appCount} appréciation${appCount > 1 ? 's' : ''}`;
+            sourceEl.textContent = `Basé sur ${notesLabel} et ${appLabel}`;
         } else if (ctxCount > 0) {
-            sourceEl.textContent = `Basé sur ${notesLabel} et ${ctxCount} suivi${ctxCount > 1 ? 's' : ''} (notes/journal)`;
+            sourceEl.textContent = `Basé sur ${notesLabel} et ${ctxCount} suivi${ctxCount > 1 ? 's' : ''} (indications/journal)`;
         } else {
             sourceEl.textContent = `Basé sur ${notesLabel} uniquement`;
         }
@@ -993,10 +1086,26 @@ export const ClassDashboardManager = {
     updateHighlights(stats) {
         if (!stats || !this._ensureModal()) return;
 
+        const posThreshold = appState.evolutionThresholds?.positive ?? 0.5;
         const negThreshold = appState.evolutionThresholds?.negative ?? -0.5;
+        const formatThreshold = (val) => ({
+            value: val.toFixed(1).replace('.', ','),
+            unit: Math.abs(val) >= 2 ? 'pts' : 'pt'
+        });
+        const posMeta = formatThreshold(posThreshold);
+        const negMeta = formatThreshold(negThreshold);
+
         const progressGroup = this.modal?.querySelector('#highlightProgressGroup');
+        const progressTitle = progressGroup?.querySelector('.highlight-group-title');
         const progressList = this.modal?.querySelector('#highlightProgressList');
         const progressCountBadge = this.modal?.querySelector('#highlightProgressCount');
+
+        if (progressTitle) {
+            const progressTooltip = stats.hasEvolutionData
+                ? `<strong>Progressions</strong><br>Élèves ayant progressé d'au moins +${posMeta.value} ${posMeta.unit} par rapport à la période précédente`
+                : `<strong>Progressions</strong><br>Disponible dès qu'une période précédente permet de comparer les moyennes`;
+            TooltipsUI.updateTooltip(progressTitle, progressTooltip);
+        }
 
         progressGroup?.classList.toggle('is-unavailable', !stats.hasEvolutionData);
 
@@ -1044,6 +1153,13 @@ export const ClassDashboardManager = {
         }
 
         // 2. Students to Watch (Élèves à surveiller)
+        const riskTitle = this.modal?.querySelector('#highlightRiskGroup .highlight-group-title');
+        if (riskTitle) {
+            const riskTooltip = stats.hasEvolutionData
+                ? `<strong>Élèves en vigilance</strong><br>Moyenne &lt; 10/20, baisse d'au moins 1,5 pt, ou moyenne &lt; 12/20 en baisse (${negMeta.value} ${negMeta.unit} ou moins)`
+                : `<strong>Élèves en vigilance</strong><br>Élèves dont la moyenne est inférieure à 10/20`;
+            TooltipsUI.updateTooltip(riskTitle, riskTooltip);
+        }
         const riskList = this.modal?.querySelector('#highlightRiskList');
         const riskCountBadge = this.modal?.querySelector('#highlightRiskCount');
 
@@ -1194,7 +1310,7 @@ export const ClassDashboardManager = {
                     </div>
                     <span class="generating-badge active">
                         <iconify-icon icon="ph:spinner-gap-bold" class="rotate-icon"></iconify-icon>
-                        <span>Analyse de la classe en cours...</span>
+                        <span>Génération du bilan…</span>
                     </span>
                 </div>
             `;
@@ -1258,10 +1374,14 @@ export const ClassDashboardManager = {
             this.cachedSynthesisClassId === targetClassId &&
             this.cachedSynthesisPeriod === targetPeriod
         );
-        generateBtn.style.display = hasSynthesis ? 'inline-flex' : 'none';
+        const hasRetryPlaceholder = Boolean(this.modal?.querySelector('#retrySynthesisPlaceholderBtn'));
+        generateBtn.style.display = hasRetryPlaceholder ? 'none' : 'inline-flex';
         UI.setGenerateButtonState(generateBtn, hasSynthesis ? 'done' : 'idle');
+        TooltipsUI.updateTooltip(
+            generateBtn,
+            hasSynthesis ? SYNTHESIS_GENERATE_TOOLTIPS.done : SYNTHESIS_GENERATE_TOOLTIPS.idle
+        );
         if (hasSynthesis) {
-            TooltipsUI.updateTooltip(generateBtn, SYNTHESIS_GENERATE_TOOLTIPS.done);
             this._checkStaleData();
         }
     },
@@ -1639,30 +1759,16 @@ export const ClassDashboardManager = {
         if (content) {
             delete content.dataset.classId;
             delete content.dataset.period;
-            content.innerHTML = `
-                <div class="ai-placeholder">
-                    <div class="ai-placeholder-glow"></div>
-                    <h4 class="ai-placeholder-title">Bilan de la classe</h4>
-                    <p class="ai-placeholder-text">Générez le bilan complet de votre classe en un instant. L'IA croise les notes, les évolutions et les appréciations individuelles pour rédiger l'appréciation de classe, les points forts, les points de vigilance et des pistes pédagogiques.</p>
-                    <button type="button" class="btn btn-ai tooltip" id="generateSynthesisPlaceholderBtn" data-tooltip="Générer le bilan de la classe avec l'IA<br><span class='kbd-hint'>Clic droit : aperçu du prompt</span>">
-                        <iconify-icon class="iconify-inline" icon="solar:stars-bold-duotone"></iconify-icon> Générer le bilan
-                    </button>
-                </div>
-            `;
-            const placeholderBtn = content.querySelector('#generateSynthesisPlaceholderBtn');
-            if (placeholderBtn) {
-                placeholderBtn.addEventListener('click', () => {
-                    this.generateAISynthesis();
-                });
-            }
+            content.innerHTML = this._buildPlaceholderHTML(this.cachedStats);
             TooltipsUI.initTooltips(content);
         }
 
-        // Reset button state to "Générer" and hide header duplicate while placeholder CTA is visible
+        // Keep header generate button anchored in place in idle state
         if (generateBtn) {
             UI.hideInlineSpinner?.(generateBtn);
             UI.setGenerateButtonState(generateBtn, 'idle');
-            generateBtn.style.display = 'none';
+            generateBtn.style.display = 'inline-flex';
+            TooltipsUI.updateTooltip(generateBtn, SYNTHESIS_GENERATE_TOOLTIPS.idle);
         }
 
         // Hide copy button
@@ -2274,6 +2380,9 @@ export const ClassDashboardManager = {
         this.cachedSynthesisRawText = serializedRawText;
         this.cachedSynthesisClassId = this.cachedSynthesisClassId ?? appState.currentClassId;
         this.cachedSynthesisPeriod = this.cachedSynthesisPeriod || appState.currentPeriod;
+        if (this.cachedStats?.dataHash) {
+            this.cachedSynthesisDataHash = this.cachedStats.dataHash;
+        }
 
         this._saveSynthesisToStorage(canonicalHTML, this.cachedSynthesisDataHash, {
             classId: this.cachedSynthesisClassId,
@@ -2282,6 +2391,7 @@ export const ClassDashboardManager = {
         });
 
         this._updateRevertButtonState();
+        this._checkStaleData();
     },
 
     /**
@@ -2591,7 +2701,7 @@ export const ClassDashboardManager = {
                 buttonSynced = true;
 
                 if (isClosed) {
-                    UI.showNotification('Analyse de la classe prête.', 'success', 5000, {
+                    UI.showNotification('Bilan de la classe prêt.', 'success', 5000, {
                         bypassCoalescing: true,
                         action: {
                             label: 'Voir',
@@ -2610,7 +2720,7 @@ export const ClassDashboardManager = {
             } else {
                 const targetClassName = Utils.getCurrentClassName?.(targetClassId);
                 UI.showNotification(
-                    targetClassName ? `Analyse prête pour ${targetClassName}.` : 'Analyse de la classe prête.',
+                    targetClassName ? `Bilan prêt pour ${targetClassName}.` : 'Bilan de la classe prêt.',
                     'info'
                 );
             }
@@ -2712,6 +2822,9 @@ export const ClassDashboardManager = {
             };
 
             StorageManager.saveAppState();
+            if (currentClassId === appState.currentClassId && currentPeriod === appState.currentPeriod) {
+                StatsUI.syncClassDashboardButton?.(currentPeriod);
+            }
         }
     },
 
@@ -2868,7 +2981,13 @@ Ne rajoute aucune introduction, aucun commentaire, ni de balises de code Markdow
 
         if (stats.appreciationsList && stats.appreciationsList.length > 0) {
             const classRosterIdentities = this._collectClassRosterIdentities(stats);
-            userPrompt += `\n\n**APPRÉCIATIONS INDIVIDUELLES (pour contexte qualitatif) :**
+            const writtenCount = stats.writtenAppreciationsCount ?? 0;
+            const qualitativeHeading = writtenCount === 0
+                ? '**OBSERVATIONS & SUIVI INDIVIDUEL (avant rédaction des appréciations) :**'
+                : (writtenCount < stats.appreciationsList.length
+                    ? '**APPRÉCIATIONS & SUIVI INDIVIDUEL (pour contexte qualitatif) :**'
+                    : '**APPRÉCIATIONS INDIVIDUELLES (pour contexte qualitatif) :**');
+            userPrompt += `\n\n${qualitativeHeading}
 Utilise ces commentaires pour affiner l'analyse (ambiance, comportement, efforts) mais NE CITE PAS d'élèves spécifiques pour les points négatifs de comportement.
 ${stats.appreciationsList.map((a, idx) => {
     const label = isAnonymous ? `Élève #${idx + 1}` : a.prenom;
@@ -3369,8 +3488,8 @@ ${stats.appreciationsList.map((a, idx) => {
         const className = Utils.getCurrentClassName?.(appState.currentClassId);
         const periodLabel = Utils.getPeriodLabel?.(appState.currentPeriod, true) || appState.currentPeriod;
         const title = className
-            ? `Prompt d'analyse — ${className} (${periodLabel})`
-            : `Prompt d'analyse de la classe (${periodLabel})`;
+            ? `Prompt de bilan — ${className} (${periodLabel})`
+            : `Prompt de bilan de la classe (${periodLabel})`;
 
         await FocusPanelRefinement.displayPromptModal(combined, title);
     },

@@ -1134,10 +1134,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-#classManagementModal .modal-header-actions-divider {
-    background: var(--border-color-strong);
-}
-
 #classManageMoreWrapper {
     position: relative;
 }

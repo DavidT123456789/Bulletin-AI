@@ -383,8 +383,7 @@ body:has(#headerGenWrapper.open) .header :is(.header-left, #scFloatingSearch, .h
     display: block;
     width: 1px;
     height: 24px;
-    background-color: var(--border-color);
-    opacity: 0.6;
+    background-color: var(--border-color-strong);
     margin-right: 4px;
     margin-left: 4px;
 }
