@@ -164,4 +164,87 @@ describe('HistoryUtils', () => {
             expect(merged.T2.versions).toHaveLength(1);
         });
     });
+
+    describe('reversible tone & custom refinement helpers', () => {
+        it('retourne null/-1 sur états vides, null ou textes vides', () => {
+            expect(HistoryUtils.getCurrentVersion(null)).toBeNull();
+            expect(HistoryUtils.getCurrentVersion({ versions: [], currentIndex: 0 })).toBeNull();
+            expect(HistoryUtils.findContentIndex(null, 'abc')).toBe(-1);
+            expect(HistoryUtils.findContentIndex({ versions: [{ content: 'abc' }] }, '')).toBe(-1);
+            expect(HistoryUtils.findToneVariantIndex(null, 'encouraging', 'base')).toBe(-1);
+            expect(HistoryUtils.getActiveTone(null, 'abc')).toBeNull();
+            expect(HistoryUtils.getActiveToneFromVersion({ source: 'encouraging', toneBaseContent: 'base', content: 'x' }, '')).toBeNull();
+        });
+
+        it('résout la bascule réversible (génération depuis neutre, retour sur re-clic, bascule depuis base neutre, cache 0 ms) et invalide si édité', () => {
+            const state = { versions: [], currentIndex: -1 };
+            HistoryUtils.pushToState(state, 'Base neutre de classe.', 'original', 'ai');
+
+            // 1. Depuis base neutre -> generate depuis base neutre
+            expect(HistoryUtils.getActiveTone(state, 'Base neutre de classe.')).toBeNull();
+            expect(HistoryUtils.resolveToneRefinement(state, 'encouraging', 'Base neutre de classe.')).toEqual({
+                action: 'generate',
+                sourceText: 'Base neutre de classe.',
+                toneBaseContent: 'Base neutre de classe.',
+                targetIndex: -1,
+                previousCustomInstruction: ''
+            });
+
+            // Simule ajout variante encourageante
+            HistoryUtils.pushToState(state, 'Version encourageante.', 'encouraging', 'ai', null, null, {
+                toneBaseContent: 'Base neutre de classe.'
+            });
+            expect(HistoryUtils.getActiveTone(state, 'Version encourageante.')).toBe('encouraging');
+
+            // 2. Re-clic sur le ton actif -> revert vers index 0
+            expect(HistoryUtils.resolveToneRefinement(state, 'encouraging', 'Version encourageante.')).toEqual({
+                action: 'revert',
+                sourceText: 'Base neutre de classe.',
+                toneBaseContent: 'Base neutre de classe.',
+                targetIndex: 0,
+                previousCustomInstruction: ''
+            });
+
+            // 3. Bascule vers ton opposé -> sourceText = base neutre
+            expect(HistoryUtils.resolveToneRefinement(state, 'demanding', 'Version encourageante.')).toEqual({
+                action: 'generate',
+                sourceText: 'Base neutre de classe.',
+                toneBaseContent: 'Base neutre de classe.',
+                targetIndex: -1,
+                previousCustomInstruction: ''
+            });
+
+            // Simule ajout variante exigeante
+            HistoryUtils.pushToState(state, 'Version exigeante.', 'demanding', 'ai', null, null, {
+                toneBaseContent: 'Base neutre de classe.'
+            });
+
+            // 4. Retour vers encourageante -> restore en cache (index 1)
+            expect(HistoryUtils.resolveToneRefinement(state, 'encouraging', 'Version exigeante.')).toEqual({
+                action: 'restore',
+                sourceText: 'Base neutre de classe.',
+                toneBaseContent: 'Base neutre de classe.',
+                targetIndex: 1,
+                previousCustomInstruction: ''
+            });
+
+            // 5. Édition manuelle -> ton actif invalidé
+            expect(HistoryUtils.getActiveTone(state, 'Version exigeante modifiée manuellement.')).toBeNull();
+        });
+
+        it('transmet previousCustomInstruction lors d\'une retouche custom successive', () => {
+            const state = { versions: [], currentIndex: -1 };
+            HistoryUtils.pushToState(state, 'Texte retouché.', 'custom', 'ai', null, null, {
+                customInstruction: 'Parler des TP'
+            });
+
+            expect(HistoryUtils.resolveToneRefinement(state, 'custom', 'Texte retouché.')).toEqual({
+                action: 'generate',
+                sourceText: 'Texte retouché.',
+                toneBaseContent: null,
+                targetIndex: -1,
+                previousCustomInstruction: 'Parler des TP'
+            });
+        });
+    });
 });

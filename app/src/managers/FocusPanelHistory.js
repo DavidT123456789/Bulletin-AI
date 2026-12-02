@@ -250,10 +250,7 @@ export const FocusPanelHistory = {
      */
     getCurrentVersion(targetPeriod = null, targetStudentId = null) {
         const state = this._getState(false, targetPeriod, targetStudentId, false);
-        if (!state || !Array.isArray(state.versions) || state.currentIndex < 0 || state.currentIndex >= state.versions.length) {
-            return null;
-        }
-        return HistoryUtils.normalizeVersion(state.versions[state.currentIndex]);
+        return HistoryUtils.getCurrentVersion(state);
     },
 
     /**
@@ -265,18 +262,8 @@ export const FocusPanelHistory = {
      * @returns {number} Index de la variante trouvée, ou -1
      */
     findToneVariantIndex(toneType, baseContent, targetPeriod = null, targetStudentId = null) {
-        const cleanBase = typeof baseContent === 'string' ? baseContent.trim() : '';
-        if (!toneType || !cleanBase) return -1;
         const state = this._getState(false, targetPeriod, targetStudentId, false);
-        if (!state || !Array.isArray(state.versions)) return -1;
-
-        for (let i = state.versions.length - 1; i >= 0; i--) {
-            const v = state.versions[i];
-            if (v && typeof v === 'object' && v.source === toneType && v.toneBaseContent?.trim() === cleanBase) {
-                return i;
-            }
-        }
-        return -1;
+        return HistoryUtils.findToneVariantIndex(state, toneType, baseContent);
     },
 
     /**
@@ -287,11 +274,8 @@ export const FocusPanelHistory = {
      * @returns {number} Index trouvé ou -1
      */
     findContentIndex(content, targetPeriod = null, targetStudentId = null) {
-        const clean = typeof content === 'string' ? content.trim() : '';
-        if (!clean) return -1;
         const state = this._getState(false, targetPeriod, targetStudentId, false);
-        if (!state || !Array.isArray(state.versions)) return -1;
-        return state.versions.findIndex(v => HistoryUtils.getVersionContent(v).trim() === clean);
+        return HistoryUtils.findContentIndex(state, content);
     },
 
     canUndo() {

@@ -6,6 +6,7 @@
  */
 
 export const MAX_VERSIONS = 10;
+const TONE_TYPES = new Set(['encouraging', 'demanding']);
 
 /**
  * Create a fresh manual-edit coalescing session descriptor
@@ -301,6 +302,141 @@ export function goToVersion(state, index) {
     if (!state || !Array.isArray(state.versions) || index < 0 || index >= state.versions.length) return null;
     state.currentIndex = index;
     return normalizeVersion(state.versions[index]);
+}
+
+/**
+ * Return the normalized currently active version entry (or null).
+ * @param {Object|null} state
+ * @returns {Object|null}
+ */
+export function getCurrentVersion(state) {
+    if (!state || !Array.isArray(state.versions) || state.currentIndex < 0 || state.currentIndex >= state.versions.length) {
+        return null;
+    }
+    return normalizeVersion(state.versions[state.currentIndex]);
+}
+
+/**
+ * Find the index of an exact content match in history (or -1).
+ * @param {Object|null} state
+ * @param {string} content
+ * @returns {number}
+ */
+export function findContentIndex(state, content) {
+    const clean = typeof content === 'string' ? content.trim() : '';
+    if (!clean || !state || !Array.isArray(state.versions)) return -1;
+    return state.versions.findIndex(v => getVersionContent(v).trim() === clean);
+}
+
+/**
+ * Find the most recent cached tone variant generated from a given base content (or -1).
+ * @param {Object|null} state
+ * @param {'encouraging'|'demanding'} toneType
+ * @param {string} baseContent
+ * @returns {number}
+ */
+export function findToneVariantIndex(state, toneType, baseContent) {
+    const cleanBase = typeof baseContent === 'string' ? baseContent.trim() : '';
+    if (!toneType || !cleanBase || !state || !Array.isArray(state.versions)) return -1;
+
+    for (let i = state.versions.length - 1; i >= 0; i--) {
+        const v = state.versions[i];
+        if (v && typeof v === 'object' && v.source === toneType && v.toneBaseContent?.trim() === cleanBase) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/**
+ * Return the active reversible tone ('encouraging'|'demanding') for a version entry matching currentText, or null.
+ * @param {Object|string|null} version
+ * @param {string} currentText
+ * @returns {'encouraging'|'demanding'|null}
+ */
+export function getActiveToneFromVersion(version, currentText) {
+    const cleanCurrent = typeof currentText === 'string' ? currentText.trim() : '';
+    if (!cleanCurrent || !version || typeof version !== 'object') return null;
+    if (!TONE_TYPES.has(version.source) || !version.toneBaseContent) return null;
+    return getVersionContent(version).trim() === cleanCurrent ? version.source : null;
+}
+
+/**
+ * Return the active reversible tone ('encouraging'|'demanding') for a history state, or null.
+ * @param {Object|null} state
+ * @param {string} currentText
+ * @returns {'encouraging'|'demanding'|null}
+ */
+export function getActiveTone(state, currentText) {
+    return getActiveToneFromVersion(getCurrentVersion(state), currentText);
+}
+
+/**
+ * Resolve the reversible tone / custom refinement plan against a history state:
+ * - Re-clicking the active tone reverts to its neutral base ('revert')
+ * - Switching from the opposite tone uses its neutral base and restores a cached variant if present ('restore' | 'generate')
+ * - Non-tone refinements ('concise', 'custom', ...) run against the live text and surface any prior customInstruction.
+ * @param {Object|null} state
+ * @param {string} refineType
+ * @param {string} currentText
+ * @returns {{ action: 'generate'|'restore'|'revert', sourceText: string, toneBaseContent: string|null, targetIndex: number, previousCustomInstruction: string }}
+ */
+export function resolveToneRefinement(state, refineType, currentText) {
+    const cleanCurrent = String(currentText || '').trim();
+    const currentVersion = getCurrentVersion(state);
+    const currentVersionMatches = Boolean(
+        currentVersion && getVersionContent(currentVersion).trim() === cleanCurrent
+    );
+
+    if (!TONE_TYPES.has(refineType)) {
+        const previousCustomInstruction = refineType === 'custom' && currentVersionMatches && currentVersion?.source === 'custom'
+            ? (currentVersion.customInstruction || '')
+            : '';
+        return {
+            action: 'generate',
+            sourceText: cleanCurrent,
+            toneBaseContent: null,
+            targetIndex: -1,
+            previousCustomInstruction
+        };
+    }
+
+    if (currentVersionMatches && currentVersion?.source === refineType && currentVersion?.toneBaseContent) {
+        const baseText = currentVersion.toneBaseContent.trim();
+        return {
+            action: 'revert',
+            sourceText: baseText,
+            toneBaseContent: baseText,
+            targetIndex: findContentIndex(state, baseText),
+            previousCustomInstruction: ''
+        };
+    }
+
+    if (
+        currentVersionMatches &&
+        TONE_TYPES.has(currentVersion?.source) &&
+        currentVersion.source !== refineType &&
+        currentVersion?.toneBaseContent
+    ) {
+        const baseText = currentVersion.toneBaseContent.trim();
+        const cachedIdx = findToneVariantIndex(state, refineType, baseText);
+        return {
+            action: cachedIdx !== -1 ? 'restore' : 'generate',
+            sourceText: baseText,
+            toneBaseContent: baseText,
+            targetIndex: cachedIdx,
+            previousCustomInstruction: ''
+        };
+    }
+
+    const cachedIdx = findToneVariantIndex(state, refineType, cleanCurrent);
+    return {
+        action: cachedIdx !== -1 ? 'restore' : 'generate',
+        sourceText: cleanCurrent,
+        toneBaseContent: cleanCurrent,
+        targetIndex: cachedIdx,
+        previousCustomInstruction: ''
+    };
 }
 
 /**

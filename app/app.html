@@ -4118,38 +4118,57 @@
                         </div>
                         <div class="panel-content" id="aiSynthesisContent">
                             <div class="ai-placeholder">
-                                <div class="ai-placeholder-glow"></div>
-                                <iconify-icon class="ai-placeholder-lead-icon" icon="solar:stars-bold-duotone" aria-hidden="true"></iconify-icon>
-                                <h4 class="ai-placeholder-title">Appréciation &amp; bilan de classe</h4>
-                                <p class="ai-placeholder-text">Rédige l'appréciation de classe, les points forts, les points de vigilance et des pistes pédagogiques à partir des données de la période.</p>
+                                <p class="ai-placeholder-status">Prêt à générer</p>
+                                <p class="ai-placeholder-text">Appréciation générale, points clés et pistes pédagogiques.</p>
                             </div>
                         </div>
                         <div class="ai-refinement-toolbar" id="aiRefinementToolbar" style="display: none;" role="group" aria-label="Retouches rapides de l'appréciation de classe">
                             <div class="refinement-pills-group">
                                 <button type="button" class="btn btn-ai-outline btn-tiny btn-refinement tooltip" data-refine-type="concise"
-                                    data-tooltip="Condenser en 1 à 2 phrases">
-                                    <iconify-icon icon="solar:minimize-square-linear"></iconify-icon> Concise
+                                    data-tooltip="Raccourcir et aller à l'essentiel">
+                                    <iconify-icon icon="solar:minimize-square-linear" aria-hidden="true"></iconify-icon> Raccourcir
                                 </button>
                                 <button type="button" class="btn btn-ai-outline btn-tiny btn-refinement tooltip" data-refine-type="encouraging"
-                                    data-tooltip="Ton plus bienveillant et valorisant">
-                                    <iconify-icon icon="solar:heart-linear"></iconify-icon> Encourageante
+                                    aria-pressed="false" data-tooltip="Ton plus bienveillant et valorisant">
+                                    <iconify-icon icon="solar:heart-linear" aria-hidden="true"></iconify-icon> Encourageante
                                 </button>
                                 <button type="button" class="btn btn-ai-outline btn-tiny btn-refinement tooltip" data-refine-type="demanding"
-                                    data-tooltip="Ton plus ferme et exigeant">
-                                    <iconify-icon icon="solar:target-linear"></iconify-icon> Exigeante
+                                    aria-pressed="false" data-tooltip="Ton plus ferme et exigeant">
+                                    <iconify-icon icon="solar:target-linear" aria-hidden="true"></iconify-icon> Exigeante
                                 </button>
-                                <button type="button" class="btn btn-ai-outline btn-tiny btn-refinement tooltip" data-refine-type="polish"
-                                    data-tooltip="Corriger et fluidifier la rédaction">
-                                    <iconify-icon icon="solar:stars-line-linear"></iconify-icon> Peaufiner
+                                <button type="button" id="synthesisCustomRefineTrigger"
+                                    class="btn btn-ai-outline btn-tiny btn-refinement focus-custom-refine-trigger tooltip"
+                                    data-tooltip="Demander une retouche précise sur ce texte">
+                                    <iconify-icon icon="solar:pen-2-linear" aria-hidden="true"></iconify-icon> Préciser…
+                                </button>
+                            </div>
+                            <div class="focus-custom-refine-bar" id="synthesisCustomRefineBar">
+                                <iconify-icon class="focus-custom-refine-lead-icon" icon="solar:pen-2-linear" aria-hidden="true"></iconify-icon>
+                                <input type="text" id="synthesisCustomRefineInput" class="focus-custom-refine-input custom-input"
+                                    placeholder="Ajuster cette appréciation (ex. parler des TP, retirer la fin)…"
+                                    aria-label="Consigne de retouche sur l'appréciation de classe"
+                                    maxlength="240" autocomplete="off" enterkeyhint="send">
+                                <button type="button" id="synthesisCustomRefineCloseBtn"
+                                    class="focus-custom-refine-close tooltip"
+                                    data-tooltip="Fermer (Échap)"
+                                    aria-label="Fermer la saisie de retouche">
+                                    <iconify-icon icon="ph:x" aria-hidden="true"></iconify-icon>
+                                </button>
+                                <button type="button" id="synthesisCustomRefineSubmitBtn"
+                                    class="focus-custom-refine-submit disabled tooltip"
+                                    data-tooltip="Appliquer la retouche<br><span class='kbd-hint'>Clic droit : voir le prompt</span>"
+                                    aria-label="Appliquer la retouche" aria-disabled="true">
+                                    <iconify-icon icon="solar:arrow-up-linear" aria-hidden="true"></iconify-icon>
                                 </button>
                             </div>
                         </div>
                         <div class="dashboard-synthesis-footer" id="aiSynthesisMeta" style="display: none;">
-                            <span class="synthesis-meta-source" id="aiSynthesisSourceInfo"></span>
+                            <span class="synthesis-meta-source tooltip" id="aiSynthesisSourceInfo"></span>
                             <div class="synthesis-meta-right">
+                                <span class="synthesis-meta-pending tooltip" id="aiPlaceholderHint" hidden></span>
                                 <span class="synthesis-meta-hint">
                                     <iconify-icon icon="solar:pen-2-linear" aria-hidden="true"></iconify-icon>
-                                    Clic sur un texte pour retoucher
+                                    Clic pour retoucher
                                 </span>
                                 <button type="button" class="synthesis-revert-btn tooltip" id="revertSynthesisBtn" style="display: none;"
                                     data-tooltip="Revenir au bilan d'origine (toutes les sections)">

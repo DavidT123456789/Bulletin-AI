@@ -9,6 +9,7 @@ import { Utils } from '../utils/Utils.js';
 import { UI } from './UIManager.js';
 import { StatsUI } from './StatsUIManager.js';
 import { FocusPanelHistory } from './FocusPanelHistory.js';
+import * as HistoryUtils from '../utils/HistoryUtils.js';
 import * as HistoryPopoverUI from '../utils/HistoryPopoverUI.js';
 import { JournalManager } from './JournalManager.js';
 import { PromptService } from '../services/PromptService.js';
@@ -694,13 +695,7 @@ export const FocusPanelStatus = {
             encouraging: 'Ton plus bienveillant et valorisant',
             demanding: 'Ton plus ferme et exigeant'
         };
-        const activeTone = (
-            !isEmpty &&
-            currentVersion &&
-            (currentVersion.source === 'encouraging' || currentVersion.source === 'demanding') &&
-            Boolean(currentVersion.toneBaseContent) &&
-            currentVersion.content?.trim() === currentText
-        ) ? currentVersion.source : null;
+        const activeTone = isEmpty ? null : HistoryUtils.getActiveToneFromVersion(currentVersion, currentText);
 
         for (const toneType of ['encouraging', 'demanding']) {
             const btn = document.querySelector(`#focusRefinementOptions [data-refine-type="${toneType}"]`);

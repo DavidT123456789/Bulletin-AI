@@ -1604,22 +1604,23 @@ RÈGLES STRICTES DE FIABILITÉ :
      * Génère les prompts structurés (`systemPrompt`, `userPrompt` et `prompt`) pour l'affinage
      * de la synthèse globale de classe (Bilan qualitatif).
      * Mutualise le scrubbing RGPD, la discipline et les consignes de style de l'enseignant.
-     * @param {'concise'|'encouraging'|'demanding'|'polish'} type - Type de retouche
+     * @param {'concise'|'encouraging'|'demanding'|'custom'} type - Type de retouche
      * @param {string} original - Texte de synthèse globale à ajuster
-     * @param {Object} [options={}] - Options RGPD (`{ classmates, anonymizeData }`)
+     * @param {Object} [options={}] - Options RGPD et consigne libre (`{ classmates, anonymizeData, customInstruction, previousCustomInstruction }`)
      * @returns {{ systemPrompt: string, userPrompt: string, prompt: string }|null}
      */
     getClassSynthesisRefinementPrompts(type, original, options = {}) {
         const isAnonymous = options.anonymizeData ?? appState.anonymizeData ?? true;
+        const scrubOptions = {
+            anonymizePrenom: isAnonymous,
+            ...(Array.isArray(options.classmates) ? { classmates: options.classmates } : {}),
+            classmatePlaceholder: '[ÉLÈVE]',
+            scrubSensitive: true
+        };
         const sanitizedOriginal = this.scrubStudentIdentity(
             original || '',
             {},
-            {
-                anonymizePrenom: isAnonymous,
-                ...(Array.isArray(options.classmates) ? { classmates: options.classmates } : {}),
-                classmatePlaceholder: '[ÉLÈVE]',
-                scrubSensitive: true
-            }
+            scrubOptions
         );
 
         let taskInstruction = null;
@@ -1642,14 +1643,30 @@ RÈGLES STRICTES DE FIABILITÉ :
             case 'demanding':
                 taskInstruction = "Reformule cette synthèse globale avec un ton plus ferme, direct et exigeant : pointe clairement les attentes collectives, le manque d'engagement ou la rigueur attendue, sans complaisance, tout en restant factuel, professionnel et constructif. Garde une longueur similaire.";
                 break;
-            case 'polish':
-                taskInstruction = "Peaufine cette synthèse globale : corrige les éventuelles fautes, maladresses ou répétitions et fluidifie la syntaxe dans un style naturel et professionnel de conseil de classe, en restant fidèle au sens et à la longueur d'origine.";
+            case 'custom': {
+                const rawInstruction = typeof options?.customInstruction === 'string'
+                    ? options.customInstruction.trim()
+                    : '';
+                if (!rawInstruction) return null;
+
+                const sanitizedInstruction = this.scrubStudentIdentity(rawInstruction, {}, scrubOptions);
+                const rawPrevInstruction = typeof options?.previousCustomInstruction === 'string'
+                    ? options.previousCustomInstruction.trim()
+                    : '';
+                const sanitizedPrev = rawPrevInstruction
+                    ? this.scrubStudentIdentity(rawPrevInstruction, {}, scrubOptions)
+                    : '';
+                const prevClause = sanitizedPrev
+                    ? ` (Retouche précédente déjà appliquée sur ce texte : « ${sanitizedPrev} ».)`
+                    : '';
+                taskInstruction = `Modifie cette synthèse globale de classe selon la consigne précise de l'enseignant : « ${sanitizedInstruction} ». Conserve ce qui n'est pas concerné par la demande et reste fidèle à la dynamique collective décrite.${prevClause}`;
                 break;
+            }
             default:
                 return null;
         }
 
-        const hasAnonymizationMarkers = /\[(?:ÉLÈVE|MASQU[EÉ]|CAMARADE)\]/i.test(sanitizedOriginal);
+        const hasAnonymizationMarkers = /\[(?:ÉLÈVE|MASQU[EÉ]|CAMARADE)\]/i.test(`${sanitizedOriginal}\n${taskInstruction}`);
         const effectiveStyle = this._getEffectiveStyle(this._resolveIaConfig());
         const discipline = effectiveStyle.discipline || (appState.currentSubject !== 'Générique' && appState.currentSubject !== 'MonStyle' ? appState.currentSubject : null);
         const rolePrefix = discipline

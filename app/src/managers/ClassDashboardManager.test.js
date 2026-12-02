@@ -10,6 +10,7 @@ import { AIService } from '../services/AIService.js';
 import { StorageManager } from './StorageManager.js';
 import { UI } from './UIManager.js';
 import { FocusPanelRefinement } from './FocusPanelRefinement.js';
+import { HistoryManager } from './HistoryManager.js';
 
 describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
     beforeEach(() => {
@@ -43,6 +44,7 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
     });
 
     afterEach(() => {
+        HistoryManager.destroy();
         vi.restoreAllMocks();
     });
 
@@ -67,6 +69,7 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
                 <div id="aiSynthesisContent"></div>
                 <button id="generateSynthesisBtn"></button>
                 <div id="aiRefinementToolbar"></div>
+                <div id="aiSynthesisMeta"><span id="aiSynthesisSourceInfo"></span></div>
                 <button id="revertSynthesisBtn"></button>
             </div>
         `;
@@ -84,7 +87,7 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
 
         const content = document.getElementById('aiSynthesisContent');
         const generateBtn = document.getElementById('generateSynthesisBtn');
-        expect(content.innerHTML).toContain('ai-placeholder');
+        expect(content.querySelector('.ai-placeholder')).not.toBeNull();
         expect(document.getElementById('generateSynthesisPlaceholderBtn')).toBeNull();
         expect(generateBtn.style.display).toBe('inline-flex');
     });
@@ -1281,10 +1284,15 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
                     <div id="aiSynthesisContent"></div>
                     <div id="aiRefinementToolbar" style="display: none;">
                         <div class="refinement-pills-group">
-                            <button type="button" class="btn-refinement" data-refine-type="concise">Concise</button>
-                            <button type="button" class="btn-refinement" data-refine-type="encouraging">Encourageante</button>
-                            <button type="button" class="btn-refinement" data-refine-type="demanding">Exigeante</button>
-                            <button type="button" class="btn-refinement" data-refine-type="polish">Peaufiner</button>
+                            <button type="button" class="btn-refinement" data-refine-type="concise">Raccourcir</button>
+                            <button type="button" class="btn-refinement" data-refine-type="encouraging" aria-pressed="false">Encourageante</button>
+                            <button type="button" class="btn-refinement" data-refine-type="demanding" aria-pressed="false">Exigeante</button>
+                            <button type="button" id="synthesisCustomRefineTrigger" class="btn-refinement focus-custom-refine-trigger">Préciser…</button>
+                        </div>
+                        <div class="focus-custom-refine-bar" id="synthesisCustomRefineBar">
+                            <input type="text" id="synthesisCustomRefineInput" />
+                            <button type="button" id="synthesisCustomRefineCloseBtn"></button>
+                            <button type="button" id="synthesisCustomRefineSubmitBtn" class="disabled"></button>
                         </div>
                     </div>
                     <div id="aiSynthesisMeta" style="display: none;">
@@ -1324,13 +1332,14 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
 
         // 2. Clic droit sur "Exigeante" -> prévisualisation du prompt de raffinement
         const demandingBtn = document.querySelector('[data-refine-type="demanding"]');
-        const polishBtn = document.querySelector('[data-refine-type="polish"]');
+        const conciseBtn = document.querySelector('[data-refine-type="concise"]');
+        const customTriggerBtn = document.getElementById('synthesisCustomRefineTrigger');
         demandingBtn.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
         await Promise.resolve();
         expect(previewSpy).toHaveBeenCalledTimes(1);
         expect(previewSpy.mock.calls[0][0]).toContain('plus ferme, direct et exigeant');
 
-        // 3. Raffinement "Exigeante" : verrouille les autres chips via .disabled (jamais native disabled), anime le chip actif, puis met à jour le texte, le compteur et le stepper < 2/2 >
+        // 3. Raffinement "Exigeante" : verrouille les autres chips (y compris Préciser…) via .disabled (jamais native disabled), anime le chip actif, puis met à jour le texte, le compteur et le stepper < 2/2 >
         let resolveFirst;
         const aiSpy = vi.spyOn(AIService, 'callAIWithFallback').mockImplementationOnce(() => new Promise(resolve => {
             resolveFirst = resolve;
@@ -1338,18 +1347,22 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
 
         const pendingRefine = ClassDashboardManager.handleClassAnalysisActions(demandingBtn);
         expect(demandingBtn.classList.contains('is-generating')).toBe(true);
-        expect(polishBtn.classList.contains('disabled')).toBe(true);
-        expect(polishBtn.disabled).toBe(false);
+        expect(conciseBtn.classList.contains('disabled')).toBe(true);
+        expect(customTriggerBtn.classList.contains('disabled')).toBe(true);
+        expect(conciseBtn.disabled).toBe(false);
 
-        // Un clic concurrent sur "Peaufiner" pendant la génération doit être ignoré
-        await ClassDashboardManager.handleClassAnalysisActions(polishBtn);
+        // Un clic concurrent sur "Raccourcir" pendant la génération doit être ignoré
+        await ClassDashboardManager.handleClassAnalysisActions(conciseBtn);
         expect(aiSpy).toHaveBeenCalledTimes(1);
 
         resolveFirst({ text: 'Le groupe doit redoubler de rigueur et cesser les bavardages.' });
         await pendingRefine;
 
         expect(demandingBtn.classList.contains('is-generating')).toBe(false);
-        expect(polishBtn.classList.contains('disabled')).toBe(false);
+        expect(demandingBtn.classList.contains('active')).toBe(true);
+        expect(demandingBtn.getAttribute('aria-pressed')).toBe('true');
+        expect(conciseBtn.classList.contains('disabled')).toBe(false);
+        expect(customTriggerBtn.classList.contains('disabled')).toBe(false);
         expect(document.querySelector('.synthesis-intro-text').textContent).toBe('Le groupe doit redoubler de rigueur et cesser les bavardages.');
         expect(wordCountEl.textContent).toBe('10 mots');
         expect(historyGroup.style.display).toBe('inline-flex');
@@ -1359,12 +1372,14 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
         await ClassDashboardManager.undoIntroSynthesis();
         expect(document.querySelector('.synthesis-intro-text').textContent).toBe('La classe progresse régulièrement malgré quelques bavardages en fin de séance.');
         expect(document.querySelector('#aiSynthesisContent').textContent).toContain('Puce personnalisée conservée');
+        expect(demandingBtn.classList.contains('active')).toBe(false);
         expect(wordCountEl.textContent).toBe('11 mots');
         expect(historyGroup.style.display).toBe('inline-flex');
         expect(historyGroup.querySelector('.history-count').textContent).toBe('1/2');
 
         await ClassDashboardManager.redoIntroSynthesis();
         expect(document.querySelector('.synthesis-intro-text').textContent).toBe('Le groupe doit redoubler de rigueur et cesser les bavardages.');
+        expect(demandingBtn.classList.contains('active')).toBe(true);
         expect(historyGroup.querySelector('.history-count').textContent).toBe('2/2');
 
         // 4b. Popover d'historique unifié ouvrable et cliquable
@@ -1388,14 +1403,236 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
             });
         });
 
-        const cancelPromise = ClassDashboardManager.handleClassAnalysisActions(polishBtn);
+        const cancelPromise = ClassDashboardManager.handleClassAnalysisActions(conciseBtn);
         ClassDashboardManager._activeGenerations.get(ClassDashboardManager._getContextKey()).startedAt = Date.now() - 500;
-        await ClassDashboardManager.handleClassAnalysisActions(polishBtn);
+        await ClassDashboardManager.handleClassAnalysisActions(conciseBtn);
         await cancelPromise;
 
         expect(capturedSignal?.aborted).toBe(true);
-        expect(polishBtn.classList.contains('is-generating')).toBe(false);
+        expect(conciseBtn.classList.contains('is-generating')).toBe(false);
         expect(demandingBtn.classList.contains('disabled')).toBe(false);
+    });
+
+    it('gère la bascule réversible Encourageante ↔ Exigeante (base neutre préservée, cache 0 ms, retour neutre hors-ligne)', async () => {
+        const baseText = 'Groupe sérieux avec une progression encourageante ce semestre.';
+        const initialJson = JSON.stringify({
+            synthesis: baseText,
+            strengths: ['Implication en TP'],
+            vigilances: [],
+            recommendations: []
+        });
+        const initialHtml = `<div class="ai-synthesis-text">${ClassDashboardManager._formatSynthesisText(initialJson)}</div>`;
+
+        document.body.innerHTML = `
+            <div id="classDashboardModal">
+                <div class="dashboard-panel panel-left">
+                    <div id="aiSynthesisContent"></div>
+                    <div id="aiRefinementToolbar" style="display: none;">
+                        <div class="refinement-pills-group">
+                            <button type="button" class="btn-refinement" data-refine-type="concise">Raccourcir</button>
+                            <button type="button" class="btn-refinement" data-refine-type="encouraging" aria-pressed="false">Encourageante</button>
+                            <button type="button" class="btn-refinement" data-refine-type="demanding" aria-pressed="false">Exigeante</button>
+                            <button type="button" id="synthesisCustomRefineTrigger" class="btn-refinement">Préciser…</button>
+                        </div>
+                        <div class="focus-custom-refine-bar" id="synthesisCustomRefineBar">
+                            <input type="text" id="synthesisCustomRefineInput" />
+                            <button type="button" id="synthesisCustomRefineCloseBtn"></button>
+                            <button type="button" id="synthesisCustomRefineSubmitBtn" class="disabled"></button>
+                        </div>
+                    </div>
+                    <div id="aiSynthesisMeta" style="display: none;"><span id="aiSynthesisSourceInfo"></span></div>
+                </div>
+                <button id="generateSynthesisBtn"></button>
+                <button id="copyDashboardSynthesisBtn"></button>
+            </div>
+        `;
+
+        ClassDashboardManager._ensureModal();
+        appState.currentClassId = 'class-tone';
+        appState.currentPeriod = 'S2';
+        appState.classes = [{ id: 'class-tone', name: '2nde B', analyses: {} }];
+        ClassDashboardManager.cachedSynthesisHTML = initialHtml;
+        ClassDashboardManager.originalSynthesisHTML = initialHtml;
+        ClassDashboardManager.cachedSynthesisRawText = initialJson;
+        ClassDashboardManager.originalSynthesisRawText = initialJson;
+        ClassDashboardManager.cachedSynthesisClassId = 'class-tone';
+        ClassDashboardManager.cachedSynthesisPeriod = 'S2';
+
+        vi.spyOn(UI, 'checkAPIKeyPresence').mockReturnValue(true);
+        vi.spyOn(UI, 'animateHtmlReveal').mockImplementation(async (el, html) => { el.innerHTML = html; });
+        vi.spyOn(UI, 'showNotification').mockImplementation(() => {});
+        vi.spyOn(StorageManager, 'saveAppState').mockImplementation(() => {});
+
+        const aiSpy = vi.spyOn(AIService, 'callAIWithFallback')
+            .mockResolvedValueOnce({ text: 'Très belle dynamique collective et progrès notables.' })
+            .mockResolvedValueOnce({ text: 'Les résultats restent perfectibles et exigent davantage de rigueur.' });
+
+        await ClassDashboardManager._applySynthesisToUI(initialHtml, false);
+
+        const encouragingBtn = document.querySelector('[data-refine-type="encouraging"]');
+        const demandingBtn = document.querySelector('[data-refine-type="demanding"]');
+
+        // 1. Encourageante -> appel IA depuis baseText + état actif
+        await ClassDashboardManager.handleClassAnalysisActions(encouragingBtn);
+        expect(aiSpy).toHaveBeenCalledTimes(1);
+        expect(aiSpy.mock.calls[0][0]).toContain(baseText);
+        expect(encouragingBtn.classList.contains('active')).toBe(true);
+        expect(encouragingBtn.getAttribute('aria-pressed')).toBe('true');
+
+        // 2. Bascule vers Exigeante -> repart bien de la base neutre (pas du texte encourageant)
+        await ClassDashboardManager.handleClassAnalysisActions(demandingBtn);
+        expect(aiSpy).toHaveBeenCalledTimes(2);
+        expect(aiSpy.mock.calls[1][0]).toContain(baseText);
+        expect(aiSpy.mock.calls[1][0]).not.toContain('Très belle dynamique');
+        expect(demandingBtn.classList.contains('active')).toBe(true);
+        expect(encouragingBtn.classList.contains('active')).toBe(false);
+
+        // 3. Retour vers Encourageante -> 0 appel API (cache)
+        await ClassDashboardManager.handleClassAnalysisActions(encouragingBtn);
+        expect(aiSpy).toHaveBeenCalledTimes(2);
+        expect(document.querySelector('.synthesis-intro-text').textContent).toBe('Très belle dynamique collective et progrès notables.');
+        expect(encouragingBtn.classList.contains('active')).toBe(true);
+
+        // 4. Re-clic sur Encourageante (même hors-ligne) -> retour instantané à la base neutre en 0 appel API
+        const onLineSpy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+        await ClassDashboardManager.handleClassAnalysisActions(encouragingBtn);
+        onLineSpy.mockRestore();
+
+        expect(aiSpy).toHaveBeenCalledTimes(2);
+        expect(document.querySelector('.synthesis-intro-text').textContent).toBe(baseText);
+        expect(encouragingBtn.classList.contains('active')).toBe(false);
+        expect(demandingBtn.classList.contains('active')).toBe(false);
+    });
+
+    it('gère le flux complet Préciser… (ouverture inline, aperçu, Entrée, persistance customInstruction, erreur, Échap et Retour HistoryManager)', async () => {
+        const baseText = 'La classe travaille avec sérieux malgré quelques écarts.';
+        const initialJson = JSON.stringify({
+            synthesis: baseText,
+            strengths: ['Bonne cohésion'],
+            vigilances: [],
+            recommendations: []
+        });
+        const initialHtml = `<div class="ai-synthesis-text">${ClassDashboardManager._formatSynthesisText(initialJson)}</div>`;
+
+        document.body.innerHTML = `
+            <div id="classDashboardModal">
+                <div class="dashboard-panel panel-left">
+                    <div id="aiSynthesisContent"></div>
+                    <div id="aiRefinementToolbar" style="display: none;">
+                        <div class="refinement-pills-group">
+                            <button type="button" class="btn-refinement" data-refine-type="concise">Raccourcir</button>
+                            <button type="button" class="btn-refinement" data-refine-type="encouraging" aria-pressed="false">Encourageante</button>
+                            <button type="button" class="btn-refinement" data-refine-type="demanding" aria-pressed="false">Exigeante</button>
+                            <button type="button" id="synthesisCustomRefineTrigger" class="btn-refinement">Préciser…</button>
+                        </div>
+                        <div class="focus-custom-refine-bar" id="synthesisCustomRefineBar">
+                            <input type="text" id="synthesisCustomRefineInput" />
+                            <button type="button" id="synthesisCustomRefineCloseBtn"></button>
+                            <button type="button" id="synthesisCustomRefineSubmitBtn" class="disabled"></button>
+                        </div>
+                    </div>
+                    <div id="aiSynthesisMeta" style="display: none;"><span id="aiSynthesisSourceInfo"></span></div>
+                </div>
+                <button id="generateSynthesisBtn"></button>
+                <button id="copyDashboardSynthesisBtn"></button>
+            </div>
+        `;
+
+        ClassDashboardManager._ensureModal();
+        appState.currentClassId = 'class-custom';
+        appState.currentPeriod = 'T3';
+        appState.classes = [{ id: 'class-custom', name: '1ère A', analyses: {} }];
+        ClassDashboardManager.cachedSynthesisHTML = initialHtml;
+        ClassDashboardManager.originalSynthesisHTML = initialHtml;
+        ClassDashboardManager.cachedSynthesisRawText = initialJson;
+        ClassDashboardManager.originalSynthesisRawText = initialJson;
+        ClassDashboardManager.cachedSynthesisClassId = 'class-custom';
+        ClassDashboardManager.cachedSynthesisPeriod = 'T3';
+
+        vi.spyOn(UI, 'checkAPIKeyPresence').mockReturnValue(true);
+        vi.spyOn(UI, 'animateHtmlReveal').mockImplementation(async (el, html) => { el.innerHTML = html; });
+        vi.spyOn(UI, 'showNotification').mockImplementation(() => {});
+        vi.spyOn(StorageManager, 'saveAppState').mockImplementation(() => {});
+        const previewSpy = vi.spyOn(FocusPanelRefinement, 'displayPromptModal').mockResolvedValue(undefined);
+
+        await ClassDashboardManager._applySynthesisToUI(initialHtml, false);
+
+        const triggerBtn = document.getElementById('synthesisCustomRefineTrigger');
+        const input = document.getElementById('synthesisCustomRefineInput');
+        const submitBtn = document.getElementById('synthesisCustomRefineSubmitBtn');
+
+        // 1. Ouverture inline via clic sur Préciser… + sync HistoryManager
+        triggerBtn.click();
+        expect(ClassDashboardManager.isCustomRefineOpen()).toBe(true);
+        expect(HistoryManager.isOpen('synthesisCustomRefine')).toBe(true);
+        expect(submitBtn.classList.contains('disabled')).toBe(true);
+
+        // 2. Saisie -> active submit + clic droit aperçu du prompt
+        input.value = 'Mentionner la qualité des TP';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(submitBtn.classList.contains('disabled')).toBe(false);
+
+        submitBtn.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+        await Promise.resolve();
+        expect(previewSpy).toHaveBeenCalledTimes(1);
+        expect(previewSpy.mock.calls[0][0]).toContain('Mentionner la qualité des TP');
+
+        // 3. Erreur réseau -> conserve la barre ouverte et la consigne pour correction
+        vi.spyOn(AIService, 'callAIWithFallback').mockRejectedValueOnce(new Error('Erreur réseau'));
+        await ClassDashboardManager.applyCustomRefinement();
+        expect(ClassDashboardManager.isCustomRefineOpen()).toBe(true);
+        expect(input.value).toBe('Mentionner la qualité des TP');
+
+        // 4. Soumission via Entrée réussie -> ferme/vide la barre et stocke customInstruction dans l'historique
+        vi.spyOn(AIService, 'callAIWithFallback').mockResolvedValueOnce({
+            text: 'La classe travaille avec sérieux et se distingue par la qualité de ses travaux pratiques.'
+        });
+        const enterEv = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+        input.dispatchEvent(enterEv);
+        await vi.waitFor(() => {
+            expect(document.querySelector('.synthesis-intro-text').textContent).toContain('travaux pratiques');
+        });
+        expect(ClassDashboardManager.isCustomRefineOpen()).toBe(false);
+        expect(input.value).toBe('');
+        expect(HistoryManager.isOpen('synthesisCustomRefine')).toBe(false);
+        const latestVersion = ClassDashboardManager._introHistoryState.versions[ClassDashboardManager._introHistoryState.currentIndex];
+        expect(latestVersion.source).toBe('custom');
+        expect(latestVersion.customInstruction).toBe('Mentionner la qualité des TP');
+
+        // 5. Échap ferme uniquement la barre sans laisser l'événement fermer la modale (defaultPrevented)
+        triggerBtn.click();
+        expect(ClassDashboardManager.isCustomRefineOpen()).toBe(true);
+        const escEv = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+        input.dispatchEvent(escEv);
+        expect(escEv.defaultPrevented).toBe(true);
+        expect(ClassDashboardManager.isCustomRefineOpen()).toBe(false);
+        expect(HistoryManager.isOpen('synthesisCustomRefine')).toBe(false);
+
+        // 6. Retour (popstate) pendant une génération custom : annule d'abord, puis ferme au second Retour
+        HistoryManager.clearStack();
+        triggerBtn.click();
+        input.value = 'Raccourcir la fin';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        vi.spyOn(AIService, 'callAIWithFallback').mockImplementationOnce((_u, opts) => new Promise((_res, rej) => {
+            opts.signal.addEventListener('abort', () => {
+                const err = new Error('Annulé');
+                err.name = 'AbortError';
+                rej(err);
+            });
+        }));
+        const pendingCustom = ClassDashboardManager.applyCustomRefinement();
+        expect(submitBtn.classList.contains('is-generating')).toBe(true);
+
+        window.dispatchEvent(new PopStateEvent('popstate', { state: {} }));
+        await pendingCustom;
+        expect(ClassDashboardManager.isCustomRefineOpen()).toBe(true);
+        expect(input.value).toBe('Raccourcir la fin');
+        expect(submitBtn.classList.contains('is-generating')).toBe(false);
+        expect(HistoryManager.isOpen('synthesisCustomRefine')).toBe(true);
+
+        window.dispatchEvent(new PopStateEvent('popstate', { state: {} }));
+        expect(ClassDashboardManager.isCustomRefineOpen()).toBe(false);
+        expect(HistoryManager.isOpen('synthesisCustomRefine')).toBe(false);
     });
 
     it('permet d\'annuler la génération de synthèse via #generateSynthesisBtn ou cancelAllGenerations (pilule dynamique), masque Copier et restaure sans erreur', async () => {
@@ -1649,7 +1886,7 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
                 <button id="generateSynthesisBtn" style="display: inline-flex;"></button>
                 <button id="copyDashboardSynthesisBtn" style="display: inline-flex;"></button>
                 <div id="aiRefinementToolbar">
-                    <button id="btnPolish" class="btn-refinement tooltip" data-refine-type="polish" data-tooltip="Corriger et fluidifier la rédaction">Peaufiner</button>
+                    <button id="btnConciseReveal" class="btn-refinement tooltip" data-refine-type="concise" data-tooltip="Raccourcir et aller à l'essentiel">Raccourcir</button>
                 </div>
                 <div id="aiSynthesisMeta">
                     <span id="aiSynthesisSourceInfo"></span>
@@ -1682,19 +1919,19 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
             text: 'Nouvelle version interrompue.'
         });
 
-        const polishBtn = document.getElementById('btnPolish');
-        const abortedPromise = ClassDashboardManager.handleClassAnalysisActions(polishBtn);
+        const conciseBtn = document.getElementById('btnConciseReveal');
+        const abortedPromise = ClassDashboardManager.handleClassAnalysisActions(conciseBtn);
         await Promise.resolve();
         await Promise.resolve();
 
-        expect(polishBtn.dataset.tooltip).toBe('Cliquer pour annuler');
+        expect(conciseBtn.dataset.tooltip).toBe('Cliquer pour annuler');
         ClassDashboardManager.cancelGeneration('class-1', 'T2');
         resolveReveal?.();
         await abortedPromise;
 
         expect(saveSpy).not.toHaveBeenCalled();
         expect(document.querySelector('.synthesis-intro-text').textContent).toBe('Synthèse d\'origine stable.');
-        expect(polishBtn.dataset.tooltip).toBe('Corriger et fluidifier la rédaction');
+        expect(conciseBtn.dataset.tooltip).toBe("Raccourcir et aller à l'essentiel");
 
         // 2. Raffinement terminé avec guillemets internes légitimes -> guillemets conservés intacts
         vi.spyOn(UI, 'animateHtmlReveal').mockImplementationOnce(async (el, html) => { el.innerHTML = html; });
@@ -1702,7 +1939,7 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
             text: 'La classe adopte une attitude « très constructive »'
         });
 
-        await ClassDashboardManager.handleClassAnalysisActions(polishBtn);
+        await ClassDashboardManager.handleClassAnalysisActions(conciseBtn);
         expect(document.querySelector('.synthesis-intro-text').textContent).toBe('La classe adopte une attitude « très constructive »');
         expect(saveSpy).toHaveBeenCalledTimes(1);
     });
@@ -1833,7 +2070,7 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
         expect(document.querySelector('#aiPlaceholderSources .is-pending')).toBeNull();
         expect(document.getElementById('aiPlaceholderHint')).toBeNull();
 
-        // 3. Appréciations partielles (format X/Y appréciations en accent + encart conseil)
+        // 3. Appréciations partielles (sources prêtes + note fusionnée X/Y appréciations · conseil)
         const partialStats = {
             count: 8,
             hasEvolutionData: true,
@@ -1842,14 +2079,17 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
             journalTrends: []
         };
         expect(ClassDashboardManager._buildPlaceholderSourcesSummary(partialStats)).toBe(
-            '8 notes · évolutions · 5/8 appréciations'
+            '8 notes · évolutions'
         );
         expect(ClassDashboardManager._buildPlaceholderHint(partialStats)).toBe(
-            "Terminez d'abord les appréciations individuelles pour éviter d'actualiser ce bilan ensuite."
+            "5/8 appréciations · terminez d'abord les bulletins"
         );
         ClassDashboardManager.cachedStats = partialStats;
         ClassDashboardManager.resetAISection();
-        expect(document.querySelector('#aiPlaceholderSources .is-pending').textContent).toBe(
+        expect(document.getElementById('aiPlaceholderSources').textContent).toBe(
+            '8 notes · évolutions'
+        );
+        expect(document.querySelector('#aiPlaceholderHint .is-pending').textContent).toBe(
             '5/8 appréciations'
         );
         ClassDashboardManager._updateSynthesisMeta(partialStats);
@@ -1857,7 +2097,7 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
             'Basé sur 8 notes et 5/8 appréciations'
         );
 
-        // 4. Suivi indications/journal sans appréciations rédigées (0/8 appréciation + encart conseil)
+        // 4. Suivi indications/journal sans appréciations rédigées (tooltip explicatif + note fusionnée)
         const ctxOnlyStats = {
             count: 8,
             hasEvolutionData: false,
@@ -1866,15 +2106,21 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
             journalTrends: []
         };
         expect(ClassDashboardManager._buildPlaceholderSourcesSummary(ctxOnlyStats)).toBe(
-            '8 notes · 4 suivis (indications/journal) · 0/8 appréciation'
+            '8 notes · 4 suivis'
         );
         expect(ClassDashboardManager._buildPlaceholderHint(ctxOnlyStats)).toBe(
-            "Générez d'abord les appréciations individuelles pour éviter d'actualiser ce bilan ensuite."
+            "0/8 appréciation · générez d'abord les bulletins"
+        );
+        ClassDashboardManager.cachedStats = ctxOnlyStats;
+        ClassDashboardManager.resetAISection();
+        expect(document.querySelector('#aiPlaceholderSources .ai-placeholder-source-detail')?.dataset.tooltip).toBe(
+            'Indications enseignant et/ou journal de bord'
         );
         ClassDashboardManager._updateSynthesisMeta(ctxOnlyStats);
         expect(document.getElementById('aiSynthesisSourceInfo').textContent).toBe(
-            'Basé sur 8 notes et 4 suivis (indications/journal)'
+            'Basé sur 8 notes et 4 suivis'
         );
+        expect(document.getElementById('aiSynthesisSourceInfo').classList.contains('has-tooltip')).toBe(true);
 
         // 5. T1/S1 notes uniquement (aucune appréciation ni suivi)
         ClassDashboardManager.cachedStats = {
@@ -1886,14 +2132,16 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
         };
         ClassDashboardManager.resetAISection();
         expect(document.getElementById('aiPlaceholderSources').textContent).toBe(
-            '8 notes uniquement · 0/8 appréciation'
+            '8 notes uniquement'
         );
-        expect(document.querySelector('#aiPlaceholderSources .is-pending').textContent).toBe(
+        expect(document.querySelector('#aiPlaceholderHint .is-pending').textContent).toBe(
             '0/8 appréciation'
         );
         expect(document.getElementById('aiPlaceholderHint').textContent.trim()).toBe(
-            "Rédigez d'abord les appréciations individuelles pour enrichir ce bilan."
+            "0/8 appréciation · rédigez d'abord les bulletins"
         );
+        ClassDashboardManager._updateSynthesisMeta(ClassDashboardManager.cachedStats);
+        expect(document.getElementById('aiSynthesisSourceInfo').classList.contains('has-tooltip')).toBe(false);
     });
 
     it('ajoute les infobulles explicatives adaptées sur Progressions et Élèves en vigilance', () => {
@@ -1970,5 +2218,41 @@ describe('ClassDashboardManager - Safe DOM handling & Analytics', () => {
         expect(ClassDashboardManager.cachedSynthesisDataHash).toBe('cd_new');
         expect(appState.classes[0].analyses.T2.dataHash).toBe('cd_new');
         expect(document.getElementById('generateSynthesisBtn').classList.contains('btn-warning')).toBe(false);
+    });
+
+    it('affiche l\'aperçu du prompt au clic droit sur #generateSynthesisBtn à l\'état vide', async () => {
+        document.body.innerHTML = `
+            <div id="classDashboardModal">
+                <div id="aiSynthesisContent"></div>
+                <button id="generateSynthesisBtn"></button>
+                <button id="copyDashboardSynthesisBtn" style="display: none;"></button>
+                <div id="aiRefinementToolbar" style="display: none;"></div>
+                <div id="aiSynthesisMeta" style="display: none;">
+                    <span id="aiSynthesisSourceInfo"></span>
+                    <div class="synthesis-meta-right">
+                        <span id="aiPlaceholderHint" hidden></span>
+                        <span class="synthesis-meta-hint">Clic pour retoucher</span>
+                        <button id="revertSynthesisBtn" style="display: none;"></button>
+                    </div>
+                </div>
+            </div>
+        `;
+        ClassDashboardManager._ensureModal();
+        ClassDashboardManager.cachedStats = {
+            count: 8,
+            hasEvolutionData: true,
+            writtenAppreciationsCount: 0,
+            qualitativeContextCount: 8,
+            journalTrends: []
+        };
+        ClassDashboardManager.resetAISection();
+
+        const generateBtn = document.getElementById('generateSynthesisBtn');
+        expect(generateBtn.style.display).toBe('inline-flex');
+        expect(document.querySelector('.ai-placeholder-status')?.textContent).toBe('Prêt à générer');
+
+        const previewSpy = vi.spyOn(ClassDashboardManager, '_showPromptPreview').mockResolvedValue(undefined);
+        generateBtn.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+        expect(previewSpy).toHaveBeenCalledTimes(1);
     });
 });

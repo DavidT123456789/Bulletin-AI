@@ -341,14 +341,13 @@
     background: rgba(var(--surface-color-rgb), 0.84);
     border: 1px solid var(--border-color);
     color: var(--text-tertiary);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    box-shadow: var(--floating-capsule-shadow);
 }
 
 [data-theme="dark"] .generating-badge.pending {
     background: rgba(var(--surface-color-rgb), 0.78);
-    border-color: rgba(255, 255, 255, 0.08);
+    border-color: var(--border-default);
     color: var(--text-secondary);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 .generating-badge.pending iconify-icon,
@@ -367,10 +366,10 @@
 }
 
 [data-theme="dark"] .generating-badge.active {
-    background: rgba(42, 42, 42, 0.92);
+    background: color-mix(in srgb, var(--surface-2) 92%, transparent);
     border-color: rgba(255, 255, 255, 0.14);
     color: var(--text-primary);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36), 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
 .generating-badge.active iconify-icon,

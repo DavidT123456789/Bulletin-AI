@@ -471,26 +471,33 @@ describe('PromptService', () => {
         const longIntro = 'La classe a globalement progressé sur l\'ensemble de l\'année scolaire avec une amélioration notable des résultats écrits et oraux au second semestre. Le climat de travail demeure positif, marqué par une implication variée mais réelle de la majorité des élèves. Les écarts de niveau se sont légèrement réduits malgré quelques bavardages ponctuels.';
         const mediumIntro = 'La classe a progressé au second semestre avec un bon climat de travail, même si certains élèves doivent encore renforcer leur régularité et leur concentration en fin de séance.';
 
-        it('devrait couvrir les 4 types harmonisés (concise adaptatif, encouraging, demanding, polish) et rejeter les types inconnus', () => {
+        it('devrait couvrir les 4 types harmonisés (concise adaptatif, encouraging, demanding, custom) et rejeter polish / inconnus / custom vide', () => {
             expect(PromptService.getClassSynthesisRefinementPrompts('unknown', sampleIntro)).toBeNull();
             expect(PromptService.getClassSynthesisRefinementPrompts(null, sampleIntro)).toBeNull();
+            expect(PromptService.getClassSynthesisRefinementPrompts('polish', sampleIntro)).toBeNull();
+            expect(PromptService.getClassSynthesisRefinementPrompts('custom', sampleIntro)).toBeNull();
+            expect(PromptService.getClassSynthesisRefinementPrompts('custom', sampleIntro, { customInstruction: '   ' })).toBeNull();
 
             const conciseLong = PromptService.getClassSynthesisRefinementPrompts('concise', longIntro);
             const conciseMedium = PromptService.getClassSynthesisRefinementPrompts('concise', mediumIntro);
             const conciseShort = PromptService.getClassSynthesisRefinementPrompts('concise', sampleIntro);
             const encouraging = PromptService.getClassSynthesisRefinementPrompts('encouraging', sampleIntro);
             const demanding = PromptService.getClassSynthesisRefinementPrompts('demanding', sampleIntro);
-            const polish = PromptService.getClassSynthesisRefinementPrompts('polish', sampleIntro);
+            const custom = PromptService.getClassSynthesisRefinementPrompts('custom', sampleIntro, {
+                customInstruction: 'Mentionner les progrès en TP.',
+                previousCustomInstruction: 'Alléger la première phrase.'
+            });
 
             expect(conciseLong.userPrompt).toContain('max 35 mots');
             expect(conciseMedium.userPrompt).toMatch(/vise environ \d+ mots maximum/);
             expect(conciseShort.userPrompt).toContain('1 phrase directe et percutante');
             expect(encouraging.userPrompt).toContain('bienveillant, valorisant et constructif');
             expect(demanding.userPrompt).toContain('plus ferme, direct et exigeant');
-            expect(polish.userPrompt).toContain('Peaufine cette synthèse globale');
+            expect(custom.userPrompt).toContain('Mentionner les progrès en TP.');
+            expect(custom.userPrompt).toContain('Retouche précédente déjà appliquée sur ce texte : « Alléger la première phrase. »');
         });
 
-        it('devrait injecter la discipline, les consignes de style, anonymiser les identités et bloquer la fuite des marqueurs entre crochets', () => {
+        it('devrait injecter la discipline, les consignes de style, anonymiser les identités (y compris dans customInstruction) et bloquer la fuite des marqueurs entre crochets', () => {
             appState.anonymizeData = true;
             appState.useSubjectPersonalization = true;
             appState.subjects['MonStyle'] = {
@@ -512,7 +519,18 @@ describe('PromptService', () => {
             expect(res.userPrompt).toContain('[ÉLÈVE]');
             expect(res.userPrompt).toContain('[MASQUÉ]');
 
-            const cleanRes = PromptService.getClassSynthesisRefinementPrompts('polish', mediumIntro);
+            const customScrubbed = PromptService.getClassSynthesisRefinementPrompts('custom', mediumIntro, {
+                classmates: [{ prenom: 'Lucas', nom: 'Martin' }],
+                customInstruction: 'Mettre en avant les efforts de Lucas Martin',
+                previousCustomInstruction: 'Retirer la mention de Lucas'
+            });
+            expect(customScrubbed.userPrompt).not.toMatch(/\b(Lucas|Martin)\b/i);
+            expect(customScrubbed.userPrompt).toContain('[ÉLÈVE]');
+            expect(customScrubbed.systemPrompt).toContain('sans jamais conserver de crochets');
+
+            const cleanRes = PromptService.getClassSynthesisRefinementPrompts('custom', mediumIntro, {
+                customInstruction: 'Rendre la fin plus positive'
+            });
             expect(cleanRes.systemPrompt).not.toContain('sans jamais conserver de crochets');
         });
 

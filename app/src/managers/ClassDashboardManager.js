@@ -17,6 +17,7 @@ import { StudentPhotoManager } from './StudentPhotoManager.js';
 import { TooltipsUI } from './TooltipsManager.js';
 import { ClassManager } from './ClassManager.js';
 import { FocusPanelRefinement } from './FocusPanelRefinement.js';
+import { HistoryManager } from './HistoryManager.js';
 import { JournalManager } from './JournalManager.js';
 import { ExportManager } from './ExportManager.js';
 import { getPreviousPeriod, GRADE_BRACKETS } from '../config/academicConstants.js';
@@ -26,6 +27,11 @@ import * as HistoryPopoverUI from '../utils/HistoryPopoverUI.js';
 const DEFAULT_HIGHLIGHT_LIMIT = 5;
 const SYNTHESIS_HISTORY_POPOVER_ID = 'synthesisHistoryPopover';
 const SYNTHESIS_HISTORY_KEY = 'synthesisHistoryPopover';
+const SYNTHESIS_CUSTOM_REFINE_HISTORY_ID = 'synthesisCustomRefine';
+const SYNTHESIS_TONE_TOOLTIPS = {
+    encouraging: 'Ton plus bienveillant et valorisant',
+    demanding: 'Ton plus ferme et exigeant'
+};
 const INTRO_EDIT_DEBOUNCE_MS = 450;
 const PROMPT_PREVIEW_HINT = '<br><span class="kbd-hint">Clic droit : aperçu du prompt</span>';
 const SYNTHESIS_GENERATE_TOOLTIPS = {
@@ -200,6 +206,13 @@ export const ClassDashboardManager = {
                 }
                 return;
             }
+            const customSubmitBtn = e.target.closest('#synthesisCustomRefineSubmitBtn');
+            if (customSubmitBtn && !customSubmitBtn.classList.contains('disabled') && !customSubmitBtn.classList.contains('is-generating')) {
+                e.preventDefault();
+                this.showCustomRefinementPreview();
+                customSubmitBtn.blur();
+                return;
+            }
             const refineBtn = e.target.closest('.btn-refinement[data-refine-type]');
             if (refineBtn && !refineBtn.classList.contains('disabled')) {
                 e.preventDefault();
@@ -248,6 +261,38 @@ export const ClassDashboardManager = {
                 this.generateAISynthesis();
                 return;
             }
+            const customTrigger = e.target.closest('#synthesisCustomRefineTrigger');
+            if (customTrigger) {
+                e.preventDefault();
+                if (!customTrigger.classList.contains('disabled')) {
+                    this.openCustomRefineInput();
+                }
+                return;
+            }
+            const customSubmitBtn = e.target.closest('#synthesisCustomRefineSubmitBtn');
+            if (customSubmitBtn) {
+                e.preventDefault();
+                if (!customSubmitBtn.classList.contains('disabled') || customSubmitBtn.classList.contains('is-generating')) {
+                    this.applyCustomRefinement();
+                }
+                return;
+            }
+            const customCloseBtn = e.target.closest('#synthesisCustomRefineCloseBtn');
+            if (customCloseBtn) {
+                e.preventDefault();
+                if (!customCloseBtn.classList.contains('disabled')) {
+                    this.closeCustomRefineInput({ restoreFocus: true });
+                }
+                return;
+            }
+            const customBar = e.target.closest('#synthesisCustomRefineBar');
+            if (customBar && !e.target.closest('button')) {
+                const input = this.modal?.querySelector('#synthesisCustomRefineInput');
+                if (input && !input.disabled && document.activeElement !== input) {
+                    input.focus();
+                }
+                return;
+            }
             const refineBtn = e.target.closest('.btn-refinement[data-refine-type]');
             if (refineBtn) {
                 e.preventDefault();
@@ -282,10 +327,15 @@ export const ClassDashboardManager = {
         });
 
         this.modal.addEventListener('input', (e) => {
+            if (e.target.closest('#synthesisCustomRefineInput')) {
+                this._syncCustomRefineSubmitState();
+                return;
+            }
             const introEl = e.target.closest('#aiSynthesisContent .synthesis-intro-text');
             if (introEl) {
                 this._updateIntroWordCount();
                 const text = (introEl.innerText || introEl.textContent || '').replace(/\s+/g, ' ').trim();
+                this._syncRefinementStates(text);
                 if (text) {
                     this._scheduleIntroEditCommit(text);
                 }
@@ -293,6 +343,37 @@ export const ClassDashboardManager = {
         });
 
         this.modal.addEventListener('keydown', (e) => {
+            const customInput = e.target.closest?.('#synthesisCustomRefineInput');
+            if (customInput) {
+                if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.applyCustomRefinement();
+                    return;
+                }
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const active = this._activeGenerations.get(this._getContextKey());
+                    if (active?.type === 'refinement' && active.refineType === 'custom') {
+                        this.cancelGeneration(appState.currentClassId, appState.currentPeriod);
+                    } else {
+                        this.closeCustomRefineInput({ restoreFocus: true });
+                    }
+                    return;
+                }
+            }
+            if (e.key === 'Escape' && this.isCustomRefineOpen()) {
+                e.preventDefault();
+                e.stopPropagation();
+                const active = this._activeGenerations.get(this._getContextKey());
+                if (active?.type === 'refinement' && active.refineType === 'custom') {
+                    this.cancelGeneration(appState.currentClassId, appState.currentPeriod);
+                } else {
+                    this.closeCustomRefineInput({ restoreFocus: true });
+                }
+                return;
+            }
             const introEl = e.target.closest?.('#aiSynthesisContent .synthesis-intro-text');
             if (introEl && (e.ctrlKey || e.metaKey) && !e.altKey) {
                 const key = e.key.toLowerCase();
@@ -339,6 +420,7 @@ export const ClassDashboardManager = {
         // Open modal and render (flush pending inline edit & close history popover on any close path)
         UI.openModal(this.modal, {
             onClose: () => {
+                this.closeCustomRefineInput({ clear: true });
                 this.closeIntroHistoryPopover();
                 this._endIntroEditSession();
                 this.flushPendingEdit();
@@ -907,9 +989,9 @@ export const ClassDashboardManager = {
     },
 
     /**
-     * Build structured source-summary segments shown below the empty-state CTA.
+     * Build structured ready-source segments shown in the empty-state placeholder.
      * @param {Object|null} [stats=null]
-     * @returns {Array<{text: string, isPending?: boolean}>}
+     * @returns {Array<{text: string, tooltip?: string}>}
      * @private
      */
     _getPlaceholderSourceParts(stats = null) {
@@ -922,7 +1004,6 @@ export const ClassDashboardManager = {
 
         if (appCount === 0 && ctxCount === 0 && !stats.hasEvolutionData) {
             parts.push({ text: `${count} note${count > 1 ? 's' : ''} uniquement` });
-            parts.push({ text: `0/${count} appréciation`, isPending: true });
             return parts;
         }
 
@@ -933,20 +1014,19 @@ export const ClassDashboardManager = {
             parts.push({ text: `${appCount} appréciation${appCount > 1 ? 's' : ''}` });
             if (hasJournalTrends) parts.push({ text: 'journal' });
         } else if (appCount > 0) {
-            parts.push({ text: `${appCount}/${count} appréciation${appCount > 1 ? 's' : ''}`, isPending: true });
             if (hasJournalTrends) parts.push({ text: 'journal' });
         } else if (ctxCount > 0) {
-            parts.push({ text: `${ctxCount} suivi${ctxCount > 1 ? 's' : ''} (indications/journal)` });
-            parts.push({ text: `0/${count} appréciation`, isPending: true });
-        } else {
-            parts.push({ text: `0/${count} appréciation`, isPending: true });
+            parts.push({
+                text: `${ctxCount} suivi${ctxCount > 1 ? 's' : ''}`,
+                tooltip: 'Indications enseignant et/ou journal de bord'
+            });
         }
 
         return parts;
     },
 
     /**
-     * Build the discrete ready-sources summary shown below the empty-state CTA.
+     * Build the discrete ready-sources summary shown in the empty-state placeholder.
      * @param {Object|null} [stats=null]
      * @returns {string}
      * @private
@@ -956,57 +1036,137 @@ export const ClassDashboardManager = {
     },
 
     /**
+     * Build structured pending-appreciations status + workflow advice when appreciations are missing.
+     * @param {Object|null} [stats=null]
+     * @returns {{pendingLabel: string, advice: string, tooltip: string}|null}
+     * @private
+     */
+    _getPlaceholderHintParts(stats = null) {
+        if (!stats || !stats.count) return null;
+        const count = stats.count;
+        const appCount = stats.writtenAppreciationsCount ?? 0;
+        if (appCount >= count) return null;
+
+        const pendingLabel = `${appCount}/${count} appréciation${appCount > 1 ? 's' : ''}`;
+        const ctxCount = stats.qualitativeContextCount ?? 0;
+        if (appCount > 0) {
+            return {
+                pendingLabel,
+                advice: "terminez d'abord les bulletins",
+                tooltip: "Terminez d'abord les appréciations individuelles pour éviter d'actualiser ce bilan ensuite."
+            };
+        }
+        if (ctxCount > 0) {
+            return {
+                pendingLabel,
+                advice: "générez d'abord les bulletins",
+                tooltip: "Générez d'abord les appréciations individuelles pour éviter d'actualiser ce bilan ensuite."
+            };
+        }
+        return {
+            pendingLabel,
+            advice: "rédigez d'abord les bulletins",
+            tooltip: "Rédigez d'abord les appréciations individuelles pour enrichir ce bilan."
+        };
+    },
+
+    /**
      * Build the discrete workflow hint shown below the sources summary when appreciations are missing.
      * @param {Object|null} [stats=null]
      * @returns {string}
      * @private
      */
     _buildPlaceholderHint(stats = null) {
-        if (!stats || !stats.count) return '';
-        const count = stats.count;
-        const appCount = stats.writtenAppreciationsCount ?? 0;
-        if (appCount >= count) return '';
-
-        const ctxCount = stats.qualitativeContextCount ?? 0;
-        if (appCount > 0) {
-            return "Terminez d'abord les appréciations individuelles pour éviter d'actualiser ce bilan ensuite.";
-        }
-        if (ctxCount > 0) {
-            return "Générez d'abord les appréciations individuelles pour éviter d'actualiser ce bilan ensuite.";
-        }
-        return "Rédigez d'abord les appréciations individuelles pour enrichir ce bilan.";
+        const hintParts = this._getPlaceholderHintParts(stats);
+        return hintParts ? `${hintParts.pendingLabel} · ${hintParts.advice}` : '';
     },
 
     /**
-     * Build the empty-state placeholder HTML for the left synthesis panel.
-     * @param {Object|null} [stats=this.cachedStats]
+     * Build the quiet 2-line empty-state placeholder HTML for the left synthesis panel.
+     * Sources and pending-appreciations hints live cleanly in the unified footer bar (#aiSynthesisMeta).
      * @returns {string}
      * @private
      */
-    _buildPlaceholderHTML(stats = this.cachedStats) {
-        const sourcesParts = this._getPlaceholderSourceParts(stats);
-        const placeholderHint = this._buildPlaceholderHint(stats);
-        const sourcesInnerHTML = sourcesParts
-            .map(p => (p.isPending
-                ? `<span class="is-pending">${Utils.escapeHtml(p.text)}</span>`
-                : Utils.escapeHtml(p.text)))
-            .join(' · ');
-        const sourcesHTML = sourcesInnerHTML
-            ? `<div class="ai-placeholder-meta">
-                <p class="ai-placeholder-sources" id="aiPlaceholderSources">${sourcesInnerHTML}</p>
-                ${placeholderHint ? `<div class="ai-placeholder-hint" id="aiPlaceholderHint"><iconify-icon icon="solar:info-circle-linear" aria-hidden="true"></iconify-icon><span>${Utils.escapeHtml(placeholderHint)}</span></div>` : ''}
-            </div>`
-            : '';
-
+    _buildPlaceholderHTML() {
         return `
                 <div class="ai-placeholder">
-                    <div class="ai-placeholder-glow"></div>
-                    <iconify-icon class="ai-placeholder-lead-icon" icon="solar:stars-bold-duotone" aria-hidden="true"></iconify-icon>
-                    <h4 class="ai-placeholder-title">Appréciation &amp; bilan de classe</h4>
-                    <p class="ai-placeholder-text">Rédige l'appréciation de classe, les points forts, les points de vigilance et des pistes pédagogiques à partir des données de la période.</p>
-                    ${sourcesHTML}
+                    <p class="ai-placeholder-status">Prêt à générer</p>
+                    <p class="ai-placeholder-text">Appréciation générale, points clés et pistes pédagogiques.</p>
                 </div>
             `;
+    },
+
+    /**
+     * Reset tooltip state (and optionally content/visibility) on a synthesis footer element.
+     * @param {HTMLElement|null} el
+     * @param {{clearContent?: boolean, hide?: boolean}} [options={}]
+     * @private
+     */
+    _resetFooterMetaEl(el, { clearContent = false, hide = false } = {}) {
+        if (!el) return;
+        TooltipsUI.cleanupTooltipsIn(el);
+        el.removeAttribute('data-tooltip');
+        el.classList.remove('has-tooltip');
+        if (clearContent) el.innerHTML = '';
+        if (hide) el.hidden = true;
+    },
+
+    /**
+     * Populate the unified panel footer with ready sources & pending-appreciations hint in idle state.
+     * @param {Object|null} [stats=null]
+     * @private
+     */
+    _updateIdleSynthesisMeta(stats = null) {
+        const metaEl = this.modal?.querySelector('#aiSynthesisMeta');
+        if (!metaEl) return;
+
+        const sourceEl = metaEl.querySelector('#aiSynthesisSourceInfo');
+        const editHintEl = metaEl.querySelector('.synthesis-meta-hint');
+        const revertBtn = metaEl.querySelector('#revertSynthesisBtn');
+        let pendingEl = metaEl.querySelector('#aiPlaceholderHint');
+
+        if (editHintEl) editHintEl.hidden = true;
+        if (revertBtn) revertBtn.style.display = 'none';
+
+        const resolvedStats = stats || this.cachedStats;
+        const sourcesParts = this._getPlaceholderSourceParts(resolvedStats);
+        const hintParts = this._getPlaceholderHintParts(resolvedStats);
+
+        if (sourcesParts.length === 0 && !hintParts) {
+            this._resetFooterMetaEl(sourceEl, { clearContent: true });
+            this._resetFooterMetaEl(pendingEl, { clearContent: true, hide: true });
+            metaEl.style.display = 'none';
+            return;
+        }
+
+        if (sourceEl) {
+            this._resetFooterMetaEl(sourceEl);
+            const sourcesInnerHTML = sourcesParts
+                .map(p => (p.tooltip
+                    ? `<span class="ai-placeholder-source-detail tooltip" data-tooltip="${Utils.escapeHtml(p.tooltip)}">${Utils.escapeHtml(p.text)}</span>`
+                    : Utils.escapeHtml(p.text)))
+                .join(' · ');
+            sourceEl.innerHTML = sourcesInnerHTML
+                ? `<span id="aiPlaceholderSources">${sourcesInnerHTML}</span>`
+                : '';
+            TooltipsUI.initTooltips(sourceEl);
+        }
+
+        if (hintParts) {
+            if (!pendingEl) {
+                pendingEl = document.createElement('span');
+                pendingEl.className = 'synthesis-meta-pending tooltip';
+                pendingEl.id = 'aiPlaceholderHint';
+                (metaEl.querySelector('.synthesis-meta-right') || metaEl).prepend(pendingEl);
+            }
+            pendingEl.innerHTML = `<iconify-icon icon="solar:info-circle-linear" aria-hidden="true"></iconify-icon><span><strong class="is-pending">${Utils.escapeHtml(hintParts.pendingLabel)}</strong> · ${Utils.escapeHtml(hintParts.advice)}</span>`;
+            pendingEl.hidden = false;
+            TooltipsUI.updateTooltip(pendingEl, hintParts.tooltip);
+        } else if (pendingEl) {
+            this._resetFooterMetaEl(pendingEl, { clearContent: true, hide: true });
+        }
+
+        metaEl.style.display = 'flex';
     },
 
     /**
@@ -1015,11 +1175,15 @@ export const ClassDashboardManager = {
      * @private
      */
     _updateSynthesisMeta(stats = null) {
-        const sourceEl = this.modal?.querySelector('#aiSynthesisSourceInfo');
+        const metaEl = this.modal?.querySelector('#aiSynthesisMeta');
+        const pendingEl = metaEl?.querySelector('#aiPlaceholderHint');
+        this._resetFooterMetaEl(pendingEl, { clearContent: true, hide: true });
+
+        const sourceEl = (metaEl || this.modal)?.querySelector('#aiSynthesisSourceInfo');
         if (!sourceEl) return;
         const resolvedStats = stats || this.cachedStats;
         if (!resolvedStats) {
-            sourceEl.textContent = '';
+            this._resetFooterMetaEl(sourceEl, { clearContent: true });
             return;
         }
         const count = resolvedStats.count || 0;
@@ -1032,10 +1196,14 @@ export const ClassDashboardManager = {
                 ? `${appCount}/${count} appréciation${appCount > 1 ? 's' : ''}`
                 : `${appCount} appréciation${appCount > 1 ? 's' : ''}`;
             sourceEl.textContent = `Basé sur ${notesLabel} et ${appLabel}`;
+            this._resetFooterMetaEl(sourceEl);
         } else if (ctxCount > 0) {
-            sourceEl.textContent = `Basé sur ${notesLabel} et ${ctxCount} suivi${ctxCount > 1 ? 's' : ''} (indications/journal)`;
+            sourceEl.textContent = `Basé sur ${notesLabel} et ${ctxCount} suivi${ctxCount > 1 ? 's' : ''}`;
+            sourceEl.classList.add('has-tooltip');
+            TooltipsUI.updateTooltip(sourceEl, 'Inclut les indications enseignant et/ou le journal de bord');
         } else {
             sourceEl.textContent = `Basé sur ${notesLabel} uniquement`;
+            this._resetFooterMetaEl(sourceEl);
         }
     },
 
@@ -1327,6 +1495,213 @@ export const ClassDashboardManager = {
     },
 
     /**
+     * Return all refinement chips inside #aiRefinementToolbar (1-click pills + Préciser… trigger).
+     * @returns {HTMLElement[]}
+     * @private
+     */
+    _getRefineChips() {
+        if (!this.modal) return [];
+        return Array.from(
+            this.modal.querySelectorAll('#aiRefinementToolbar .btn-refinement[data-refine-type], #synthesisCustomRefineTrigger')
+        );
+    },
+
+    /**
+     * Synchronize active state (`.active` + `aria-pressed`) and tooltips for reversible tone pills
+     * (Encourageante / Exigeante) against `_introHistoryState`.
+     * @param {string|null} [explicitIntroText=null]
+     * @private
+     */
+    _syncRefinementStates(explicitIntroText = null) {
+        if (!this.modal) return;
+        const introEl = this.modal.querySelector('#aiSynthesisContent .synthesis-intro-text');
+        const currentText = typeof explicitIntroText === 'string'
+            ? explicitIntroText.trim()
+            : (this._getCanonicalIntroText(introEl) || this._resolveCurrentSynthesisPayload().currentIntroText || '');
+        const activeTone = HistoryUtils.getActiveTone(this._introHistoryState, currentText);
+
+        for (const toneType of ['encouraging', 'demanding']) {
+            const btn = this.modal.querySelector(`#aiRefinementToolbar .btn-refinement[data-refine-type="${toneType}"]`);
+            if (!btn) continue;
+            const isActive = activeTone === toneType;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-pressed', String(isActive));
+
+            const tooltipText = isActive
+                ? 'Cliquer pour revenir à la version précédente'
+                : SYNTHESIS_TONE_TOOLTIPS[toneType];
+            if (btn.classList.contains('is-generating')) {
+                btn.dataset.baseTooltip = tooltipText;
+            } else {
+                TooltipsUI.updateTooltip(btn, tooltipText);
+            }
+        }
+    },
+
+    /**
+     * Indicate whether the inline custom refinement bar is currently open on #aiRefinementToolbar.
+     * @returns {boolean}
+     */
+    isCustomRefineOpen() {
+        return Boolean(this.modal?.querySelector('#aiRefinementToolbar')?.classList.contains('is-custom-mode'));
+    },
+
+    /**
+     * Synchronize enabled/disabled state and tooltip on #synthesisCustomRefineSubmitBtn.
+     * @private
+     */
+    _syncCustomRefineSubmitState() {
+        if (!this.modal) return;
+        const input = this.modal.querySelector('#synthesisCustomRefineInput');
+        const submitBtn = this.modal.querySelector('#synthesisCustomRefineSubmitBtn');
+        if (!submitBtn) return;
+
+        if (submitBtn.classList.contains('is-generating')) {
+            submitBtn.classList.remove('disabled');
+            submitBtn.setAttribute('aria-disabled', 'false');
+            return;
+        }
+        const hasText = Boolean(input?.value?.trim());
+        submitBtn.classList.toggle('disabled', !hasText);
+        submitBtn.setAttribute('aria-disabled', String(!hasText));
+        const tooltipText = hasText
+            ? "Appliquer la retouche<br><span class='kbd-hint'>Clic droit : voir le prompt</span>"
+            : 'Saisissez une consigne de retouche';
+        TooltipsUI.updateTooltip(submitBtn, tooltipText);
+    },
+
+    /**
+     * Open the inline custom refinement input bar inside #aiRefinementToolbar.
+     */
+    openCustomRefineInput() {
+        if (!this._ensureModal()) return;
+        if (this._activeGenerations.has(this._getContextKey())) return;
+
+        this.flushPendingEdit();
+        const { currentIntroText } = this._resolveCurrentSynthesisPayload();
+        if (!currentIntroText) {
+            UI.showNotification("Aucune appréciation de classe à affiner.", "warning");
+            return;
+        }
+
+        const toolbar = this.modal.querySelector('#aiRefinementToolbar');
+        const input = this.modal.querySelector('#synthesisCustomRefineInput');
+        if (!toolbar || !input) return;
+
+        toolbar.classList.add('is-custom-mode');
+        input.disabled = false;
+        this._syncCustomRefineSubmitState();
+        HistoryManager.pushState(SYNTHESIS_CUSTOM_REFINE_HISTORY_ID, (opts) => this._handleCustomRefineHistoryBack(opts));
+        input.focus();
+        if (input.value) {
+            input.select();
+        }
+    },
+
+    /**
+     * Handle browser/Android back gesture while the inline custom refinement bar is open.
+     * Cancels an active custom refinement first, keeping the bar open for edits.
+     * @param {Object} [options={}]
+     * @private
+     */
+    _handleCustomRefineHistoryBack(options = {}) {
+        const ctxKey = this._getContextKey();
+        const active = this._activeGenerations.get(ctxKey);
+        if (active?.type === 'refinement' && active.refineType === 'custom') {
+            this.cancelGeneration(appState.currentClassId, appState.currentPeriod);
+            if (this.isCustomRefineOpen()) {
+                HistoryManager.pushState(SYNTHESIS_CUSTOM_REFINE_HISTORY_ID, (opts) => this._handleCustomRefineHistoryBack(opts));
+            }
+            return;
+        }
+        this.closeCustomRefineInput({ causedByHistory: Boolean(options?.causedByHistory) });
+    },
+
+    /**
+     * Close the inline custom refinement input bar and restore the 4 refinement pills.
+     * @param {Object} [options={}]
+     * @param {boolean} [options.clear=false]
+     * @param {boolean} [options.restoreFocus=false]
+     * @param {boolean} [options.causedByHistory=false]
+     * @param {boolean} [options.silentHistory=false]
+     */
+    closeCustomRefineInput({ clear = false, restoreFocus = false, causedByHistory = false, silentHistory = false } = {}) {
+        const toolbar = this.modal?.querySelector('#aiRefinementToolbar');
+        const input = this.modal?.querySelector('#synthesisCustomRefineInput');
+        const submitBtn = this.modal?.querySelector('#synthesisCustomRefineSubmitBtn');
+        const closeBtn = this.modal?.querySelector('#synthesisCustomRefineCloseBtn');
+
+        toolbar?.classList.remove('is-custom-mode');
+        if (input) {
+            if (clear) input.value = '';
+            input.disabled = false;
+            if (!restoreFocus && document.activeElement === input) {
+                input.blur();
+            }
+        }
+        if (closeBtn) {
+            closeBtn.disabled = false;
+            closeBtn.classList.remove('disabled');
+        }
+        if (submitBtn) {
+            submitBtn.classList.remove('is-generating');
+            if (submitBtn.dataset.baseTooltip !== undefined) {
+                const baseTooltip = submitBtn.dataset.baseTooltip;
+                delete submitBtn.dataset.baseTooltip;
+                TooltipsUI.updateTooltip(submitBtn, baseTooltip);
+            }
+        }
+        this._syncCustomRefineSubmitState();
+
+        if (!causedByHistory && !silentHistory && HistoryManager.isOpen(SYNTHESIS_CUSTOM_REFINE_HISTORY_ID)) {
+            HistoryManager.handleManualClose(SYNTHESIS_CUSTOM_REFINE_HISTORY_ID);
+        }
+
+        if (restoreFocus) {
+            this.modal?.querySelector('#synthesisCustomRefineTrigger')?.focus?.();
+        }
+    },
+
+    /**
+     * Apply (or cancel if running) the freeform custom refinement typed in #synthesisCustomRefineInput.
+     */
+    async applyCustomRefinement() {
+        if (!this._ensureModal()) return;
+        const submitBtn = this.modal.querySelector('#synthesisCustomRefineSubmitBtn');
+        const ctxKey = this._getContextKey();
+        const active = this._activeGenerations.get(ctxKey);
+        if (submitBtn?.classList.contains('is-generating') && active?.type === 'refinement' && active.refineType === 'custom') {
+            if (Date.now() - (active.startedAt || 0) >= 350) {
+                this.cancelGeneration(appState.currentClassId, appState.currentPeriod);
+            }
+            return;
+        }
+
+        const input = this.modal.querySelector('#synthesisCustomRefineInput');
+        const instruction = input?.value?.trim() || '';
+        if (!instruction) {
+            input?.focus?.();
+            return;
+        }
+
+        await this.handleClassAnalysisActions(submitBtn, {
+            refineType: 'custom',
+            customInstruction: instruction
+        });
+    },
+
+    /**
+     * Show a prompt preview modal for the freeform custom refinement (right-click on submit button).
+     */
+    async showCustomRefinementPreview() {
+        if (!this._ensureModal()) return;
+        const input = this.modal.querySelector('#synthesisCustomRefineInput');
+        const instruction = input?.value?.trim() || '';
+        if (!instruction) return;
+        await this._showRefinementPromptPreview('custom', { customInstruction: instruction });
+    },
+
+    /**
      * Apply busy/cancellable UI state for an active intro refinement.
      * Matches FocusPanelRefinement: active chip animates & stays clickable to cancel,
      * sibling chips & secondary controls are muted, and #generateSynthesisBtn shows "Annuler".
@@ -1335,12 +1710,10 @@ export const ClassDashboardManager = {
      */
     _applyRefinementBusyUI(activeType) {
         if (!this.modal) return;
-        const refineButtons = Array.from(
-            this.modal.querySelectorAll('#aiRefinementToolbar .btn-refinement[data-refine-type]')
-        );
+        const refineButtons = this._getRefineChips();
         refineButtons.forEach(b => {
             b.disabled = false;
-            const isTarget = b.dataset.refineType === activeType;
+            const isTarget = activeType !== 'custom' && b.dataset.refineType === activeType;
             b.classList.toggle('is-generating', isTarget);
             b.classList.toggle('disabled', !isTarget);
             if (isTarget) {
@@ -1348,6 +1721,27 @@ export const ClassDashboardManager = {
                 TooltipsUI.updateTooltip(b, 'Cliquer pour annuler');
             }
         });
+
+        const customInput = this.modal.querySelector('#synthesisCustomRefineInput');
+        const customCloseBtn = this.modal.querySelector('#synthesisCustomRefineCloseBtn');
+        const customSubmitBtn = this.modal.querySelector('#synthesisCustomRefineSubmitBtn');
+        if (activeType === 'custom') {
+            if (customInput) customInput.disabled = true;
+            if (customCloseBtn) {
+                customCloseBtn.disabled = true;
+                customCloseBtn.classList.add('disabled');
+            }
+            if (customSubmitBtn) {
+                customSubmitBtn.classList.remove('disabled');
+                customSubmitBtn.setAttribute('aria-disabled', 'false');
+                customSubmitBtn.classList.add('is-generating');
+                customSubmitBtn.dataset.baseTooltip ??= customSubmitBtn.dataset.tooltip || '';
+                TooltipsUI.updateTooltip(customSubmitBtn, 'Cliquer pour annuler');
+            }
+        } else if (this.isCustomRefineOpen()) {
+            this.closeCustomRefineInput();
+        }
+
         this._setRefinementSecondaryControlsDisabled(true);
 
         const generateBtn = this.modal.querySelector('#generateSynthesisBtn');
@@ -1392,7 +1786,7 @@ export const ClassDashboardManager = {
      */
     _clearRefinementToolbarVisuals() {
         if (!this.modal) return;
-        this.modal.querySelectorAll('#aiRefinementToolbar .btn-refinement[data-refine-type]').forEach(btn => {
+        this._getRefineChips().forEach(btn => {
             btn.classList.remove('is-generating', 'disabled');
             btn.disabled = false;
             if (btn.dataset.baseTooltip !== undefined) {
@@ -1401,7 +1795,27 @@ export const ClassDashboardManager = {
                 TooltipsUI.updateTooltip(btn, baseTooltip);
             }
         });
+
+        const customInput = this.modal.querySelector('#synthesisCustomRefineInput');
+        const customCloseBtn = this.modal.querySelector('#synthesisCustomRefineCloseBtn');
+        const customSubmitBtn = this.modal.querySelector('#synthesisCustomRefineSubmitBtn');
+        if (customInput) customInput.disabled = false;
+        if (customCloseBtn) {
+            customCloseBtn.disabled = false;
+            customCloseBtn.classList.remove('disabled');
+        }
+        if (customSubmitBtn) {
+            customSubmitBtn.classList.remove('is-generating');
+            if (customSubmitBtn.dataset.baseTooltip !== undefined) {
+                const baseTooltip = customSubmitBtn.dataset.baseTooltip;
+                delete customSubmitBtn.dataset.baseTooltip;
+                TooltipsUI.updateTooltip(customSubmitBtn, baseTooltip);
+            }
+        }
+        this._syncCustomRefineSubmitState();
+
         this._setRefinementSecondaryControlsDisabled(false);
+        this._syncRefinementStates();
     },
 
     /**
@@ -1680,9 +2094,10 @@ export const ClassDashboardManager = {
 
     /**
      * Synchronize the shared `< x/y >` history stepper inside the Appréciation de classe header.
+     * @param {string|null} [introTextOverride=null]
      * @private
      */
-    _updateIntroHistoryUI() {
+    _updateIntroHistoryUI(introTextOverride = null) {
         if (!this.modal) return;
         const groupEl = this.modal.querySelector('#aiSynthesisContent .synthesis-intro-history-group');
         if (!groupEl) return;
@@ -1702,6 +2117,7 @@ export const ClassDashboardManager = {
             isBusy,
             onHide: () => this.closeIntroHistoryPopover()
         });
+        this._syncRefinementStates(introTextOverride);
     },
 
     /**
@@ -1745,6 +2161,7 @@ export const ClassDashboardManager = {
     resetAISection() {
         if (!this._ensureModal()) return;
         this._cancelIntroReveal();
+        this.closeCustomRefineInput({ clear: true });
         this.closeIntroHistoryPopover();
         this._endIntroEditSession();
         this._clearRefinementToolbarVisuals();
@@ -1759,7 +2176,7 @@ export const ClassDashboardManager = {
         if (content) {
             delete content.dataset.classId;
             delete content.dataset.period;
-            content.innerHTML = this._buildPlaceholderHTML(this.cachedStats);
+            content.innerHTML = this._buildPlaceholderHTML();
             TooltipsUI.initTooltips(content);
         }
 
@@ -1779,12 +2196,12 @@ export const ClassDashboardManager = {
             copyBtn.removeAttribute('aria-disabled');
         }
 
-        // Hide refinement toolbar & synthesis footer meta
+        // Hide refinement toolbar & show idle sources/pending status in footer
         if (toolbar) {
             toolbar.style.display = 'none';
         }
         if (metaEl) {
-            metaEl.style.display = 'none';
+            this._updateIdleSynthesisMeta(this.cachedStats);
         }
 
         this.originalSynthesisHTML = null;
@@ -1812,7 +2229,24 @@ export const ClassDashboardManager = {
         }
 
         const activeRefinementType = (hasActiveOp && activeOp.type === 'refinement') ? activeOp.refineType : null;
+        const restoreRefinementVisuals = () => {
+            if (activeRefinementType === 'custom') {
+                const toolbar = this.modal?.querySelector('#aiRefinementToolbar');
+                const input = this.modal?.querySelector('#synthesisCustomRefineInput');
+                toolbar?.classList.add('is-custom-mode');
+                if (input && activeOp?.customInstruction) {
+                    input.value = activeOp.customInstruction;
+                }
+                this._applyRefinementBusyUI('custom');
+            } else {
+                this.closeCustomRefineInput({ clear: true });
+                if (activeRefinementType) {
+                    this._applyRefinementBusyUI(activeRefinementType);
+                }
+            }
+        };
         if (!activeRefinementType) {
+            this.closeCustomRefineInput({ clear: true });
             this._clearRefinementToolbarVisuals();
         }
 
@@ -1823,9 +2257,7 @@ export const ClassDashboardManager = {
 
             this._applySynthesisToUI(this.cachedSynthesisHTML);
             this._checkStaleData();
-            if (activeRefinementType) {
-                this._applyRefinementBusyUI(activeRefinementType);
-            }
+            restoreRefinementVisuals();
             return;
         }
 
@@ -1874,9 +2306,7 @@ export const ClassDashboardManager = {
 
                 this._updateRevertButtonState();
                 this._checkStaleData();
-                if (activeRefinementType) {
-                    this._applyRefinementBusyUI(activeRefinementType);
-                }
+                restoreRefinementVisuals();
                 return;
             }
         }
@@ -2083,12 +2513,11 @@ export const ClassDashboardManager = {
             if (copyBtn.parentElement !== metaGroup) {
                 metaGroup.appendChild(copyBtn);
             }
-            copyBtn.className = 'synthesis-intro-copy-btn tooltip';
+            copyBtn.className = 'journal-header-btn icon-only synthesis-intro-copy-btn tooltip';
             copyBtn.dataset.tooltip = "Copier l'appréciation de classe (texte seul)";
             copyBtn.setAttribute('aria-label', "Copier l'appréciation de classe");
-            const labelSpan = copyBtn.querySelector('span');
-            if (!labelSpan || labelSpan.textContent.trim() === 'Copier le texte') {
-                copyBtn.innerHTML = '<iconify-icon icon="solar:copy-linear" aria-hidden="true"></iconify-icon><span>Copier</span>';
+            if (copyBtn.querySelector('span') || !copyBtn.querySelector('iconify-icon')) {
+                copyBtn.innerHTML = '<iconify-icon icon="solar:copy-linear" aria-hidden="true"></iconify-icon>';
             }
         }
 
@@ -2585,6 +3014,7 @@ export const ClassDashboardManager = {
         const generateBtn = this.modal?.querySelector('#generateSynthesisBtn');
 
         if (!content || !this.cachedStats) return;
+        this.closeCustomRefineInput();
 
         const targetModel = appState.currentAIModel;
         const targetSubject = appState.currentSubject;
@@ -3044,11 +3474,12 @@ ${stats.appreciationsList.map((a, idx) => {
 
     /**
      * Show a preview of the AI refinement prompt for the Synthèse globale.
-     * Triggered by right-click on any refinement chip.
-     * @param {'concise'|'encouraging'|'demanding'|'polish'} refineType
+     * Triggered by right-click on any refinement chip or the custom submit button.
+     * @param {'concise'|'encouraging'|'demanding'|'custom'} refineType
+     * @param {Object} [options={}]
      * @private
      */
-    async _showRefinementPromptPreview(refineType) {
+    async _showRefinementPromptPreview(refineType, options = {}) {
         this.flushPendingEdit();
         if (!this._ensureModal()) return;
 
@@ -3058,10 +3489,15 @@ ${stats.appreciationsList.map((a, idx) => {
             return;
         }
 
+        this._ensureIntroHistorySeeded(currentIntroText);
+        const tonePlan = HistoryUtils.resolveToneRefinement(this._introHistoryState, refineType, currentIntroText);
+
         const targetClassId = this.cachedSynthesisClassId ?? appState.currentClassId;
         const classRosterIdentities = this._collectClassRosterIdentities(this.cachedStats, targetClassId);
-        const prompts = PromptService.getClassSynthesisRefinementPrompts(refineType, currentIntroText, {
-            classmates: classRosterIdentities
+        const prompts = PromptService.getClassSynthesisRefinementPrompts(refineType, tonePlan.sourceText, {
+            classmates: classRosterIdentities,
+            ...(options?.customInstruction ? { customInstruction: options.customInstruction } : {}),
+            ...(tonePlan.previousCustomInstruction ? { previousCustomInstruction: tonePlan.previousCustomInstruction } : {})
         });
         if (!prompts) return;
 
@@ -3070,13 +3506,16 @@ ${stats.appreciationsList.map((a, idx) => {
 
     /**
      * Handles refinement actions solely on the "Synthèse globale" intro paragraph
-     * (concise, encouraging, demanding, polish), preserving the teacher's bullet cards intact.
-     * Supports click-to-cancel via AbortController and disables sibling chips cleanly without blocking tooltips.
-     * @param {HTMLButtonElement} button - The clicked button with data-refine-type
+     * (concise, encouraging, demanding, custom), preserving the teacher's bullet cards intact.
+     * Supports reversible tone toggling (0 ms), click-to-cancel via AbortController,
+     * and disables sibling chips cleanly without blocking tooltips.
+     * @param {HTMLButtonElement|null} button - The clicked button with data-refine-type (or submit btn)
+     * @param {Object} [options={}]
      */
-    async handleClassAnalysisActions(button) {
-        if (!button || !this._ensureModal()) return;
-        const type = button.dataset.refineType;
+    async handleClassAnalysisActions(button, options = {}) {
+        if (!this._ensureModal()) return;
+        const type = options?.refineType || button?.dataset?.refineType;
+        if (!type) return;
 
         const currentCtxKey = this._getContextKey(appState.currentClassId, appState.currentPeriod);
         const active = this._activeGenerations.get(currentCtxKey);
@@ -3088,14 +3527,14 @@ ${stats.appreciationsList.map((a, idx) => {
             return;
         }
 
-        if (button.classList.contains('disabled') || active) return;
+        if ((type !== 'custom' && button?.classList.contains('disabled')) || active) return;
+
+        const customInstruction = type === 'custom'
+            ? String(options?.customInstruction || '').trim()
+            : '';
+        if (type === 'custom' && !customInstruction) return;
 
         this.flushPendingEdit();
-        if (this._isOfflineForActiveModel()) {
-            UI.showNotification("Mode hors-ligne : connexion Internet requise pour générer avec l'IA.", 'warning');
-            return;
-        }
-        if (!UI.checkAPIKeyPresence()) return;
 
         const { payload, currentIntroText } = this._resolveCurrentSynthesisPayload();
         if (!payload || !currentIntroText) {
@@ -3112,12 +3551,48 @@ ${stats.appreciationsList.map((a, idx) => {
         const classRosterIdentities = this._collectClassRosterIdentities(this.cachedStats, targetClassId);
 
         this._ensureIntroHistorySeeded(currentIntroText);
+        const tonePlan = HistoryUtils.resolveToneRefinement(this._introHistoryState, type, currentIntroText);
+
+        // Reversible tone toggle (0 ms, 0 API call, works offline):
+        // 1) Re-clicking active tone restores neutral base
+        if (tonePlan.action === 'revert') {
+            if (tonePlan.targetIndex !== -1) {
+                await this.restoreIntroVersion(tonePlan.targetIndex);
+                return;
+            }
+            this._endIntroEditSession();
+            HistoryUtils.pushToState(
+                this._introHistoryState,
+                tonePlan.sourceText,
+                'edit',
+                'manual',
+                this.cachedSynthesisModel || null,
+                null
+            );
+            await this._applyIntroVersion(HistoryUtils.getCurrentVersion(this._introHistoryState));
+            return;
+        }
+
+        // 2) Cached tone variant for the same base -> instant restore
+        if (tonePlan.action === 'restore') {
+            await this.restoreIntroVersion(tonePlan.targetIndex);
+            return;
+        }
+
+        if (this._isOfflineForActiveModel()) {
+            UI.showNotification("Mode hors-ligne : connexion Internet requise pour générer avec l'IA.", 'warning');
+            return;
+        }
+        if (!UI.checkAPIKeyPresence()) return;
+
         const baseIntroHistory = Utils.deepClone(this._introHistoryState);
         this._endIntroEditSession();
         this._cancelIntroReveal();
 
-        const prompts = PromptService.getClassSynthesisRefinementPrompts(type, currentIntroText, {
-            classmates: classRosterIdentities
+        const prompts = PromptService.getClassSynthesisRefinementPrompts(type, tonePlan.sourceText, {
+            classmates: classRosterIdentities,
+            ...(customInstruction ? { customInstruction } : {}),
+            ...(tonePlan.previousCustomInstruction ? { previousCustomInstruction: tonePlan.previousCustomInstruction } : {})
         });
         if (!prompts) return;
 
@@ -3126,6 +3601,7 @@ ${stats.appreciationsList.map((a, idx) => {
         this._activeGenerations.set(targetCtxKey, {
             type: 'refinement',
             refineType: type,
+            ...(customInstruction ? { customInstruction } : {}),
             controller: abortController,
             classId: targetClassId,
             period: targetPeriod,
@@ -3175,19 +3651,26 @@ ${stats.appreciationsList.map((a, idx) => {
             const formattedText = this._formatSynthesisText(updatedRawText);
             const refinedHTML = `<div class="ai-synthesis-text">${formattedText}</div>`;
 
-            // Build updated intro version history (non-destructive append with refinement source badge)
+            // Build updated intro version history (non-destructive append with refinement source badge & reversible metadata)
             const nextIntroHistory = HistoryUtils.normalizeHistoryState(
                 stillOnSameContext ? this._introHistoryState : baseIntroHistory,
                 currentIntroText,
                 { source: 'original', appreciationSource: 'ai', aiModel: this.cachedSynthesisModel || null }
             );
+            const extraMeta = (tonePlan.toneBaseContent || customInstruction)
+                ? {
+                    ...(tonePlan.toneBaseContent ? { toneBaseContent: tonePlan.toneBaseContent } : {}),
+                    ...(customInstruction ? { customInstruction } : {})
+                }
+                : null;
             HistoryUtils.pushToState(
                 nextIntroHistory,
                 refinedIntro,
                 type,
                 'ai',
                 resp.modelUsed || this.cachedSynthesisModel || appState.currentAIModel || null,
-                null
+                null,
+                extraMeta
             );
 
             if (stillOnSameContext) {
@@ -3210,6 +3693,9 @@ ${stats.appreciationsList.map((a, idx) => {
                         if (signal.aborted) return;
                     }
                     this._enhanceSynthesisDOM(contentDiv);
+                }
+                if (type === 'custom') {
+                    this.closeCustomRefineInput({ clear: true });
                 }
                 this._introHistoryState = nextIntroHistory;
                 this.cachedSynthesisHTML = refinedHTML;
@@ -3263,6 +3749,9 @@ ${stats.appreciationsList.map((a, idx) => {
                 appState.currentPeriod === targetPeriod
             ) {
                 this._clearRefinementToolbarVisuals();
+                if (type === 'custom' && this.isCustomRefineOpen() && !window.matchMedia?.('(pointer: coarse)')?.matches) {
+                    this.modal?.querySelector('#synthesisCustomRefineInput')?.focus?.();
+                }
                 this._restoreGenerateButtonState(targetClassId, targetPeriod);
             }
         }
@@ -3314,7 +3803,7 @@ ${stats.appreciationsList.map((a, idx) => {
         }
 
         this._updateIntroWordCount(nextIntro);
-        this._updateIntroHistoryUI();
+        this._updateIntroHistoryUI(nextIntro);
         this._updateRevertButtonState();
 
         this._isIntroVersionAnimating = true;
@@ -3369,6 +3858,7 @@ ${stats.appreciationsList.map((a, idx) => {
             return;
         }
 
+        this.closeCustomRefineInput();
         this.cancelGeneration(appState.currentClassId, appState.currentPeriod, { restoreUI: false });
         this._clearRefinementToolbarVisuals();
 
@@ -3387,6 +3877,7 @@ ${stats.appreciationsList.map((a, idx) => {
             return;
         }
 
+        this.closeCustomRefineInput();
         this.cancelGeneration(appState.currentClassId, appState.currentPeriod, { restoreUI: false });
         this._clearRefinementToolbarVisuals();
 
@@ -3404,6 +3895,7 @@ ${stats.appreciationsList.map((a, idx) => {
         if (index === oldIndex) return;
 
         this._endIntroEditSession();
+        this.closeCustomRefineInput();
         this.cancelGeneration(appState.currentClassId, appState.currentPeriod, { restoreUI: false });
         this._clearRefinementToolbarVisuals();
 
@@ -3421,6 +3913,7 @@ ${stats.appreciationsList.map((a, idx) => {
         const contentDiv = this.modal?.querySelector('#aiSynthesisContent');
         if (!contentDiv || !this.originalSynthesisHTML) return;
 
+        this.closeCustomRefineInput();
         this.cancelGeneration(appState.currentClassId, appState.currentPeriod, { restoreUI: false });
         this._cancelIntroReveal();
         this.closeIntroHistoryPopover();
@@ -3495,7 +3988,7 @@ ${stats.appreciationsList.map((a, idx) => {
     },
 
     /**
-     * Trigger tactile visual feedback on a copy button (header capsule or intro-card capsule)
+     * Trigger tactile visual feedback on a copy button (header ghost button or intro icon-only button)
      * @param {HTMLElement|null} btn
      * @param {boolean} [isIntroBtn=false]
      * @private
@@ -3505,13 +3998,13 @@ ${stats.appreciationsList.map((a, idx) => {
         if (btn._copyFeedbackTimer) clearTimeout(btn._copyFeedbackTimer);
         btn.classList.add('copied');
         btn.innerHTML = isIntroBtn
-            ? '<iconify-icon icon="ph:check-bold"></iconify-icon><span>Copié</span>'
-            : '<iconify-icon icon="ph:check-bold"></iconify-icon> Copié';
+            ? '<iconify-icon icon="ph:check-bold" aria-hidden="true"></iconify-icon>'
+            : '<iconify-icon icon="ph:check-bold" aria-hidden="true"></iconify-icon> Copié';
         btn._copyFeedbackTimer = setTimeout(() => {
             btn.classList.remove('copied');
             btn.innerHTML = isIntroBtn
-                ? '<iconify-icon icon="solar:copy-linear" aria-hidden="true"></iconify-icon><span>Copier</span>'
-                : '<iconify-icon icon="solar:copy-linear"></iconify-icon> Tout copier';
+                ? '<iconify-icon icon="solar:copy-linear" aria-hidden="true"></iconify-icon>'
+                : '<iconify-icon icon="solar:copy-linear" aria-hidden="true"></iconify-icon> Tout copier';
             btn._copyFeedbackTimer = null;
         }, 1800);
     },
@@ -3615,9 +4108,8 @@ ${stats.appreciationsList.map((a, idx) => {
                                     nextAction: 'synthesis-history-next'
                                 })}
                                 <span class="synthesis-intro-word-count tooltip" aria-live="polite"></span>
-                                <button type="button" class="synthesis-intro-copy-btn tooltip" data-action="copy-intro-synthesis" data-tooltip="Copier l'appréciation de classe (texte seul)" aria-label="Copier l'appréciation de classe">
+                                <button type="button" class="journal-header-btn icon-only synthesis-intro-copy-btn tooltip" data-action="copy-intro-synthesis" data-tooltip="Copier l'appréciation de classe (texte seul)" aria-label="Copier l'appréciation de classe">
                                     <iconify-icon icon="solar:copy-linear" aria-hidden="true"></iconify-icon>
-                                    <span>Copier</span>
                                 </button>
                             </div>
                         </div>
