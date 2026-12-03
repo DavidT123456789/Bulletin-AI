@@ -459,7 +459,7 @@ export const FocusPanelAnalysis = {
         switch (state) {
             case 'loading':
                 badge.classList.add('loading');
-                badge.innerHTML = '<iconify-icon icon="ph:spinner-gap-bold" class="icon-spin"></iconify-icon>';
+                badge.innerHTML = Utils.getSpinnerHTML('sm');
                 break;
             case 'done':
                 badge.classList.add('done');

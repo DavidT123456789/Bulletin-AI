@@ -13,7 +13,63 @@
     }
 }
 
-/* Icon rotation utility used globally for spinners */
+/* ====================================================================
+   UNIFIED RING SPINNER (SSOT — Minimalist iOS/Google Track + Arc)
+   Inherits currentColor across Light & Dark themes and all surfaces.
+   ==================================================================== */
+.ui-spinner {
+    --spinner-size: 14px;
+    --spinner-stroke: 2px;
+    --spinner-track: color-mix(in srgb, currentColor 22%, transparent);
+    display: inline-block;
+    width: var(--spinner-size);
+    height: var(--spinner-size);
+    min-width: var(--spinner-size);
+    min-height: var(--spinner-size);
+    aspect-ratio: 1;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: var(--spinner-stroke) solid var(--spinner-track);
+    border-top-color: currentColor;
+    box-sizing: border-box;
+    vertical-align: middle;
+    background: transparent !important;
+    animation: spin 0.75s linear infinite;
+    will-change: transform;
+}
+
+.ui-spinner--xs {
+    --spinner-size: 10px;
+    --spinner-stroke: 1.5px;
+}
+
+.ui-spinner--sm {
+    --spinner-size: 12px;
+    --spinner-stroke: 1.75px;
+}
+
+.ui-spinner--md {
+    --spinner-size: 16px;
+    --spinner-stroke: 2px;
+}
+
+.ui-spinner--lg {
+    --spinner-size: 20px;
+    --spinner-stroke: 2.5px;
+}
+
+.ui-spinner--xl {
+    --spinner-size: 36px;
+    --spinner-stroke: 3px;
+}
+
+/* Guarantee hidden icons stay collapsed even when author rules set display: flex */
+.ui-spinner + iconify-icon[hidden],
+.menu-item > iconify-icon[hidden] {
+    display: none !important;
+}
+
+/* Contextual icon rotation utility (refresh/restart arrows) */
 .rotate-icon,
 .icon-spin,
 iconify-icon.rotate-icon,
@@ -26,20 +82,6 @@ iconify-icon.icon-spin,
     animation: spin 1s linear infinite !important;
     transform-origin: center center !important;
     will-change: transform;
-}
-
-/* Wrapper carré pour rotation centrée d'icônes non-carrées */
-.icon-spin-wrapper {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    animation: spin 1s linear infinite;
-    will-change: transform;
-}
-
-/* Alignement optique et géométrique du centroïde du logo Google Drive (triangle équilatéral) */
-.icon-spin-wrapper > iconify-icon[icon="logos:google-drive"] {
-    transform: translateY(-0.083em);
 }
 
 @keyframes pulse-update {

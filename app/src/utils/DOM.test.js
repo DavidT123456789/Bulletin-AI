@@ -48,7 +48,6 @@ describe('DOM', () => {
                 <div id="helpModal"></div>
                 <button id="closeHelpModalBtn"></button>
                 <button id="relaunchWelcomeGuideBtn"></button>
-                <div id="loadingOverlay"></div>
                 <div id="pwaInstallBanner"></div>
                 <button id="pwaInstallBtn"></button>
                 <button id="pwaDismissBtn"></button>

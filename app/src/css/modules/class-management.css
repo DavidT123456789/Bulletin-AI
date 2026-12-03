@@ -896,12 +896,6 @@
     cursor: default;
 }
 
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
 .progress-count {
     display: inline-flex;
     align-items: center;

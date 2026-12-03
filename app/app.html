@@ -1341,7 +1341,7 @@
 
                                     <!-- Loading status overlay -->
                                     <div class="drop-zone-status" id="wizardDropZoneStatus">
-                                        <div class="status-spinner"></div>
+                                        <span class="ui-spinner ui-spinner--xl status-spinner" aria-hidden="true"></span>
                                         <span class="status-text" id="wizardStatusText">Extraction du PDF...</span>
                                     </div>
                                     <input type="file" id="wizardFileInput" accept=".csv,.txt,.tsv,.pdf"
@@ -3972,11 +3972,6 @@
     </div>
 
     <input type="file" id="fileInput" accept=".json,.csv,.txt" style="display: none;">
-
-    <div id="loadingOverlay" class="loading-overlay">
-        <div class="loading-spinner"></div>
-        <div class="loading-text">Génération en cours...</div>
-    </div>
 
 
     <!-- TEMPLATES -->

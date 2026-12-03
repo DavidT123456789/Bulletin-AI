@@ -1160,9 +1160,9 @@
     height: 13px;
     box-sizing: border-box;
     border-radius: 50%;
-    border: 1.5px solid var(--border-color-strong);
-    border-top-color: var(--text-secondary);
-    animation: rotate-soft 0.75s linear infinite;
+    border: 1.75px solid color-mix(in srgb, currentColor 22%, transparent);
+    border-top-color: currentColor;
+    animation: spin 0.75s linear infinite;
 }
 
 .focus-custom-refine-close {
@@ -1271,12 +1271,12 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .focus-appreciation-actions :is(.focus-ai-data-btn, #focusCopyBtn, #focusGenerateBtn):hover:not(:disabled):not(.disabled):not(.is-loading):not(:has(.loading-spinner-svg)) {
+    .focus-appreciation-actions :is(.focus-ai-data-btn, #focusCopyBtn, #focusGenerateBtn):hover:not(:disabled):not(.disabled):not(.is-loading):not(:has(.ui-spinner)) {
         background: var(--item-hover-bg);
         color: var(--text-primary);
     }
 
-    .focus-appreciation-actions :is(.focus-ai-data-btn, #focusCopyBtn, #focusGenerateBtn.btn-neutral):hover:not(:disabled):not(.disabled):not(.is-loading):not(:has(.loading-spinner-svg)) iconify-icon {
+    .focus-appreciation-actions :is(.focus-ai-data-btn, #focusCopyBtn, #focusGenerateBtn.btn-neutral):hover:not(:disabled):not(.disabled):not(.is-loading):not(:has(.ui-spinner)) iconify-icon {
         color: var(--text-primary);
     }
 }
@@ -1737,7 +1737,7 @@
    ============================ */
 /* Loading state - Active operation, cancellable on click */
 :is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn).is-loading,
-:is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.loading-spinner-svg) {
+:is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.ui-spinner) {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -1753,30 +1753,26 @@
 }
 
 :is(#focusGenerateAnalysisBtn, #generateSynthesisBtn).is-loading,
-:is(#focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.loading-spinner-svg) {
+:is(#focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.ui-spinner) {
     background: var(--item-active-bg) !important;
 }
 
 [data-theme="dark"] :is(#focusGenerateAnalysisBtn, #generateSynthesisBtn).is-loading,
-[data-theme="dark"] :is(#focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.loading-spinner-svg) {
+[data-theme="dark"] :is(#focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.ui-spinner) {
     background: var(--bg-tertiary) !important;
 }
 
 :is(#focusGenerateAnalysisBtn, #generateSynthesisBtn).is-loading:active,
-:is(#focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.loading-spinner-svg):active {
+:is(#focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.ui-spinner):active {
     transform: scale(0.96) !important;
 }
 
-:is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.loading-spinner-svg) .loading-spinner-svg {
-    font-size: 14px;
-    width: 14px;
-    height: 14px;
+:is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.ui-spinner) .ui-spinner {
     color: var(--text-primary) !important;
     margin: 0 !important;
-    flex-shrink: 0;
 }
 
-:is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn) > :not(.loading-spinner-svg):not(.stop-square-svg) {
+:is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn) > :not(.ui-spinner):not(.stop-square-svg) {
     animation: word-fade-in 0.22s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
@@ -1792,7 +1788,7 @@
 /* Hover state during loading (desktop pointer only): clearly signals cancellation */
 @media (hover: hover) and (pointer: fine) {
     :is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn).is-loading:hover,
-    :is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.loading-spinner-svg):hover,
+    :is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.ui-spinner):hover,
     .btn-smart-action-inline.loading:hover {
         background: rgba(var(--error-rgb), 0.1) !important;
         color: var(--error-text) !important;
@@ -1800,14 +1796,14 @@
     }
 
     [data-theme="dark"] :is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn).is-loading:hover,
-    [data-theme="dark"] :is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.loading-spinner-svg):hover,
+    [data-theme="dark"] :is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.ui-spinner):hover,
     [data-theme="dark"] .btn-smart-action-inline.loading:hover {
         background: rgba(var(--error-rgb), 0.18) !important;
     }
 }
 
 :is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn).is-loading:active,
-:is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.loading-spinner-svg):active,
+:is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.ui-spinner):active,
 .btn-smart-action-inline.loading:active {
     background: rgba(var(--error-rgb), 0.14) !important;
     color: var(--error-text) !important;
@@ -1815,7 +1811,7 @@
 }
 
 [data-theme="dark"] :is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn).is-loading:active,
-[data-theme="dark"] :is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.loading-spinner-svg):active,
+[data-theme="dark"] :is(#focusGenerateBtn, #focusGenerateAnalysisBtn, #generateSynthesisBtn):has(.ui-spinner):active,
 [data-theme="dark"] .btn-smart-action-inline.loading:active {
     background: rgba(var(--error-rgb), 0.22) !important;
 }

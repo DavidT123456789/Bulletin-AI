@@ -876,7 +876,7 @@ export const SettingsModalListeners = {
         this._setGenerateButtonState('loading');
         this._setResultState('loading');
         if (DOM.settingsPreviewResult) {
-            DOM.settingsPreviewResult.innerHTML = '<div class="loading-state-centered"><div class="loading-spinner"></div><span>Génération en cours…</span></div>';
+            DOM.settingsPreviewResult.innerHTML = `<div class="loading-state-centered">${Utils.getSpinnerHTML('lg')}<span>Génération en cours…</span></div>`;
         }
 
         // [FIX] Sync studentData.currentPeriod with the lab period (prompt preview + AI generation)
@@ -1101,7 +1101,7 @@ export const SettingsModalListeners = {
                     return;
                 }
                 try {
-                    DOM.connectGoogleBtn.innerHTML = '<span class="icon-spin-wrapper"><iconify-icon icon="logos:google-drive"></iconify-icon></span> Connexion...';
+                    DOM.connectGoogleBtn.innerHTML = `${Utils.getSpinnerHTML()} Connexion...`;
                     DOM.connectGoogleBtn.disabled = true;
 
                     // Dynamic import of SyncService
@@ -1133,7 +1133,7 @@ export const SettingsModalListeners = {
             const onProgress = (label) => {
                 btn.disabled = Boolean(label);
                 btn.innerHTML = label
-                    ? `<iconify-icon icon="ph:spinner-gap-bold" class="rotate-icon"></iconify-icon> ${label}`
+                    ? `${Utils.getSpinnerHTML()} ${label}`
                     : restHtml;
             };
             btn.addEventListener('click', async () => {
@@ -1247,7 +1247,7 @@ export const SettingsModalListeners = {
         if (DOM.disconnectGoogleBtn) {
             DOM.disconnectGoogleBtn.addEventListener('click', async () => {
                 try {
-                    DOM.disconnectGoogleBtn.innerHTML = '<iconify-icon icon="ph:spinner-gap-bold" class="rotate-icon"></iconify-icon> <span>Déconnexion...</span>';
+                    DOM.disconnectGoogleBtn.innerHTML = `${Utils.getSpinnerHTML()} <span>Déconnexion...</span>`;
                     DOM.disconnectGoogleBtn.disabled = true;
 
                     const { SyncService } = await import('../../services/SyncService.js');

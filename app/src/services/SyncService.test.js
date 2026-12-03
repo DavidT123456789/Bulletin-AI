@@ -699,6 +699,23 @@ describe('SyncService & GoogleDriveProvider Authentication & Connection State', 
             expect(saveHint.classList.contains('hint-warning')).toBe(true);
         });
 
+        it('should mount a single unified spinner while syncing and restore icon when returning to connected', () => {
+            SyncService._wasConfigured = true;
+            SyncService.currentProviderName = 'google';
+
+            SyncService._updateCloudIndicator('syncing');
+            SyncService._updateCloudIndicator('syncing');
+
+            expect(saveBtn.querySelectorAll(':scope > .ui-spinner')).toHaveLength(1);
+            expect(saveBtn.querySelector('iconify-icon').hidden).toBe(true);
+
+            SyncService._updateCloudIndicator('connected');
+
+            expect(saveBtn.querySelector(':scope > .ui-spinner')).toBeNull();
+            expect(saveBtn.querySelector('iconify-icon').hidden).toBe(false);
+            expect(saveBtn.querySelector('iconify-icon').getAttribute('icon')).toBe('lucide:cloud-upload');
+        });
+
         it('should dynamically toggle has-cloud-warning via refreshLocalIndicator when data changes or reverts while expired', () => {
             SyncService._wasConfigured = true;
             SyncService._isOnline = true;
@@ -821,7 +838,7 @@ describe('SyncService & GoogleDriveProvider Authentication & Connection State', 
 
             const menuPending = SyncService.refreshStatus({ showChecking: true });
             expect(saveHint.textContent).toBe('Vérification…');
-            expect(saveHint.querySelector('.cloud-hint-spinner')).not.toBeNull();
+            expect(saveHint.querySelector('.ui-spinner')).not.toBeNull();
             resolveMeta(null);
             await Promise.all([bgPending, menuPending]);
             expect(saveHint.textContent).toBe('✓ À jour');

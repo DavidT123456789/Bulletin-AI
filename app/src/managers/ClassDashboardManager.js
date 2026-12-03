@@ -1477,7 +1477,7 @@ export const ClassDashboardManager = {
                         <div class="skeleton-line skeleton-line--w85"></div>
                     </div>
                     <span class="generating-badge active">
-                        <iconify-icon icon="ph:spinner-gap-bold" class="rotate-icon"></iconify-icon>
+                        ${Utils.getSpinnerHTML()}
                         <span>Génération du bilan…</span>
                     </span>
                 </div>

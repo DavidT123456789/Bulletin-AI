@@ -31,7 +31,7 @@
 /* Harmonization: Icons inherit text color */
 .btn i,
 .btn iconify-icon,
-.btn svg:not(.loading-spinner-svg) {
+.btn svg {
     color: inherit;
     font-size: 1.15em;
     width: 1em;
@@ -51,13 +51,13 @@
     filter: brightness(0.92);
 }
 
-.btn:disabled:not(.is-loading):not(:has(.loading-spinner-svg)):not(:is(.validated, .btn-validated)) {
+.btn:disabled:not(.is-loading):not(:has(.ui-spinner)):not(:is(.validated, .btn-validated)) {
     opacity: 0.45;
     cursor: not-allowed;
 }
 
 .btn.is-loading,
-.btn:has(.loading-spinner-svg) {
+.btn:has(.ui-spinner) {
     opacity: 1 !important;
     cursor: wait !important;
     pointer-events: none;
@@ -253,7 +253,7 @@
 }
 
 /* Icône Étoiles IA : lueur optique pure sans décalage géométrique */
-:is(.btn-ai:not(.is-loading), .btn-smart-action-inline.mode-generate, .help-ui-pill.is-ai) :is(i, iconify-icon:not(.loading-spinner-svg):not(.cancel-svg), .smart-action-icon) {
+:is(.btn-ai:not(.is-loading), .btn-smart-action-inline.mode-generate, .help-ui-pill.is-ai) :is(i, iconify-icon:not(.cancel-svg), .smart-action-icon) {
     color: var(--ai-icon-color);
     opacity: 1;
     position: relative;
@@ -276,23 +276,23 @@
     z-index: 2;
 }
 
-:is(.btn-ai, .btn-smart-action-inline.mode-generate):is(:disabled, .disabled, .loading, .is-loading, :has(.loading-spinner-svg))::after {
+:is(.btn-ai, .btn-smart-action-inline.mode-generate):is(:disabled, .disabled, .loading, .is-loading, :has(.ui-spinner))::after {
     display: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .btn-ai:hover:not(:disabled):not(.disabled):not(.loading):not(.is-loading):not(:has(.loading-spinner-svg)),
+    .btn-ai:hover:not(:disabled):not(.disabled):not(.loading):not(.is-loading):not(:has(.ui-spinner)),
     .btn-smart-action-inline.mode-generate:hover:not(:disabled):not(.loading) {
         background: var(--ai-satin-hover-bg);
         color: var(--ai-satin-hover-text);
     }
 
-    :is(.btn-ai:hover:not(:disabled):not(.disabled):not(.loading):not(.is-loading):not(:has(.loading-spinner-svg)), .btn-smart-action-inline.mode-generate:hover:not(:disabled):not(.loading)) :is(i, iconify-icon:not(.loading-spinner-svg):not(.cancel-svg), .smart-action-icon) {
+    :is(.btn-ai:hover:not(:disabled):not(.disabled):not(.loading):not(.is-loading):not(:has(.ui-spinner)), .btn-smart-action-inline.mode-generate:hover:not(:disabled):not(.loading)) :is(i, iconify-icon:not(.cancel-svg), .smart-action-icon) {
         color: var(--ai-icon-hover-color);
         filter: var(--ai-icon-hover-filter);
     }
 
-    :is(.btn-ai:not(#focusGenerateBtn):hover:not(:disabled):not(.disabled):not(.loading):not(.is-loading):not(:has(.loading-spinner-svg)), .btn-smart-action-inline.mode-generate:hover:not(:disabled):not(.loading))::after {
+    :is(.btn-ai:not(#focusGenerateBtn):hover:not(:disabled):not(.disabled):not(.loading):not(.is-loading):not(:has(.ui-spinner)), .btn-smart-action-inline.mode-generate:hover:not(:disabled):not(.loading))::after {
         animation: ai-shine-small 1.35s ease-in-out infinite;
     }
 }

@@ -188,7 +188,7 @@ export const ClassStudentTransferModal = {
 
             if (triggerBtn) {
                 triggerBtn.disabled = true;
-                triggerBtn.innerHTML = `<iconify-icon icon="svg-spinners:ring-resize"></iconify-icon> ${currentMode === 'copy' ? 'Copie...' : 'Déplacement...'}`;
+                triggerBtn.innerHTML = `${Utils.getSpinnerHTML()} ${currentMode === 'copy' ? 'Copie...' : 'Déplacement...'}`;
             }
 
             const displayTarget = Utils.formatClassDisplayName(targetClass.name);

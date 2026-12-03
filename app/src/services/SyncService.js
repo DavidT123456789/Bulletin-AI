@@ -311,9 +311,9 @@ export const SyncService = {
                 tooltip: 'Renouveler la connexion Google Drive'
             },
             syncing: {
-                icon: 'ph:spinner-gap-bold',
+                icon: null,
                 label: 'Sauvegarder',
-                spin: true,
+                spinner: true,
                 tooltip: 'Synchronisation en cours…'
             },
             local: {
@@ -334,11 +334,11 @@ export const SyncService = {
         saveBtn.setAttribute('data-tooltip', currentConfig.tooltip);
         if (loadBtn) loadBtn.style.display = state === 'expired' ? 'none' : 'flex';
 
-        // Update icon
+        // Update icon / unified spinner
+        Utils.toggleIconSpinner(saveBtn, Boolean(currentConfig.spinner));
         const iconEl = saveBtn.querySelector('iconify-icon');
-        if (iconEl) {
+        if (!currentConfig.spinner && iconEl) {
             iconEl.setAttribute('icon', currentConfig.icon);
-            iconEl.classList.toggle('rotate-icon', !!currentConfig.spin);
             iconEl.style.color = '';
         }
 
@@ -407,7 +407,7 @@ export const SyncService = {
         document.getElementById('cloudLoadMenuBtn')?.classList.remove('cloud-action-recommended');
         saveHint.style.display = 'inline-flex';
         saveHint.className = 'cloud-btn-hint hint-syncing';
-        saveHint.innerHTML = '<span class="cloud-hint-spinner"></span><span>Vérification…</span>';
+        saveHint.innerHTML = `${Utils.getSpinnerHTML('xs')}<span>Vérification…</span>`;
         this._setHint(loadHint, null);
     },
 

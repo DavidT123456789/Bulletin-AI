@@ -4,6 +4,7 @@
  */
 
 import { DOM } from '../../utils/DOM.js';
+import { Utils } from '../../utils/Utils.js';
 import { appState, UIState } from '../../state/State.js';
 import { UI } from '../UIManager.js';
 import { SettingsUIManager } from '../SettingsUIManager.js';
@@ -359,17 +360,10 @@ export const GeneralListeners = {
                     UI.showNotification('Mode hors-ligne : vos modifications sont enregistrées sur cet appareil.', 'info');
                     return;
                 }
-                const iconEl = connectBtn.querySelector('iconify-icon');
-                let wrapper = null;
 
                 try {
                     connectBtn.classList.add('saving');
-                    if (iconEl) {
-                        wrapper = document.createElement('span');
-                        wrapper.className = 'icon-spin-wrapper';
-                        iconEl.parentNode.insertBefore(wrapper, iconEl);
-                        wrapper.appendChild(iconEl);
-                    }
+                    Utils.toggleIconSpinner(connectBtn, true);
                     const { SyncService } = await import('../../services/SyncService.js');
                     const connected = await SyncService.connect('google');
                     if (connected) {
@@ -380,16 +374,12 @@ export const GeneralListeners = {
                     UI.showNotification('Erreur de connexion : ' + errorMsg, 'error');
                 } finally {
                     connectBtn.classList.remove('saving');
-                    if (wrapper && iconEl) {
-                        wrapper.parentNode.insertBefore(iconEl, wrapper);
-                        wrapper.remove();
-                    }
+                    Utils.toggleIconSpinner(connectBtn, false);
                 }
             });
         }
 
         // --- Save / Restore: shared orchestration, menu-specific button feedback ---
-        const SPINNER_ICON = 'ph:spinner-gap-bold';
         const bindCloudAction = (btn, action) => {
             if (!btn) return;
             const labelEl = btn.querySelector('.cloud-save-label');
@@ -399,25 +389,23 @@ export const GeneralListeners = {
 
             const onProgress = (label) => {
                 if (label) {
-                    if (iconEl?.getAttribute('icon') !== SPINNER_ICON) {
+                    if (!btn.classList.contains('saving')) {
                         restIcon = iconEl?.getAttribute('icon') || null;
                         restLabel = labelEl?.textContent || null;
                     }
                     btn.classList.add('saving');
                     btn.setAttribute('aria-busy', 'true');
                     if (labelEl) labelEl.textContent = label;
-                    iconEl?.setAttribute('icon', SPINNER_ICON);
-                    iconEl?.classList.add('rotate-icon');
+                    Utils.toggleIconSpinner(btn, true);
                     return;
                 }
                 btn.classList.remove('saving');
                 btn.removeAttribute('aria-busy');
+                Utils.toggleIconSpinner(btn, false);
                 // SyncService may have refreshed the button state meanwhile (e.g. Reconnecter -> Sauvegarder)
-                if (restIcon && iconEl?.getAttribute('icon') === SPINNER_ICON) {
-                    iconEl.setAttribute('icon', restIcon);
-                    if (labelEl && restLabel) labelEl.textContent = restLabel;
+                if (restIcon && iconEl?.getAttribute('icon') === restIcon && labelEl && restLabel) {
+                    labelEl.textContent = restLabel;
                 }
-                iconEl?.classList.remove('rotate-icon');
             };
 
             btn.addEventListener('click', () => action({ onProgress, onBeforePrompt: closeMenu }));

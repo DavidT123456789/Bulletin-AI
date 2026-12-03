@@ -1490,5 +1490,53 @@ describe('Utils', () => {
             expect(Utils.computeSafeWordCap('abc')).toBe(8);
         });
     });
+
+    describe('getSpinnerHTML & toggleIconSpinner', () => {
+        it('génère le markup SSOT .ui-spinner avec taille et classe additionnelle optionnelles', () => {
+            expect(Utils.getSpinnerHTML()).toBe('<span class="ui-spinner" aria-hidden="true"></span>');
+            expect(Utils.getSpinnerHTML('sm')).toBe('<span class="ui-spinner ui-spinner--sm" aria-hidden="true"></span>');
+            expect(Utils.getSpinnerHTML('lg', 'notification-spinner')).toBe('<span class="ui-spinner ui-spinner--lg notification-spinner" aria-hidden="true"></span>');
+        });
+
+        it('bascule iconify-icon vers .ui-spinner de façon idempotente et tolère null ou un conteneur sans icône', () => {
+            expect(() => Utils.toggleIconSpinner(null, true)).not.toThrow();
+            expect(() => Utils.toggleIconSpinner(undefined, false)).not.toThrow();
+
+            const btn = document.createElement('button');
+            btn.innerHTML = '<iconify-icon icon="lucide:cloud-upload"></iconify-icon><span>Sauvegarder</span>';
+            const iconEl = btn.querySelector('iconify-icon');
+
+            Utils.toggleIconSpinner(btn, true);
+            Utils.toggleIconSpinner(btn, true);
+            expect(btn.querySelectorAll(':scope > .ui-spinner')).toHaveLength(1);
+            expect(btn.firstElementChild.classList.contains('ui-spinner')).toBe(true);
+            expect(iconEl.hidden).toBe(true);
+
+            Utils.toggleIconSpinner(btn, false);
+            expect(btn.querySelector(':scope > .ui-spinner')).toBeNull();
+            expect(iconEl.hidden).toBe(false);
+
+            const bare = document.createElement('div');
+            Utils.toggleIconSpinner(bare, true, 'xs');
+            expect(bare.querySelector(':scope > .ui-spinner.ui-spinner--xs')).not.toBeNull();
+            Utils.toggleIconSpinner(bare, false);
+            expect(bare.querySelector(':scope > .ui-spinner')).toBeNull();
+
+            const nestedBtn = document.createElement('button');
+            nestedBtn.innerHTML = '<span class="inner-wrap"><iconify-icon icon="solar:restart-linear"></iconify-icon><span>Mises à jour</span></span>';
+            const nestedWrap = nestedBtn.querySelector('.inner-wrap');
+            const nestedIcon = nestedBtn.querySelector('iconify-icon');
+
+            expect(() => Utils.toggleIconSpinner(nestedBtn, true)).not.toThrow();
+            Utils.toggleIconSpinner(nestedBtn, true);
+            expect(nestedWrap.querySelectorAll(':scope > .ui-spinner')).toHaveLength(1);
+            expect(nestedIcon.previousElementSibling.classList.contains('ui-spinner')).toBe(true);
+            expect(nestedIcon.hidden).toBe(true);
+
+            Utils.toggleIconSpinner(nestedBtn, false);
+            expect(nestedWrap.querySelector(':scope > .ui-spinner')).toBeNull();
+            expect(nestedIcon.hidden).toBe(false);
+        });
+    });
 });
 

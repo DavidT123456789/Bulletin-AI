@@ -3,31 +3,6 @@
    Styles pour la modale de raffinement et suggestions
    ==================================================================== */
 
-/* Texte de chargement "Génération en cours..." - Effet Scintillement Dynamique */
-.loading-text {
-    font-weight: 700;
-    font-size: 1.05em;
-    /* Gradient harmonisé avec le thème (Primary -> Lighter -> White -> Lighter -> Primary) */
-    background: linear-gradient(90deg, var(--primary-color) 0%, var(--primary-color) 25%, #ffffff 50%, var(--primary-color) 75%, var(--primary-color) 100%);
-    background-size: 200% auto;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-    animation: text-shimmer 3s linear infinite;
-    display: inline-block;
-}
-
-@keyframes text-shimmer {
-    0% {
-        background-position: 200% center;
-    }
-
-    100% {
-        background-position: -200% center;
-    }
-}
-
 /* --- Animations Intelligentes Icônes --- */
 
 /* 1. Encourageante (Coeur) - Battement */
@@ -109,17 +84,6 @@ button[data-refine-type="demanding"].is-generating iconify-icon {
     transform-origin: center center;
 }
 
-/* Rotation partagée (boutons Régénérer / Mettre à jour) */
-@keyframes rotate-soft {
-    0% {
-        transform: rotate(0deg);
-    }
-
-    100% {
-        transform: rotate(360deg);
-    }
-}
-
 /* 3. Peaufiner (Stars) - Wobble magique + scintillement */
 @keyframes magic-polish {
     0% {
@@ -191,7 +155,7 @@ button:not(.menu-item):hover iconify-icon[icon*="magic-stick"],
 button:not(.menu-item):hover iconify-icon[icon*="refresh"],
 .focus-nav-btn:hover iconify-icon[icon*="refresh"],
 .dropdown-item:not(.menu-item):hover iconify-icon[icon*="refresh"] {
-    animation: rotate-soft 1.5s linear infinite;
+    animation: spin 1.5s linear infinite;
     display: inline-flex;
     align-items: center;
     justify-content: center;

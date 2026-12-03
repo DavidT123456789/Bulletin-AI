@@ -213,39 +213,11 @@
     color: var(--purple-text);
 }
 
-/* Loading - Modern iOS/Google Minimalist Ring Spinner (Zero square background) */
+/* Loading - Unified Ring Spinner positioned inside toast pill */
 .notification-spinner {
-    width: 20px;
-    height: 20px;
-    min-width: 20px;
-    min-height: 20px;
-    max-width: 20px;
-    max-height: 20px;
-    aspect-ratio: 1;
     margin: 4px;
-    border-radius: 50%;
-    border: 2.5px solid rgba(var(--primary-color-rgb), 0.18);
-    border-top-color: var(--primary-color);
-    animation: notificationSpin 0.75s linear infinite;
-    background: transparent !important;
-    box-sizing: border-box;
+    color: var(--primary-bright);
     flex: 0 0 20px !important;
-    display: inline-block;
-    will-change: transform;
-}
-
-[data-theme="dark"] .notification-spinner {
-    border-color: rgba(var(--primary-bright-rgb), 0.22);
-    border-top-color: var(--primary-bright);
-}
-
-@keyframes notificationSpin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
 }
 
 /* Undo Notification - Action toast with countdown progress */
@@ -339,66 +311,6 @@
 
 .notification.prompt .notification-undo-progress-fill {
     background: var(--purple-color);
-}
-
-.loading-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(4px);
-    color: white;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: var(--z-modal);
-}
-
-#loadingOverlay {
-    flex-direction: row;
-    gap: 12px;
-}
-
-.loading-spinner {
-    width: 18px;
-    height: 18px;
-    min-width: 18px;
-    min-height: 18px;
-    aspect-ratio: 1;
-    flex-shrink: 0;
-    border-radius: 50%;
-    border: 2.5px solid rgba(255, 255, 255, 0.3);
-    border-top-color: currentColor;
-    animation: spin 0.8s linear infinite;
-}
-
-/* Light theme variant */
-[data-theme="light"] .loading-spinner {
-    border-color: rgba(0, 0, 0, 0.15);
-    border-top-color: currentColor;
-}
-
-/* Modern SVG spinner for buttons & components */
-.loading-spinner-svg {
-    font-size: 14px;
-    width: 14px;
-    height: 14px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    vertical-align: middle;
-    margin: 0;
-    flex-shrink: 0;
-    color: inherit;
-}
-
-@keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-
-    to {
-        transform: rotate(360deg);
-    }
 }
 
 /* When desktop Focus Panel is open on the right, anchor toasts top-left over the blurred backdrop so they never mask the Focus Panel header */

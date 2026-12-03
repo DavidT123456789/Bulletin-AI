@@ -116,7 +116,6 @@ export function initDOM() {
     DOM.linkLicense = document.getElementById('linkLicense');
 
     DOM.relaunchWelcomeGuideBtn = document.getElementById('relaunchWelcomeGuideBtn');
-    DOM.loadingOverlay = document.getElementById('loadingOverlay');
     DOM.pwaInstallBanner = document.getElementById('pwaInstallBanner');
     DOM.pwaInstallSeparator = document.getElementById('pwaInstallSeparator');
     DOM.installPwaBtn = document.getElementById('installPwaBtn');

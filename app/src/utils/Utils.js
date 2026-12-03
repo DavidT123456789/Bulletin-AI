@@ -1409,12 +1409,51 @@ export const Utils = {
     getSkeletonHTML(compact = false, label = 'Génération...', pending = false, showBadge = true) {
         const compactClass = compact ? ' compact' : '';
         const badgeClass = pending ? 'pending' : 'active';
-        const iconName = pending ? 'solar:clock-circle-linear' : 'ph:spinner-gap-bold';
-        const spinClass = pending ? '' : 'rotate-icon';
-        const badgeHtml = showBadge ? `<span class="generating-badge ${badgeClass}"><iconify-icon icon="${iconName}" class="${spinClass}"></iconify-icon> ${label}</span>` : '';
+        const iconHtml = pending
+            ? '<iconify-icon icon="solar:clock-circle-linear"></iconify-icon>'
+            : this.getSpinnerHTML();
+        const badgeHtml = showBadge ? `<span class="generating-badge ${badgeClass}">${iconHtml} ${label}</span>` : '';
 
         // HTML minifié pour éviter les nœuds de texte (whitespace) qui causent des espacements
         return `<div class="appreciation-skeleton${compactClass}"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div>${badgeHtml}</div>`;
+    },
+
+    /**
+     * Génère le HTML du spinner anneau unifié (Source unique de vérité)
+     * @param {''|'xs'|'sm'|'md'|'lg'|'xl'} [size=''] - Variante de taille (.ui-spinner--{size})
+     * @param {string} [extraClass=''] - Classes CSS additionnelles optionnelles
+     * @returns {string} HTML string
+     */
+    getSpinnerHTML(size = '', extraClass = '') {
+        const sizeClass = size ? ` ui-spinner--${size}` : '';
+        const extra = extraClass ? ` ${extraClass}` : '';
+        return `<span class="ui-spinner${sizeClass}${extra}" aria-hidden="true"></span>`;
+    },
+
+    /**
+     * Bascule l'icône <iconify-icon> d'un conteneur (item de menu, bouton) vers le spinner unifié et inversement.
+     * Conserve le nœud <iconify-icon> dans le DOM pour préserver les références et les mises à jour concurrentes.
+     * @param {HTMLElement|null} container - Conteneur parent
+     * @param {boolean} active - true pour afficher le spinner, false pour restaurer l'icône
+     * @param {''|'xs'|'sm'|'md'|'lg'|'xl'} [size=''] - Variante de taille optionnelle
+     */
+    toggleIconSpinner(container, active, size = '') {
+        if (!container) return;
+        const iconEl = container.querySelector('iconify-icon');
+        const host = iconEl?.parentNode || container;
+        const existingSpinner = host.querySelector(':scope > .ui-spinner');
+        if (active) {
+            if (iconEl) iconEl.hidden = true;
+            if (!existingSpinner) {
+                const spinner = document.createElement('span');
+                spinner.className = size ? `ui-spinner ui-spinner--${size}` : 'ui-spinner';
+                spinner.setAttribute('aria-hidden', 'true');
+                host.insertBefore(spinner, iconEl || host.firstChild);
+            }
+        } else {
+            existingSpinner?.remove();
+            if (iconEl) iconEl.hidden = false;
+        }
     },
 
     /**

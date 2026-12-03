@@ -679,7 +679,15 @@ body.is-cloud-syncing label {
     overflow: visible;
 }
 
-.menu-item:is(:hover, :focus-visible, .update-item) > :is(i, iconify-icon, svg) {
+.menu-item > .ui-spinner {
+    --spinner-size: 16px;
+    --spinner-stroke: 2px;
+    margin: 2px;
+    color: var(--dropdown-item-icon);
+    transition: color var(--transition-fast);
+}
+
+.menu-item:is(:hover, :focus-visible, .update-item) > :is(i, iconify-icon, svg, .ui-spinner) {
     color: currentColor;
 }
 
@@ -691,6 +699,9 @@ body.is-cloud-syncing label {
 
 .cloud-btn-hint.hint-syncing {
     color: var(--color-sky-deep);
+}
+
+.cloud-btn-hint.hint-syncing:not(:has(.ui-spinner)) {
     animation: hint-pulse 1.2s ease-in-out infinite;
 }
 
@@ -738,17 +749,6 @@ body.is-cloud-syncing label {
 
 .cloud-btn-hint iconify-icon {
     font-size: 11px;
-    flex-shrink: 0;
-}
-
-.cloud-hint-spinner {
-    display: inline-block;
-    width: 9px;
-    height: 9px;
-    border: 1.5px solid currentColor;
-    border-top-color: transparent;
-    border-radius: 50%;
-    animation: spin 0.75s linear infinite;
     flex-shrink: 0;
 }
 
@@ -846,28 +846,6 @@ body.is-cloud-syncing label {
 .cloud-connect-item.saving {
     cursor: wait;
     opacity: 0.7;
-}
-
-/* Wrapper carré pour rotation centrée d'icônes non-carrées */
-.icon-spin-wrapper {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    animation: spin 1s linear infinite;
-    will-change: transform;
-}
-
-/* Alignement optique et géométrique du centroïde du logo Google Drive (triangle équilatéral) */
-.icon-spin-wrapper > iconify-icon[icon="logos:google-drive"],
-.cloud-connect-item .icon-spin-wrapper > iconify-icon {
-    transform: translateY(-0.083em);
-}
-
-button > .icon-spin-wrapper {
-    vertical-align: middle;
-    margin-right: 6px;
 }
 
 

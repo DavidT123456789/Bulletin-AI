@@ -153,6 +153,13 @@ input[type="radio"]:focus-visible+label::before {
         transition-delay: 0ms !important;
         scroll-behavior: auto !important;
     }
+
+    /* Keep indeterminate activity spinners gently legible on icon-only controls */
+    .ui-spinner,
+    .focus-custom-refine-submit.is-generating::before {
+        animation-duration: 1.8s !important;
+        animation-iteration-count: infinite !important;
+    }
 }
 
 /* Screen reader only content */

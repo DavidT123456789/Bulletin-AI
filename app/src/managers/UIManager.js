@@ -58,7 +58,7 @@ const NOTIF_ICONS = {
     error: '<iconify-icon icon="solar:close-circle-bold" aria-hidden="true"></iconify-icon>',
     warning: '<iconify-icon icon="solar:danger-circle-bold" aria-hidden="true"></iconify-icon>',
     info: '<iconify-icon icon="solar:info-circle-bold" aria-hidden="true"></iconify-icon>',
-    loading: '<span class="notification-spinner" aria-hidden="true"></span>',
+    get loading() { return Utils.getSpinnerHTML('lg', 'notification-spinner'); },
     prompt: '<iconify-icon icon="solar:stars-bold-duotone" aria-hidden="true"></iconify-icon>'
 };
 
@@ -90,7 +90,7 @@ const GENERATE_BUTTON_STATES = {
     idle: { variant: 'btn-ai', icon: 'solar:stars-bold-duotone', label: 'Générer', disabled: false },
     done: { variant: 'btn-neutral', icon: 'solar:refresh-bold', label: 'Régénérer', disabled: false },
     dirty: { variant: 'btn-warning', icon: 'solar:refresh-bold', label: 'Actualiser', disabled: false },
-    loading: { variant: 'btn-neutral', icon: 'ph:spinner-gap-bold', label: 'Génération…', disabled: true, spin: true }
+    loading: { variant: 'btn-neutral', spinner: true, label: 'Génération…', disabled: true }
 };
 
 
@@ -753,7 +753,6 @@ export const UI = {
 
         const suffixHtml = options.suffixHtml ? ` ${options.suffixHtml}` : '';
         const isDisabled = options.disabled ?? config.disabled;
-        const spinClass = config.spin ? ' icon-spin rotate-icon' : '';
 
         if (state !== 'loading' && btn.dataset?.originalContent) {
             delete btn.dataset.originalContent;
@@ -767,7 +766,16 @@ export const UI = {
         } else {
             btn.classList?.remove('disabled');
         }
-        const iconClassName = `iconify-inline${spinClass}`;
+
+        if (config.spinner) {
+            const nextHtml = `${Utils.getSpinnerHTML()} <span>${label}</span>${suffixHtml}`;
+            if (btn.innerHTML !== nextHtml) {
+                btn.innerHTML = nextHtml;
+            }
+            return label;
+        }
+
+        const iconClassName = 'iconify-inline';
         const existingIcon = btn.querySelector?.(':scope > iconify-icon.iconify-inline');
         const existingLabel = btn.querySelector?.(':scope > span');
         const hasStopSquare = Boolean(btn.querySelector?.('.stop-square-svg'));
@@ -834,7 +842,7 @@ export const UI = {
 
         } else {
             const labelHtml = textContent ? `<span>${textContent}</span>` : '';
-            el.innerHTML = `<iconify-icon icon="ph:spinner-gap-bold" class="loading-spinner-svg rotate-icon" aria-hidden="true"></iconify-icon>${labelHtml}`;
+            el.innerHTML = `${Utils.getSpinnerHTML()}${labelHtml}`;
             el.disabled = true;
             el.classList.add('is-loading');
         }

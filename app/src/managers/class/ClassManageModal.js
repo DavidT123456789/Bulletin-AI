@@ -234,7 +234,7 @@ export const ClassManageModal = {
                 isSubmitting = true;
                 setInlineConfirmDisabled(confirmBtn, true);
                 input.disabled = true;
-                confirmBtn.innerHTML = '<iconify-icon icon="svg-spinners:ring-resize"></iconify-icon>';
+                confirmBtn.innerHTML = Utils.getSpinnerHTML();
 
                 try {
                     const newClass = await this._createAndSwitchClass(className);
@@ -594,7 +594,7 @@ export const ClassManageModal = {
                     if (!classId) return;
 
                     const originalIcon = btn.innerHTML;
-                    btn.innerHTML = '<iconify-icon icon="svg-spinners:ring-resize"></iconify-icon>';
+                    btn.innerHTML = Utils.getSpinnerHTML();
                     btn.disabled = true;
 
                     try {
@@ -686,7 +686,7 @@ export const ClassManageModal = {
 
             const originalIcon = triggerBtn ? triggerBtn.innerHTML : null;
             if (triggerBtn) {
-                triggerBtn.innerHTML = '<iconify-icon icon="svg-spinners:ring-resize"></iconify-icon>';
+                triggerBtn.innerHTML = Utils.getSpinnerHTML();
                 triggerBtn.disabled = true;
             }
 

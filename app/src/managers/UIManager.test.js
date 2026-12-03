@@ -52,8 +52,6 @@ vi.mock('../utils/DOM.js', () => ({
     DOM: {
         darkModeToggle: null,
         settingsModal: null,
-        loadingOverlay: null,
-        loadingText: null,
         mainPeriodSelector: { innerHTML: '', querySelectorAll: vi.fn(() => []), querySelector: vi.fn(() => null) },
         massImportSection: { style: { display: '' } },
         massImportActions: { style: { display: '' } },
@@ -78,6 +76,11 @@ vi.mock('../utils/Utils.js', () => ({
                 .replace(/'/g, '&#39;');
         }),
         getStopSquareHTML: vi.fn((size = 13) => `<svg class="cancel-svg stop-square-svg" width="${size}" height="${size}"><rect x="2" y="2" width="12" height="12" rx="2.75"></rect></svg>`),
+        getSpinnerHTML: vi.fn((size = '', extraClass = '') => {
+            const sizeClass = size ? ` ui-spinner--${size}` : '';
+            const extra = extraClass ? ` ${extraClass}` : '';
+            return `<span class="ui-spinner${sizeClass}${extra}" aria-hidden="true"></span>`;
+        }),
         getGradeClass: vi.fn((grade) => {
             if (grade === null || grade === undefined || isNaN(grade)) return '';
             if (grade < 6) return 'grade-poor';
@@ -1015,7 +1018,7 @@ describe('UIManager', () => {
             expect(btn.classList.contains('btn-warning')).toBe(false);
             expect(btn.disabled).toBe(true);
             expect(btn.classList.contains('disabled')).toBe(true);
-            expect(btn.innerHTML).toContain('ph:spinner-gap-bold');
+            expect(btn.querySelector('.ui-spinner')).not.toBeNull();
             expect(btn.textContent.trim()).toBe('Génération…');
         });
 

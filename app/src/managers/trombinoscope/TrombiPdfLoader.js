@@ -149,7 +149,7 @@ export const TrombiPdfLoader = {
     async loadPdf(manager, file) {
         const footerInfo = document.getElementById('trombiImageInfo');
         if (footerInfo) {
-            footerInfo.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px;"><iconify-icon icon="line-md:loading-loop"></iconify-icon> Analyse du trombinoscope PDF...</span>';
+            footerInfo.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${Utils.getSpinnerHTML('sm')} Analyse du trombinoscope PDF...</span>`;
         }
 
         try {

@@ -29,8 +29,6 @@ vi.mock('./StudentPhotoManager.js', () => ({
 vi.mock('./UIManager.js', () => ({
     UI: {
         showNotification: vi.fn(),
-        showLoadingOverlay: vi.fn(),
-        hideLoadingOverlay: vi.fn(),
         initTooltips: vi.fn()
     }
 }));
@@ -98,6 +96,11 @@ vi.mock('../utils/Utils.js', () => {
         Utils: {
             getPeriods: () => ['T1', 'T2', 'T3'],
             debounce: (fn) => fn,
+            getSpinnerHTML: (size = '', extraClass = '') => {
+                const sizeClass = size ? ` ui-spinner--${size}` : '';
+                const extra = extraClass ? ` ${extraClass}` : '';
+                return `<span class="ui-spinner${sizeClass}${extra}" aria-hidden="true"></span>`;
+            },
             escapeHtml,
             normalizeName: (nom, prenom) => `${nom || ''} ${prenom || ''}`.trim().toLowerCase(),
             formatStudentName: (nom, prenom, html = false) => html ? `${escapeHtml(nom)} ${escapeHtml(prenom)}` : `${nom} ${prenom}`,

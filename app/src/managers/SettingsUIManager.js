@@ -879,7 +879,7 @@ export const SettingsUIManager = {
     async validateOllamaConnection({ silent = false } = {}) {
         // Afficher le spinner
         if (DOM.validateOllamaBtn) {
-            DOM.validateOllamaBtn.innerHTML = '<iconify-icon icon="ph:spinner-gap-bold" class="rotate-icon"></iconify-icon>';
+            DOM.validateOllamaBtn.innerHTML = Utils.getSpinnerHTML();
             DOM.validateOllamaBtn.disabled = true;
         }
 

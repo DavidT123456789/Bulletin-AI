@@ -12,6 +12,7 @@ import { appState } from '../state/State.js';
 import { CONFIG } from '../config/Config.js';
 import { PROVIDER_DEFAULT_MODELS } from '../config/models.js';
 import { DOM } from '../utils/DOM.js';
+import { Utils } from '../utils/Utils.js';
 import { SafeStorage, STORAGE_KEYS } from '../utils/SafeStorage.js';
 import { UI } from './UIManager.js';
 import { AppreciationsManager } from './AppreciationsManager.js';
@@ -387,7 +388,7 @@ export const WelcomeManager = {
                 try {
                     if (showLoading && DOM.welcomeFinishAndHideBtn) {
                         DOM.welcomeFinishAndHideBtn.disabled = true;
-                        DOM.welcomeFinishAndHideBtn.innerHTML = '<iconify-icon icon="line-md:loading-twotone-loop" style="margin-right: 6px;"></iconify-icon> Initialisation...';
+                        DOM.welcomeFinishAndHideBtn.innerHTML = `${Utils.getSpinnerHTML()} Initialisation...`;
                     }
                     await this._injectDemoClass(selectedSystem);
                 } catch (_) {

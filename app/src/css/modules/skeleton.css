@@ -229,6 +229,7 @@
 
 /* Ensure lines represent text paragraphs consistently with neutral shimmer */
 .appreciation-skeleton .skeleton-line,
+.analysis-skeleton-line,
 .skeleton-shimmer-box {
     background: linear-gradient(90deg,
             var(--tonal-bg) 0%,
@@ -302,6 +303,11 @@
     flex-shrink: 0;
 }
 
+.generating-badge .ui-spinner {
+    --spinner-size: 13px;
+    --spinner-stroke: 1.75px;
+}
+
 /* Compact version for List View */
 .appreciation-skeleton.compact {
     padding: 6px;
@@ -326,6 +332,12 @@
     font-size: 11px;
     width: 11px;
     height: 11px;
+}
+
+.appreciation-skeleton.compact .generating-badge .ui-spinner,
+.appreciation-preview-wrapper.is-queued .generating-badge .ui-spinner {
+    --spinner-size: 11px;
+    --spinner-stroke: 1.5px;
 }
 
 /* Atténuation douce et flou optique du texte existant lorsqu'une régénération est en file d'attente */
@@ -371,7 +383,8 @@
 }
 
 .generating-badge.active iconify-icon,
-.generating-badge.active i {
+.generating-badge.active i,
+.generating-badge.active .ui-spinner {
     color: var(--text-primary);
 }
 
