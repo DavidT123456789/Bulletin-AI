@@ -22,6 +22,7 @@ describe('SyncService & GoogleDriveProvider Authentication & Connection State', 
         sessionStorage.clear();
         SyncService._provider = null;
         SyncService.currentProviderName = null;
+        SyncService._statusCheck = null;
         GoogleDriveProvider._token = null;
         GoogleDriveProvider._needsReconnect = false;
     });
@@ -939,6 +940,74 @@ describe('SyncService & GoogleDriveProvider Authentication & Connection State', 
 
             await expect(SyncService.forceDownload()).rejects.toThrow('Timeout read');
             expect(SyncService.status).toBe('idle');
+        });
+
+        it('connect() should not expose _provider or isConnected() before authorize() resolves', async () => {
+            let resolveAuth;
+            const authorizeSpy = vi.spyOn(GoogleDriveProvider, 'authorize').mockImplementation(() => new Promise((resolve) => {
+                resolveAuth = resolve;
+            }));
+            vi.spyOn(GoogleDriveProvider, 'isConnected').mockReturnValue(true);
+            vi.spyOn(SyncService, 'checkRemoteStatus').mockResolvedValue('in-sync');
+
+            const pending = SyncService.connect('google', { silent: true });
+
+            await vi.waitFor(() => expect(authorizeSpy).toHaveBeenCalledTimes(1));
+            expect(SyncService._provider).toBeNull();
+            expect(SyncService.isConnected()).toBe(false);
+
+            resolveAuth(true);
+            await expect(pending).resolves.toBe(true);
+            expect(SyncService._provider).toBe(GoogleDriveProvider);
+            expect(SyncService.isConnected()).toBe(true);
+        });
+
+        it('refreshStatus({ strict: true }) should throw on remote error without clearing remoteSyncTime, while passive refreshStatus degrades gracefully', async () => {
+            SyncService._wasConfigured = true;
+            SyncService._isOnline = true;
+            SyncService.currentProviderName = 'google';
+            SyncService.remoteSyncTime = 1700000000000;
+            SyncService._lastSyncState = 'local-changes';
+            SyncService._provider = {
+                isConnected: () => true,
+                getMetadata: vi.fn().mockRejectedValue(new Error('Network down'))
+            };
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+            // Passive check degrades gracefully without erasing remoteSyncTime
+            await expect(SyncService.refreshStatus()).resolves.toBe('cloud-changes');
+            expect(SyncService.remoteSyncTime).toBe(1700000000000);
+
+            // Strict check throws so save is blocked instead of silently bypassing conflict detection
+            await expect(SyncService.refreshStatus({ strict: true })).rejects.toThrow('Impossible de vérifier l\'état Cloud avant sauvegarde : Network down');
+            expect(SyncService.remoteSyncTime).toBe(1700000000000);
+        });
+
+        it('refreshStatus({ strict: true }) should never reuse an in-flight passive check', async () => {
+            SyncService._wasConfigured = true;
+            SyncService._isOnline = true;
+            SyncService.currentProviderName = 'google';
+            let resolvePassive;
+            const getMetadata = vi.fn()
+                .mockImplementationOnce(() => new Promise((resolve) => { resolvePassive = resolve; }))
+                .mockResolvedValueOnce({ lastModified: new Date(9000).toISOString() });
+            SyncService._provider = {
+                isConnected: () => true,
+                getMetadata
+            };
+
+            const passive = SyncService.refreshStatus();
+            await vi.waitFor(() => expect(getMetadata).toHaveBeenCalledTimes(1));
+
+            const strict = SyncService.refreshStatus({ strict: true });
+            expect(strict).not.toBe(passive);
+
+            await expect(strict).resolves.toBeDefined();
+            expect(getMetadata).toHaveBeenCalledTimes(2);
+            expect(SyncService.remoteSyncTime).toBe(9000);
+
+            resolvePassive({ lastModified: new Date(9000).toISOString() });
+            await expect(passive).resolves.toBeDefined();
         });
     });
 });

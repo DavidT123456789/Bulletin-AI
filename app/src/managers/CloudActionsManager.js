@@ -167,11 +167,16 @@ export const CloudActionsManager = {
             if (!(await this._ensureConnected(SyncService, onProgress))) return 'cancelled';
 
             onProgress('Vérification…');
-            let statusResult = await SyncService.refreshStatus();
+            let statusResult = await SyncService.refreshStatus({ strict: true });
             if (statusResult === 'expired') {
                 if (!(await this._ensureConnected(SyncService, onProgress))) return 'cancelled';
                 onProgress('Vérification…');
-                statusResult = await SyncService.refreshStatus();
+                statusResult = await SyncService.refreshStatus({ strict: true });
+            }
+            if (statusResult === 'local') {
+                onProgress(null);
+                UI.showNotification('Mode hors-ligne : vos modifications sont enregistrées sur cet appareil.', 'info');
+                return 'cancelled';
             }
             onProgress(null);
             onBeforePrompt();

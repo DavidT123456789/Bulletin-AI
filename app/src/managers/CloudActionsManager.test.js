@@ -88,6 +88,20 @@ describe('CloudActionsManager', () => {
     });
 
     describe('save()', () => {
+        it('should block save without confirmation modal or upload when strict remote verification fails', async () => {
+            SyncServiceMock.refreshStatus.mockRejectedValueOnce(new Error('Impossible de vérifier l\'état Cloud avant sauvegarde : timeout'));
+
+            expect(await CloudActionsManager.save()).toBe(false);
+            expect(SyncServiceMock.refreshStatus).toHaveBeenCalledWith({ strict: true });
+            expect(UI.showSaveConfirmationModal).not.toHaveBeenCalled();
+            expect(UI.showConflictResolutionModal).not.toHaveBeenCalled();
+            expect(SyncServiceMock.saveToCloud).not.toHaveBeenCalled();
+            expect(UI.showNotification).toHaveBeenCalledWith(
+                expect.stringContaining('Erreur de sauvegarde : Impossible de vérifier l\'état Cloud'),
+                'error'
+            );
+            expect(CloudActionsManager.isBusy()).toBe(false);
+        });
         it('should show the save confirmation modal and save when confirmed in the nominal local-changes case', async () => {
             const onProgress = vi.fn();
             const onBeforePrompt = vi.fn();
@@ -95,6 +109,7 @@ describe('CloudActionsManager', () => {
             const result = await CloudActionsManager.save({ onProgress, onBeforePrompt });
 
             expect(result).toBe(true);
+            expect(SyncServiceMock.refreshStatus).toHaveBeenCalledWith({ strict: true });
             expect(UI.showSaveConfirmationModal).toHaveBeenCalledWith(expect.objectContaining({
                 localStudentCount: 2,
                 localClassCount: 1,

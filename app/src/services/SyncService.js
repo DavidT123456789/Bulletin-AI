@@ -156,9 +156,14 @@ export const SyncService = {
      * Concurrent callers share the in-flight check so that none acts on a stale state.
      * @param {Object} [options]
      * @param {boolean} [options.showChecking=false] - Display a checking spinner in the menu when no state is known yet
+     * @param {boolean} [options.strict=false] - Throw when the remote check fails (explicit save)
      * @returns {Promise<string>} Current sync state
      */
     refreshStatus(options = {}) {
+        // An explicit save always runs its own check: never reuse a more lenient passive check
+        if (options.strict) {
+            return this._refreshStatus(options);
+        }
         if (!this._statusCheck) {
             this._statusCheck = this._refreshStatus(options).finally(() => {
                 this._statusCheck = null;
@@ -175,7 +180,7 @@ export const SyncService = {
      * @private
      */
     async _refreshStatus(options) {
-        const { showChecking = false } = options;
+        const { showChecking = false, strict = false } = options;
         const savedProvider = this.currentProviderName || SafeStorage.get(STORAGE_KEYS.SYNC_PROVIDER);
         if (!savedProvider || !this._isOnline) {
             this._updateCloudIndicator('local');
@@ -203,11 +208,14 @@ export const SyncService = {
             this._showCheckingHint();
         }
 
-        // Check remote with timeout protection (4s)
+        // Check remote with timeout protection (4s passive, 15s strict)
         try {
             const metaPromise = this._provider?.getMetadata?.() || Promise.resolve(null);
-            const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000));
-            const meta = await Promise.race([metaPromise, timeoutPromise]);
+            const meta = await Utils.withTimeout(
+                metaPromise,
+                strict ? 15000 : 4000,
+                'Délai dépassé lors de la vérification du Cloud.'
+            );
 
             if (meta && meta.lastModified) {
                 this.remoteSyncTime = new Date(meta.lastModified).getTime();
@@ -220,8 +228,14 @@ export const SyncService = {
             if (this._provider?.needsReconnect?.() || e?.isAuthError || !this.isConnected()) {
                 this._updateCloudIndicator('expired');
                 return 'expired';
-            } else {
-                this._updateCloudIndicator('connected');
+            }
+            this._updateCloudIndicator('connected');
+            if (strict) {
+                throw new Error(
+                    e?.message
+                        ? `Impossible de vérifier l'état Cloud avant sauvegarde : ${e.message}`
+                        : 'Impossible de vérifier l\'état Cloud avant sauvegarde.'
+                );
             }
         }
 
@@ -785,18 +799,18 @@ export const SyncService = {
         }
 
         try {
-            // Dynamically load provider
             const ProviderClass = await PROVIDERS[providerName]();
-            this._provider = ProviderClass;
-            this.currentProviderName = providerName;
 
-            // Authorize with provider
-            const authorized = await this._provider.authorize({ silent: options.silent });
+            // Expose the provider only once authorized so isConnected() never reports a half-loaded GAPI client
+            const authorized = await ProviderClass.authorize({ silent: options.silent });
             if (!authorized) {
                 this._provider = null;
                 this.currentProviderName = null;
                 return false;
             }
+
+            this._provider = ProviderClass;
+            this.currentProviderName = providerName;
 
             // Save preference and mark as configured
             SafeStorage.set(STORAGE_KEYS.SYNC_PROVIDER, providerName);

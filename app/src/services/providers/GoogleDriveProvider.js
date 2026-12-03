@@ -9,8 +9,9 @@ import { SafeStorage, STORAGE_KEYS } from '../../utils/SafeStorage.js';
 import { Utils } from '../../utils/Utils.js';
 
 const DRIVE_REQUEST_TIMEOUT_MS = 20000;
-const DRIVE_UPLOAD_TIMEOUT_MS = 30000;
+const DRIVE_UPLOAD_TIMEOUT_MS = 120000;
 const DRIVE_PROFILE_TIMEOUT_MS = 10000;
+const GAPI_LOAD_TIMEOUT_MS = 15000;
 
 // Google API configuration
 const GOOGLE_CLIENT_ID = '685675322524-qgc51t16ebv68ljcoi5re8mhfmkh1094.apps.googleusercontent.com';
@@ -104,7 +105,7 @@ export const GoogleDriveProvider = {
                 script.remove?.();
                 reject(err);
             };
-            const timeout = setTimeout(() => cleanupFailure(new Error('GAPI client load timeout')), 8000);
+            const timeout = setTimeout(() => cleanupFailure(new Error('GAPI client load timeout')), GAPI_LOAD_TIMEOUT_MS);
 
             script.src = 'https://apis.google.com/js/api.js';
             script.onload = () => {
@@ -379,6 +380,22 @@ export const GoogleDriveProvider = {
     // =========================================================================
 
     /**
+     * Ensure GAPI Drive client is loaded and configured with the active access token.
+     * @private
+     */
+    async _ensureGapiDriveReady() {
+        if (!window.gapi?.client?.drive) {
+            await this._loadGapiClient();
+        }
+        if (this._token?.access_token && typeof window.gapi?.client?.setToken === 'function') {
+            const currentToken = window.gapi.client.getToken?.()?.access_token;
+            if (currentToken !== this._token.access_token) {
+                window.gapi.client.setToken({ access_token: this._token.access_token });
+            }
+        }
+    },
+
+    /**
      * Find (and optionally create) the sync file in AppData.
      * @param {Object} [options]
      * @param {boolean} [options.createIfMissing=true] - Create an empty file when absent (write path only)
@@ -389,6 +406,8 @@ export const GoogleDriveProvider = {
         if (this._fileId) return this._fileId;
 
         try {
+            await this._ensureGapiDriveReady();
+
             // Search for existing file - sort by modifiedTime desc to ALWAYS get the newest file
             const response = await Utils.withTimeout(
                 window.gapi.client.drive.files.list({
@@ -489,7 +508,7 @@ export const GoogleDriveProvider = {
         try {
             const usedCachedFileId = Boolean(this._fileId);
             let fileId = await this._ensureFile();
-            const content = JSON.stringify(data, null, 2);
+            const content = JSON.stringify(data);
 
             // Use multipart upload
             const boundary = '-------bulletin_sync_boundary';
@@ -570,12 +589,11 @@ export const GoogleDriveProvider = {
             };
 
         } catch (error) {
-            console.error('[GoogleDrive] Metadata fetch failed:', error);
-            const err = this._handleApiError(error);
-            if (err.isAuthError) {
-                throw err;
+            if (error?.status === 404 || error?.result?.error?.code === 404) {
+                return null;
             }
-            return null;
+            console.error('[GoogleDrive] Metadata fetch failed:', error);
+            throw this._handleApiError(error, 'Impossible de vérifier l\'état sur Google Drive');
         }
     }
 };
