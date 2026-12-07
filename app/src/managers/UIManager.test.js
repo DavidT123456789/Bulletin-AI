@@ -1257,6 +1257,88 @@ describe('UIManager', () => {
             expect(row.classList.contains('settings-focus-highlight')).toBe(false);
         });
 
+        it('promeut la surbrillance sur la carte .settings-group-card parente lorsque la ligne ciblée est le seul enfant visible', () => {
+            const card = document.createElement('div');
+            card.className = 'settings-group-card';
+            card.scrollIntoView = vi.fn();
+
+            const row = document.createElement('div');
+            row.className = 'data-action-row';
+            row.id = 'googleAccountRow';
+
+            const connectBtn = document.createElement('button');
+            connectBtn.id = 'connectGoogleBtn';
+            connectBtn.focus = vi.fn();
+            row.appendChild(connectBtn);
+
+            const hiddenSibling = document.createElement('div');
+            hiddenSibling.className = 'data-action-row';
+            hiddenSibling.id = 'cloudActionsBar';
+            hiddenSibling.style.display = 'none';
+
+            card.appendChild(row);
+            card.appendChild(hiddenSibling);
+            document.body.appendChild(card);
+
+            UI.highlightSettingsElement('googleAccountRow', { duration: 1000 });
+            vi.advanceTimersByTime(150);
+
+            expect(card.classList.contains('settings-focus-highlight')).toBe(true);
+            expect(row.classList.contains('settings-focus-highlight')).toBe(false);
+            expect(connectBtn.focus).toHaveBeenCalledWith({ preventScroll: true });
+
+            vi.advanceTimersByTime(1000);
+            expect(card.classList.contains('settings-focus-highlight')).toBe(false);
+        });
+
+        it('promeut la surbrillance sur la carte après dépliage de l’accordéon des moteurs avancés', () => {
+            document.body.innerHTML = `
+                <div id="advancedProvidersAccordion">
+                    <button id="advancedProvidersToggleBtn" aria-expanded="false"></button>
+                    <div id="advancedProvidersBody" hidden>
+                        <div class="settings-group-card" id="ollamaCard">
+                            <div class="api-key-section" id="ollamaConfigGroup">
+                                <input type="checkbox" id="ollamaEnabledToggle">
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            const card = document.getElementById('ollamaCard');
+            card.scrollIntoView = vi.fn();
+
+            UI.highlightSettingsElement('ollamaEnabledToggle', { duration: 1000 });
+            vi.advanceTimersByTime(150);
+
+            expect(document.getElementById('advancedProvidersBody').hidden).toBe(false);
+            expect(card.classList.contains('settings-focus-highlight')).toBe(true);
+            expect(document.getElementById('ollamaConfigGroup').classList.contains('settings-focus-highlight')).toBe(false);
+        });
+
+        it('conserve la surbrillance sur la ligne lorsque plusieurs lignes sont visibles dans la même .settings-group-card', () => {
+            const card = document.createElement('div');
+            card.className = 'settings-group-card';
+
+            const row = document.createElement('div');
+            row.className = 'data-action-row';
+            row.id = 'googleAccountRow';
+            row.scrollIntoView = vi.fn();
+
+            const visibleSibling = document.createElement('div');
+            visibleSibling.className = 'data-action-row';
+            visibleSibling.id = 'cloudActionsBar';
+            visibleSibling.style.display = 'flex';
+
+            card.appendChild(row);
+            card.appendChild(visibleSibling);
+            document.body.appendChild(card);
+
+            UI.highlightSettingsElement('googleAccountRow', { duration: 1000 });
+            vi.advanceTimersByTime(150);
+
+            expect(row.classList.contains('settings-focus-highlight')).toBe(true);
+            expect(card.classList.contains('settings-focus-highlight')).toBe(false);
+        });
+
         it('pulseHighlight annule le minuteur précédent lors d’un re-déclenchement rapide', () => {
             const card = document.createElement('div');
             document.body.appendChild(card);

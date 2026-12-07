@@ -85,6 +85,18 @@ function findFocusableTarget(element, target) {
     return Array.from(candidates).find(isElementEffectivelyVisible) || null;
 }
 
+/**
+ * Si une ligne ciblée est le seul enfant visible de sa carte `.settings-group-card`,
+ * promeut la surbrillance sur la carte entière pour éviter l'effet « boîte dans une boîte ».
+ */
+function resolveHighlightTarget(target) {
+    const parentCard = target?.parentElement;
+    if (!parentCard?.classList?.contains('settings-group-card')) return target;
+
+    const visibleChildren = Array.from(parentCard.children).filter(isElementEffectivelyVisible);
+    return visibleChildren.length === 1 && visibleChildren[0] === target ? parentCard : target;
+}
+
 /** États visuels unifiés pour tous les boutons Générer / Régénérer / Actualiser de l'application. */
 const GENERATE_BUTTON_STATES = {
     idle: { variant: 'btn-ai', icon: 'solar:stars-bold-duotone', label: 'Générer', disabled: false },
@@ -1275,16 +1287,6 @@ export const UI = {
     // ====================================================================
 
     /**
-     * Highlights an element in the settings modal with a focus animation.
-     * Used by avgWordsChip, word count badge, and other shortcuts.
-     * @param {HTMLElement|string} elementOrId - Element or ID to highlight
-     * @param {Object} [options={}] - Options
-     * @param {boolean} [options.scrollIntoView=true] - Whether to scroll to the element
-     * @param {number} [options.duration=2400] - Duration of the highlight in ms (3 iterations × 800ms)
-     * @param {string} [options.tab] - Tab to switch to before highlighting (e.g., 'templates', 'advanced')
-     * @param {string|null} [options.parentSelector='.form-group, .api-key-section'] - Highlight the closest matching ancestor (null: the element itself)
-     */
-    /**
      * Déclenche ou relance l'animation de mise en évidence (.settings-focus-highlight) sur un élément cible.
      * Réinitialise proprement le minuteur si une animation est déjà en cours sur la même cible.
      * @param {HTMLElement|null} target - Conteneur ou élément à animer.
@@ -1309,6 +1311,17 @@ export const UI = {
         highlightTimers.set(target, timerId);
     },
 
+    /**
+     * Highlights an element in the settings modal with a focus animation.
+     * Used by avgWordsChip, word count badge, and other shortcuts.
+     * A row that is the sole visible child of its `.settings-group-card` promotes the highlight to the card.
+     * @param {HTMLElement|string} elementOrId - Element or ID to highlight
+     * @param {Object} [options={}] - Options
+     * @param {boolean} [options.scrollIntoView=true] - Whether to scroll to the element
+     * @param {number} [options.duration=2400] - Duration of the highlight in ms (3 iterations × 800ms)
+     * @param {string} [options.tab] - Tab to switch to before highlighting (e.g., 'settings-data')
+     * @param {string|null} [options.parentSelector='.settings-row, .data-action-row, .api-key-section, .form-group'] - Highlight the closest matching ancestor (null: the element itself)
+     */
     highlightSettingsElement(elementOrId, options = {}) {
         const {
             scrollIntoView = true,
@@ -1330,11 +1343,11 @@ export const UI = {
 
             if (!element) return;
 
-            // Determine target element (closest matching ancestor or element itself)
-            const target = (parentSelector && element.closest(parentSelector)) || element;
+            // Determine row target (closest matching ancestor or element itself)
+            const rowTarget = (parentSelector && element.closest(parentSelector)) || element;
 
             // Déplier automatiquement l'accordéon des moteurs avancés si la cible s'y trouve
-            const advAccordion = target.closest('#advancedProvidersAccordion');
+            const advAccordion = rowTarget.closest('#advancedProvidersAccordion');
             if (advAccordion) {
                 const advBody = document.getElementById('advancedProvidersBody');
                 const advBtn = document.getElementById('advancedProvidersToggleBtn');
@@ -1345,25 +1358,28 @@ export const UI = {
                 }
             }
 
+            // Résolu après le dépliage : la visibilité des lignes sœurs dépend de l'accordéon ouvert
+            const highlightTarget = resolveHighlightTarget(rowTarget);
+
             // Scroll into view only when target is outside the visible area of its scroll container
             if (scrollIntoView) {
-                const scrollParent = target.closest('.ui-tabs-content, .modal-body, .lab-pane');
+                const scrollParent = highlightTarget.closest('.ui-tabs-content, .modal-body, .lab-pane');
                 let isAlreadyVisible = false;
-                if (scrollParent && typeof scrollParent.getBoundingClientRect === 'function' && typeof target.getBoundingClientRect === 'function') {
+                if (scrollParent && typeof scrollParent.getBoundingClientRect === 'function' && typeof highlightTarget.getBoundingClientRect === 'function') {
                     const pRect = scrollParent.getBoundingClientRect();
-                    const tRect = target.getBoundingClientRect();
+                    const tRect = highlightTarget.getBoundingClientRect();
                     isAlreadyVisible = pRect.height > 0 && tRect.top >= pRect.top && tRect.bottom <= pRect.bottom;
                 }
-                if (!isAlreadyVisible && typeof target.scrollIntoView === 'function') {
-                    target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                if (!isAlreadyVisible && typeof highlightTarget.scrollIntoView === 'function') {
+                    highlightTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 }
             }
 
             // Focus the control (or its first visible enabled child control when targeting a wrapper row)
-            const focusTarget = findFocusableTarget(element, target);
+            const focusTarget = findFocusableTarget(element, rowTarget);
             if (focusTarget?.focus) focusTarget.focus({ preventScroll: true });
 
-            this.pulseHighlight(target, duration);
+            this.pulseHighlight(highlightTarget, duration);
         }, 150);  // Small delay for tab/modal animation
     },
 

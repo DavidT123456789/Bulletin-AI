@@ -69,10 +69,10 @@
 
 /* --- Left Pane: Field Rows & Controls --- */
 .settings-row.settings-row-field {
+    --settings-row-py: 11px;
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
-    padding: 11px 0;
 }
 
 .settings-row-head {
@@ -607,10 +607,7 @@
 }
 
 /* === Settings Focus Highlight Animation (for shortcuts to settings) === */
-.settings-focus-highlight,
-.form-group.highlight-pulse,
-.form-group.settings-focus-highlight,
-.highlight-flash {
+.settings-focus-highlight {
     animation: settings-focus-glow 0.8s cubic-bezier(0.4, 0, 0.2, 1) 3;
     border-radius: var(--radius-md);
 }
@@ -1367,11 +1364,12 @@
 }
 
 .settings-row {
+    --settings-row-py: 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 20px;
-    padding: 14px 0;
+    padding: var(--settings-row-py) 0;
     margin: 0;
     width: 100%;
 }
@@ -1495,7 +1493,8 @@ label.settings-row-title {
 
 /* API Provider Rows inside Single-Level Card */
 .settings-providers-card > .api-key-section {
-    padding: 15px 0;
+    --settings-row-py: 15px;
+    padding: var(--settings-row-py) 0;
     background: transparent;
     border: none;
     border-radius: 0;
@@ -1509,14 +1508,23 @@ label.settings-row-title {
     border-top: 1px solid var(--border-subtle);
 }
 
-.settings-group-card > .settings-row.settings-focus-highlight,
-.settings-group-card > .data-action-row.settings-focus-highlight,
-.settings-providers-card > .api-key-section.settings-focus-highlight {
+.settings-group-card > :is(.settings-row, .data-action-row, .api-key-section).settings-focus-highlight {
+    --focus-inset-y: 6px;
     width: calc(100% + 20px);
     margin: 0 -10px;
     padding-left: 10px;
     padding-right: 10px;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
+}
+
+.settings-group-card > :is(.settings-row, .data-action-row, .api-key-section).settings-focus-highlight:first-child {
+    margin-top: var(--focus-inset-y);
+    padding-top: calc(var(--settings-row-py, 14px) - var(--focus-inset-y));
+}
+
+.settings-group-card > :is(.settings-row, .data-action-row, .api-key-section).settings-focus-highlight:last-child {
+    margin-bottom: var(--focus-inset-y);
+    padding-bottom: calc(var(--settings-row-py, 14px) - var(--focus-inset-y));
 }
 
 /* ==========================================================================
@@ -1562,11 +1570,12 @@ label.settings-row-title {
 
 /* Action Rows */
 .data-action-row {
+    --settings-row-py: 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    padding: 14px 0;
+    padding: var(--settings-row-py) 0;
     border-top: none;
     gap: 16px;
 }
@@ -1836,10 +1845,14 @@ label.settings-row-title {
 
     .settings-row,
     .data-action-row {
+        --settings-row-py: 12px;
         flex-direction: column;
         align-items: stretch;
         gap: 10px;
-        padding: 12px 0;
+    }
+
+    .settings-group-card > :is(.settings-row, .data-action-row, .api-key-section).settings-focus-highlight {
+        --focus-inset-y: 4px;
     }
 
     .settings-row-info {
@@ -1911,7 +1924,7 @@ label.settings-row-title {
 
     /* Cartes Fournisseurs API & Ollama sur mobile */
     .settings-providers-card > .api-key-section {
-        padding: 13px 0;
+        --settings-row-py: 13px;
     }
 
     .settings-providers-card .api-key-header {
