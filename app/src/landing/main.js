@@ -153,6 +153,7 @@ function initMobileMenu() {
     const mobileCloseBtn = document.getElementById('mobileCloseBtn');
     if (!mobileMenu || !mobileBackdrop || !mobilePanel || !menuToggleBtn || !mobileCloseBtn) return;
 
+    const backgroundLandmarks = document.querySelectorAll('#navbar, main, footer, #scrollTopBtn');
     let isMenuOpen = false;
     let menuFocusTimeout = null;
 
@@ -165,6 +166,7 @@ function initMobileMenu() {
         menuToggleBtn.setAttribute('aria-expanded', String(isMenuOpen));
         mobileMenu.setAttribute('aria-hidden', String(!isMenuOpen));
         mobileMenu.inert = !isMenuOpen;
+        backgroundLandmarks.forEach((el) => { el.inert = isMenuOpen; });
         if (isMenuOpen) {
             mobileMenu.classList.remove('pointer-events-none');
             mobileBackdrop.classList.remove('opacity-0');
@@ -695,15 +697,11 @@ function initHeroMockup() {
 }
 
 function initVersionAndSw() {
-    fetch(`./version.json?t=${Date.now()}`)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-            const badge = document.getElementById('landingVersionDisplay');
-            if (badge && data?.version) {
-                badge.textContent = `v${data.version} ·`;
-            }
-        })
-        .catch(() => {});
+    const badge = document.getElementById('landingVersionDisplay');
+    const rawVersion = typeof __RAW_VERSION__ !== 'undefined' ? __RAW_VERSION__ : null;
+    if (badge && rawVersion) {
+        badge.textContent = `v${rawVersion} ·`;
+    }
 
     if ('serviceWorker' in navigator) {
         let isSwReloading = false;
@@ -735,6 +733,7 @@ function initVersionAndSw() {
 
 function initAppTransition() {
     const APP_PATH = './app.html';
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     let isPrefetched = false;
 
     function prefetchApp() {
@@ -771,9 +770,7 @@ function initAppTransition() {
                 if (savedTheme === 'dark' || (savedTheme === 'system' && prefersDark)) {
                     document.body.classList.add('target-dark');
                     document.documentElement.style.colorScheme = 'dark';
-                    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
-                        meta.setAttribute('content', '#0c0c0d');
-                    });
+                    if (themeColorMeta) themeColorMeta.setAttribute('content', '#0c0c0d');
                 }
             } catch (_) {}
 
@@ -790,8 +787,7 @@ function initAppTransition() {
     window.addEventListener('pageshow', () => {
         document.body.classList.remove('is-navigating-to-app', 'target-dark');
         document.documentElement.style.colorScheme = '';
-        const lightMeta = document.querySelector('meta[name="theme-color"][media*="light"]');
-        if (lightMeta) lightMeta.setAttribute('content', '#f6f6f6');
+        if (themeColorMeta) themeColorMeta.setAttribute('content', '#f6f6f6');
         appLinks.forEach((link) => link.classList.remove('is-launching'));
     });
 }

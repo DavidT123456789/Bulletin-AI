@@ -979,7 +979,8 @@ button.mockup-refine-btn.is-active {
     right: 16%;
     height: 2px;
     z-index: 0;
-    overflow: visible;
+    overflow: hidden;
+    container-type: inline-size;
 }
 
 .workflow-connector-line {
@@ -995,19 +996,20 @@ button.mockup-refine-btn.is-active {
     height: 1px;
     width: 72px;
     background: linear-gradient(90deg, transparent, rgba(44, 107, 158, 0.45), transparent);
-    animation: connectorTrace 3.6s ease-in-out infinite;
+    transform: translateX(-72px);
     opacity: 0;
+    will-change: transform, opacity;
 }
 
 .workflow-connector.is-visible .workflow-connector-trace {
-    opacity: 1;
+    animation: connectorTrace 3.6s ease-in-out infinite;
 }
 
 @keyframes connectorTrace {
-    0% { left: -60px; opacity: 0; }
+    0% { transform: translateX(-72px); opacity: 0; }
     10% { opacity: 1; }
     90% { opacity: 1; }
-    100% { left: 100%; opacity: 0; }
+    100% { transform: translateX(100cqi); opacity: 0; }
 }
 
 .workflow-step-icon {
