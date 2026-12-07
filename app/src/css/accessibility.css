@@ -101,7 +101,7 @@ input[type="radio"]:focus-visible+label::before {
 /* Masque l'anneau de focus programmatique initial à l'ouverture d'une modale
    jusqu'à la première navigation clavier réelle (Tab / Flèches) */
 .modal.is-initial-focus :is(button, .btn, [role="button"]):focus-visible {
-    outline: none;
+    outline: none !important;
     box-shadow: none;
 }
 

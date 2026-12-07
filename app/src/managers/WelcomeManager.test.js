@@ -427,22 +427,17 @@ describe('WelcomeManager', () => {
             expect(DOM.welcomeValidateApiKeyBtn.classList.contains('ready')).toBe(true);
         });
 
-        it('should open Data settings via direct modal handoff without demo class injection when clicking welcomeRestoreBtn, and hide it only when a non-demo class exists', async () => {
+        it('should open Data settings via direct modal handoff without demo class injection when clicking welcomeRestoreBtn', async () => {
             const { DOM } = await import('../utils/DOM');
             const { UI } = await import('./UIManager');
             const { ClassManager } = await import('./ClassManager');
 
-            // Case 1: Only a demo class exists -> button stays visible
-            ClassManager.getAllClasses.mockReturnValue([{ id: 'demo_1', isDemo: true }]);
+            // Le lien reste visible même si une vraie classe existe déjà
+            ClassManager.getAllClasses.mockReturnValue([{ id: 'c_real', isDemo: false }]);
             WelcomeManager.setupWelcomeModal();
             expect(DOM.welcomeRestoreBtn.hidden).toBe(false);
 
-            // Case 2: A real user class exists -> button is hidden on relaunch
-            ClassManager.getAllClasses.mockReturnValue([{ id: 'c_real', isDemo: false }]);
-            WelcomeManager.setupWelcomeModal();
-            expect(DOM.welcomeRestoreBtn.hidden).toBe(true);
-
-            // Case 3: First visit (no classes) -> click triggers direct handoff to Settings > Data
+            // Première visite (aucune classe) : handoff direct vers Paramètres > Données
             ClassManager.getAllClasses.mockReturnValue([]);
             WelcomeManager.setupWelcomeModal();
             expect(DOM.welcomeRestoreBtn.hidden).toBe(false);

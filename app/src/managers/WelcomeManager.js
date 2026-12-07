@@ -538,11 +538,6 @@ export const WelcomeManager = {
         }, { signal });
 
         const welcomeRestoreBtn = DOM.welcomeRestoreBtn || document.getElementById('welcomeRestoreBtn');
-        if (welcomeRestoreBtn) {
-            const existingClasses = ClassManager.getAllClasses?.() || [];
-            const hasNonDemoClass = existingClasses.some(c => c && !c.isDemo && !ClassManager.isDemoClass?.(c.id));
-            welcomeRestoreBtn.hidden = hasNonDemoClass;
-        }
         addClickListener(welcomeRestoreBtn, () => {
             if (isWelcomeCompleted) return;
             isWelcomeCompleted = true;

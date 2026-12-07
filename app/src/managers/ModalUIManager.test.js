@@ -1457,6 +1457,38 @@ describe('ModalUIManager', () => {
             await promise;
         });
 
+        it('should prefer focusing an element marked with data-autofocus over earlier buttons on openModal', () => {
+            vi.useFakeTimers();
+            const welcomeModal = document.createElement('div');
+            welcomeModal.id = 'welcomeModal';
+            welcomeModal.className = 'modal';
+            welcomeModal.innerHTML = `
+                <div class="modal-content">
+                    <button type="button" class="close-button" id="closeWelcomeModalBtn">X</button>
+                    <button type="button" class="welcome-restore-link" id="welcomeRestoreBtn">Restaurer</button>
+                    <button type="button" class="btn btn-primary" id="welcomeNextBtn" data-autofocus>Suivant</button>
+                </div>
+            `;
+            document.body.appendChild(welcomeModal);
+
+            const restoreBtn = welcomeModal.querySelector('#welcomeRestoreBtn');
+            const nextBtn = welcomeModal.querySelector('#welcomeNextBtn');
+            Object.defineProperty(restoreBtn, 'offsetParent', { value: welcomeModal, configurable: true });
+            Object.defineProperty(nextBtn, 'offsetParent', { value: welcomeModal, configurable: true });
+
+            try {
+                ModalUI.openModal(welcomeModal);
+                vi.advanceTimersByTime(160);
+
+                expect(welcomeModal.classList.contains('is-initial-focus')).toBe(true);
+                expect(document.activeElement).toBe(nextBtn);
+            } finally {
+                ModalUI.closeModal(welcomeModal);
+                welcomeModal.remove();
+                vi.useRealTimers();
+            }
+        });
+
         it('should dispatch settings-modal-close when personalizationModal or appSettingsModal is closed via Mobile Back (causedByHistory)', () => {
             const closeEvents = [];
             const unsub = bus.on(EVENTS.MODAL_SETTINGS_CLOSE, (detail) => closeEvents.push(detail));

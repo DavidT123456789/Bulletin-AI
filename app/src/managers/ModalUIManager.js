@@ -479,8 +479,10 @@ export const ModalUI = {
                 'button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])'
             )).filter(el => el.offsetParent !== null && !el.disabled);
 
-            // Chercher un élément qui n'est pas le bouton de fermeture
-            let focusable = focusableElements.find(el => !el.classList.contains('close-button'));
+            // Privilégier un élément explicitement marqué [data-autofocus] (ex. CTA principal),
+            // sinon le premier élément interactif autre que le bouton de fermeture.
+            let focusable = focusableElements.find(el => el.hasAttribute('data-autofocus'))
+                || focusableElements.find(el => !el.classList.contains('close-button'));
 
             // Fallback: si seul le bouton close existe (ou aucun), prendre le premier
             if (!focusable && focusableElements.length > 0) focusable = focusableElements[0];
