@@ -31,7 +31,7 @@ export const ClassManageModal = {
         }
 
         const classes = ClassManager.getAllClasses();
-        const initialStudentCount = Utils.countUniqueStudents(appState.generatedResults, classes);
+        const initialStudentsLabel = Utils.formatUniqueStudentsLabel(appState.generatedResults, classes);
 
         const modalEl = document.createElement('div');
         modalEl.className = 'modal modal-small';
@@ -43,7 +43,7 @@ export const ClassManageModal = {
                         <span class="modal-title-icon"><iconify-icon icon="solar:layers-linear"></iconify-icon></span>
                         <div class="modal-title-text-col">
                             <h2 class="modal-title-main">Mes classes</h2>
-                            <span class="modal-subtitle">${classes.length} classe${classes.length > 1 ? 's' : ''} • ${initialStudentCount} élève${initialStudentCount > 1 ? 's' : ''}</span>
+                            <span class="modal-subtitle">${classes.length} classe${classes.length > 1 ? 's' : ''} • ${initialStudentsLabel}</span>
                         </div>
                     </div>
                     <div class="modal-header-actions">
@@ -909,8 +909,8 @@ export const ClassManageModal = {
             const allSameYear = currentClasses.length > 0 && currentClasses.every(c => (c.year || primaryYear) === primaryYear);
 
             if (subtitle) {
-                const studentCount = Utils.countUniqueStudents(appState.generatedResults, currentClasses);
-                const baseSubtitle = `${currentClasses.length} classe${currentClasses.length > 1 ? 's' : ''} • ${studentCount} élève${studentCount > 1 ? 's' : ''}`;
+                const studentsLabel = Utils.formatUniqueStudentsLabel(appState.generatedResults, currentClasses);
+                const baseSubtitle = `${currentClasses.length} classe${currentClasses.length > 1 ? 's' : ''} • ${studentsLabel}`;
                 subtitle.textContent = allSameYear ? `${baseSubtitle} • ${primaryYear}` : baseSubtitle;
             }
 

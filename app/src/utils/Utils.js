@@ -1031,15 +1031,17 @@ export const Utils = {
     },
 
     /**
-     * Compte le nombre d'élèves distincts (personnes uniques) à travers toutes les classes et groupes,
-     * afin de ne pas sur-compter un élève inscrit à la fois dans sa classe et dans un groupe.
+     * Calcule la répartition des élèves distincts (personnes uniques) entre classes/groupes réels
+     * et classe exemple/démo, afin de ne pas sur-compter un élève présent dans plusieurs classes ou groupes.
      * Les entrées anonymes (ex: stubs de test sans nom/prénom) sont comptées individuellement.
      * @param {Array<Object>} results - Liste des fiches élèves (`generatedResults`)
-     * @param {Array<Object>|null} [classes=null] - Liste optionnelle des classes pour isoler la classe démo
-     * @returns {number}
+     * @param {Array<Object>|null} [classes=null] - Liste optionnelle des classes pour isoler la classe exemple
+     * @returns {{ total: number, real: number, demo: number }}
      */
-    countUniqueStudents(results, classes = null) {
-        if (!Array.isArray(results) || results.length === 0) return 0;
+    countUniqueStudentsBreakdown(results, classes = null) {
+        if (!Array.isArray(results) || results.length === 0) {
+            return { total: 0, real: 0, demo: 0 };
+        }
 
         const demoClassIds = new Set();
         if (Array.isArray(classes)) {
@@ -1050,19 +1052,49 @@ export const Utils = {
             }
         }
 
-        const uniqueKeys = new Set();
+        const realKeys = new Set();
+        const demoKeys = new Set();
         for (let i = 0; i < results.length; i++) {
             const r = results[i];
             if (!r) continue;
+            const targetSet = (r.classId && demoClassIds.has(r.classId)) ? demoKeys : realKeys;
             const identityKey = this.getStudentIdentityKey(r.nom, r.prenom);
             if (identityKey) {
-                const scope = (r.classId && demoClassIds.has(r.classId)) ? 'demo' : 'real';
-                uniqueKeys.add(`${scope}:${identityKey}`);
+                targetSet.add(identityKey);
             } else {
-                uniqueKeys.add(`anon:${r.id ?? i}`);
+                targetSet.add(`anon:${r.id ?? i}`);
             }
         }
-        return uniqueKeys.size;
+
+        const real = realKeys.size;
+        const demo = demoKeys.size;
+        return { total: real + demo, real, demo };
+    },
+
+    /**
+     * Compte le nombre total d'élèves distincts (personnes uniques) à travers toutes les classes et groupes,
+     * afin de ne pas sur-compter un élève inscrit à la fois dans sa classe et dans un groupe.
+     * @param {Array<Object>} results - Liste des fiches élèves (`generatedResults`)
+     * @param {Array<Object>|null} [classes=null] - Liste optionnelle des classes pour isoler la classe exemple
+     * @returns {number}
+     */
+    countUniqueStudents(results, classes = null) {
+        return this.countUniqueStudentsBreakdown(results, classes).total;
+    },
+
+    /**
+     * Formate le libellé d'effectif unique pour les compteurs UI (« Mes classes »).
+     * Met l'effectif réel en avant et précise la classe exemple uniquement lorsque les deux coexistent.
+     * @param {Array<Object>} results - Liste des fiches élèves (`generatedResults`)
+     * @param {Array<Object>|null} [classes=null] - Liste optionnelle des classes pour isoler la classe exemple
+     * @returns {string}
+     */
+    formatUniqueStudentsLabel(results, classes = null) {
+        const { total, real, demo } = this.countUniqueStudentsBreakdown(results, classes);
+        if (real > 0 && demo > 0) {
+            return `${real} élève${real > 1 ? 's' : ''} (+ ${demo} exemple)`;
+        }
+        return `${total} élève${total > 1 ? 's' : ''}`;
     },
 
     /**

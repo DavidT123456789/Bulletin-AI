@@ -969,7 +969,7 @@ describe('Utils', () => {
         });
     });
 
-    describe('getStudentIdentityKey & countUniqueStudents', () => {
+    describe('getStudentIdentityKey, countUniqueStudents & formatUniqueStudentsLabel', () => {
         it('devrait générer une clé d\'identité normalisée insensible aux accents, à la casse et aux annotations de classe', () => {
             expect(Utils.getStudentIdentityKey('BOUKHARI (3 1)', 'Sami')).toBe('boukhari-sami');
             expect(Utils.getStudentIdentityKey('boukhari', 'SAMI')).toBe('boukhari-sami');
@@ -978,32 +978,77 @@ describe('Utils', () => {
             expect(Utils.getStudentIdentityKey(null, undefined)).toBe('');
         });
 
-        it('devrait compter une seule fois un élève partagé entre sa classe et un groupe, tout en distinguant les homonymes', () => {
+        it('devrait compter une seule fois un élève partagé entre sa classe et plusieurs groupes, et isoler la classe exemple', () => {
             const classes = [
                 { id: 'c-31', name: '3°1', isGroup: false },
                 { id: 'c-32', name: '3°2', isGroup: false },
                 { id: 'g-papd', name: 'PAPD', isGroup: true },
+                { id: 'g-opt', name: 'Option Latin', isGroup: true },
                 { id: 'c-demo', name: 'Classe Exemple', isDemo: true }
             ];
             const results = [
                 { id: '1', nom: 'MIRZAI', prenom: 'Brikhna', classId: 'c-31' },
-                { id: '2', nom: 'MIRZAI', prenom: 'Brikhna', classId: 'g-papd' },
+                { id: '2', nom: 'MIRZAI (3 1)', prenom: 'Brikhna', classId: 'g-papd' },
+                { id: '2b', nom: 'mirzai', prenom: 'Brikhna', classId: 'g-opt' },
                 { id: '3', nom: 'MARTIN', prenom: 'Lucas', classId: 'c-31' },
                 { id: '4', nom: 'MARTIN', prenom: 'Emma', classId: 'c-32' },
                 // Même nom dans la classe démo : isolé du périmètre réel
                 { id: '5', nom: 'MARTIN', prenom: 'Lucas', classId: 'c-demo' }
             ];
 
+            expect(Utils.countUniqueStudentsBreakdown(results, classes)).toEqual({
+                total: 4,
+                real: 3,
+                demo: 1
+            });
             expect(Utils.countUniqueStudents(results, classes)).toBe(4);
-            // Sans la classe démo : 3 élèves réels uniques pour 4 fiches
-            expect(Utils.countUniqueStudents(results.slice(0, 4), classes)).toBe(3);
+            // Sans la classe démo : 3 élèves réels uniques pour 5 fiches
+            expect(Utils.countUniqueStudents(results.slice(0, 5), classes)).toBe(3);
+        });
+
+        it('devrait formater le libellé d\'effectif selon la coexistence d\'élèves réels et de la classe exemple', () => {
+            const classes = [
+                { id: 'c-31', name: '3°1' },
+                { id: 'g-papd', name: 'PAPD', isGroup: true },
+                { id: 'c-demo', name: 'Classe exemple', isDemo: true }
+            ];
+            const realOnly = [
+                { id: '1', nom: 'MIRZAI', prenom: 'Brikhna', classId: 'c-31' },
+                { id: '2', nom: 'MIRZAI', prenom: 'Brikhna', classId: 'g-papd' }
+            ];
+            const demoOnly = [
+                { id: 'd1', nom: 'DUBOIS', prenom: 'Camille', classId: 'c-demo' },
+                { id: 'd2', nom: 'LEROY', prenom: 'Noah', classId: 'c-demo' }
+            ];
+
+            // Coexistence réel (singulier) + exemple
+            expect(Utils.formatUniqueStudentsLabel([...realOnly, ...demoOnly], classes))
+                .toBe('1 élève (+ 2 exemple)');
+            // Coexistence réel (pluriel) + exemple
+            expect(Utils.formatUniqueStudentsLabel([
+                ...realOnly,
+                { id: '3', nom: 'MARTIN', prenom: 'Emma', classId: 'c-31' },
+                ...demoOnly
+            ], classes)).toBe('2 élèves (+ 2 exemple)');
+            // Uniquement réels (classe exemple présente mais vide)
+            expect(Utils.formatUniqueStudentsLabel(realOnly, classes)).toBe('1 élève');
+            // Uniquement classe exemple (premier lancement)
+            expect(Utils.formatUniqueStudentsLabel(demoOnly, classes)).toBe('2 élèves');
+            // Aucun élève
+            expect(Utils.formatUniqueStudentsLabel([], classes)).toBe('0 élève');
         });
 
         it('devrait gérer les cas limites (null, vide, entrées anonymes)', () => {
+            expect(Utils.countUniqueStudentsBreakdown(null)).toEqual({ total: 0, real: 0, demo: 0 });
             expect(Utils.countUniqueStudents(null)).toBe(0);
             expect(Utils.countUniqueStudents(undefined)).toBe(0);
             expect(Utils.countUniqueStudents([])).toBe(0);
             expect(Utils.countUniqueStudents([null, { id: 's1' }, { id: 's2' }])).toBe(2);
+            expect(Utils.countUniqueStudentsBreakdown(
+                [null, { id: 's1' }, { id: 'd1', classId: 'c-demo' }],
+                [{ id: 'c-demo', name: 'Classe exemple', isDemo: true }]
+            )).toEqual({ total: 2, real: 1, demo: 1 });
+            expect(Utils.formatUniqueStudentsLabel(null)).toBe('0 élève');
         });
     });
 

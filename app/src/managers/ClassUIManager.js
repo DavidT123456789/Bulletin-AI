@@ -610,7 +610,7 @@ export const ClassUIManager = {
         }
 
         // UPDATE "Mes classes" title with class count & total students tooltip
-        const totalStudents = Utils.countUniqueStudents(appState.generatedResults, allClasses);
+        const studentsLabel = Utils.formatUniqueStudentsLabel(appState.generatedResults, allClasses);
         const classesCount = allClasses.length;
 
         const titleEl = DOM.classDropdownTitle || document.getElementById('classDropdownTitle');
@@ -626,7 +626,7 @@ export const ClassUIManager = {
             }
             titleEl.classList.add('tooltip');
             titleEl.removeAttribute('title');
-            const totalTooltip = `Total : ${totalStudents} élève${totalStudents > 1 ? 's' : ''}`;
+            const totalTooltip = `Total : ${studentsLabel}`;
             titleEl.setAttribute('data-tooltip', totalTooltip);
             TooltipsUI?.updateTooltip?.(titleEl, totalTooltip);
         }
