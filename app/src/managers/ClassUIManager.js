@@ -633,50 +633,6 @@ export const ClassUIManager = {
     },
 
     /**
-     * Calcule les statistiques d'une classe (élèves, progression)
-     * @param {string} classId
-     * @returns {{total: number, completed: number, errors: number, icon: string, statusClass: string}}
-     * @private
-     */
-    _getClassStats(classId) {
-        const allResults = appState.generatedResults || [];
-        const currentPeriod = appState.currentPeriod;
-        const classResults = allResults.filter(r => r.classId === classId);
-
-        const total = classResults.length;
-        let completed = 0;
-        let errors = 0;
-
-        classResults.forEach(result => {
-            if (result.errorMessage && result.errorPeriod === currentPeriod) {
-                errors++;
-                return;
-            }
-
-            if (!Utils.isPlaceholderAppreciation(Utils.getPeriodAppreciation(result, currentPeriod))) {
-                completed++;
-            }
-        });
-
-        // Determine icon and status class
-        let icon = 'solar:clock-circle-linear';
-        let statusClass = 'status-pending';
-
-        if (errors > 0) {
-            icon = 'solar:danger-triangle-bold';
-            statusClass = 'status-error';
-        } else if (total > 0 && completed === total) {
-            icon = 'ph:check';
-            statusClass = 'status-complete';
-        } else if (completed > 0) {
-            icon = 'solar:pie-chart-2-linear';
-            statusClass = 'status-partial';
-        }
-
-        return { total, completed, errors, icon, statusClass };
-    },
-
-    /**
      * Échappe les caractères HTML (y compris guillemets/apostrophes pour contexte d'attribut)
      * @private
      */

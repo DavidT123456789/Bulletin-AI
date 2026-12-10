@@ -108,11 +108,15 @@
     background: var(--item-hover-bg-elevated);
 }
 
-.class-dropdown-item.active .progress-count {
+.class-dropdown-item.active .progress-count,
+.class-dropdown-item.active .class-note-badge,
+.class-management-item.active-switch:not(.editing) .class-note-badge {
     background: var(--surface-color);
 }
 
-[data-theme="dark"] .class-dropdown-item.active .progress-count {
+[data-theme="dark"] .class-dropdown-item.active .progress-count,
+[data-theme="dark"] .class-dropdown-item.active .class-note-badge,
+[data-theme="dark"] .class-management-item.active-switch:not(.editing) .class-note-badge {
     background: var(--tonal-active-bg);
 }
 
@@ -579,6 +583,12 @@
 .class-note-badge:hover {
     background: var(--item-hover-bg-elevated);
     color: var(--text-primary);
+}
+
+button.class-note-badge {
+    padding: 0;
+    border: none;
+    font: inherit;
 }
 
 /* ====================================================================
@@ -1239,7 +1249,7 @@
     min-width: 0;
 }
 
-/* Header: Name + Grade Badge */
+/* Header: Class Name */
 .class-info-header {
     display: flex;
     align-items: center;
@@ -1256,80 +1266,13 @@
     margin: 0;
 }
 
-/* Grade Badge - Clean Borderless Capsule */
-.class-stat-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 2px 8px;
-    background: var(--tonal-bg);
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    font-size: 0.78rem;
-    font-weight: 600;
-    line-height: 1.3;
-    font-variant-numeric: tabular-nums;
-    transition: all var(--transition-fast);
-}
-
-/* Grade badge color variables mapped directly to the unified semantic ink tokens (single source of truth) */
-.class-stat-badge.grade-range-0-4 {
-    color: var(--grade-range-0-4-ink);
-}
-.class-stat-badge.grade-range-4-8 {
-    color: var(--grade-range-4-8-ink);
-}
-.class-stat-badge.grade-range-8-12 {
-    color: var(--grade-range-8-12-ink);
-}
-.class-stat-badge.grade-range-12-16 {
-    color: var(--grade-range-12-16-ink);
-}
-.class-stat-badge.grade-range-16-20 {
-    color: var(--grade-range-16-20-ink);
-}
-
-.stat-value {
-    font-weight: 700;
-}
-
-.stat-suffix {
-    opacity: 0.7;
-    font-size: 0.85em;
-    font-weight: 500;
-}
-
-/* Trend Indicators */
-.trend-indicator {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 14px;
-    height: 14px;
-    margin-left: 2px;
-    font-size: 0.9em;
-    line-height: 1;
-}
-
-.trend-indicator.positive {
-    color: var(--success-text);
-}
-
-.trend-indicator.negative {
-    color: var(--error-text);
-}
-
-.trend-indicator.neutral {
-    color: var(--text-tertiary);
-    opacity: 0.5;
-}
-
 /* Meta Info Row - Line Style */
 .class-management-meta {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+    min-height: 19px;
 }
 
 .meta-item-inline {
@@ -1356,54 +1299,6 @@
     opacity: 0.45;
     font-size: 0.75rem;
     user-select: none;
-}
-
-/* Status colors for progress */
-.class-management-meta .status-complete {
-    color: var(--success-text);
-}
-
-.class-management-meta .status-error {
-    color: var(--error-text);
-}
-
-.class-management-note-meta {
-    max-width: 100%;
-    width: fit-content;
-    min-width: 0;
-    margin-top: 1px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    font-family: inherit;
-    font-weight: 400;
-    color: var(--text-tertiary);
-    text-align: left;
-    border-radius: var(--radius-xs);
-    cursor: pointer;
-    transition: color var(--transition-fast);
-}
-
-.class-management-note-meta:hover,
-.class-management-note-meta:focus-visible {
-    color: var(--text-primary);
-}
-
-.class-management-note-meta:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 2px;
-}
-
-.class-management-note-meta iconify-icon {
-    color: currentColor;
-    opacity: 0.85;
-    flex-shrink: 0;
-}
-
-.class-management-note-text {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 /* ====================================================================
@@ -1449,16 +1344,6 @@
 .class-management-item.active-switch:not(.editing):hover,
 .class-management-item.active-switch:not(.editing):focus-visible {
     background: linear-gradient(var(--item-hover-bg-elevated), var(--item-hover-bg-elevated)), var(--surface-color);
-}
-
-.class-management-item.active-switch:not(.editing) .class-stat-badge {
-    background: var(--surface-color);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-}
-
-[data-theme="dark"] .class-management-item.active-switch:not(.editing) .class-stat-badge {
-    background: rgba(255, 255, 255, 0.14);
-    box-shadow: none;
 }
 
 .class-management-item.active-switch:not(.editing) .class-management-actions {
@@ -1738,10 +1623,8 @@
     margin-bottom: 0;
 }
 
-/* Hide badge & meta during in-situ rename so input and action buttons align on a single axis without row height shift */
-.class-management-item.renaming .class-stat-badge,
-.class-management-item.renaming .class-management-meta,
-.class-management-item.renaming .class-management-note-meta {
+/* Hide meta during in-situ rename so input and action buttons align on a single axis without row height shift */
+.class-management-item.renaming .class-management-meta {
     display: none !important;
 }
 
@@ -1874,7 +1757,8 @@
 .inline-delete-btn:focus-visible,
 .manage-rename-btn:focus-visible,
 .manage-duplicate-btn:focus-visible,
-.manage-delete-btn:focus-visible {
+.manage-delete-btn:focus-visible,
+.class-note-badge:focus-visible {
     outline: none !important;
     box-shadow: 0 0 0 2px var(--surface-color), 0 0 0 4px var(--primary-color) !important;
 }

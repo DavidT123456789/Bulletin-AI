@@ -12,7 +12,6 @@ import { ClassManager } from '../ClassManager.js';
 import { AppreciationsManager } from '../AppreciationsManager.js';
 import { StorageManager } from '../StorageManager.js';
 import { sortClassesByLevel } from '../../utils/LevelDetector.js';
-import { StatsService } from '../../services/StatsService.js';
 import { FocusPanelManager } from '../FocusPanelManager.js';
 import { StudentDataManager } from '../StudentDataManager.js';
 import { SeatingChartManager } from '../SeatingChartManager.js';
@@ -624,13 +623,13 @@ export const ClassManageModal = {
                 const duplicateBtn = row.querySelector('.manage-duplicate-btn');
                 const resetDemoBtn = row.querySelector('.manage-reset-demo-btn');
                 const deleteBtn = row.querySelector('.manage-delete-btn');
-                const noteMeta = row.querySelector('.class-management-note-meta');
+                const noteBadge = row.querySelector('.class-note-badge');
                 if (renameBtn) bindRenameHandler(renameBtn);
                 if (duplicateBtn) bindDuplicateHandler(duplicateBtn);
                 if (resetDemoBtn) bindResetDemoHandler(resetDemoBtn);
                 if (deleteBtn) bindDeleteHandler(deleteBtn);
-                if (noteMeta) {
-                    noteMeta.addEventListener('click', async (e) => {
+                if (noteBadge) {
+                    noteBadge.addEventListener('click', async (e) => {
                         e.stopPropagation();
                         if (row.classList.contains('editing')) return;
                         const classId = row.dataset.classId;
@@ -932,40 +931,18 @@ export const ClassManageModal = {
                 return;
             }
 
-            const periodLabel = Utils.getPeriodLabel?.(appState.currentPeriod, true) || 'Période active';
+            const studentCountsByClass = new Map();
+            for (const r of (appState.generatedResults || [])) {
+                if (r?.classId) {
+                    studentCountsByClass.set(r.classId, (studentCountsByClass.get(r.classId) || 0) + 1);
+                }
+            }
 
             const listHtml = `
                 <div class="class-management-list" role="listbox" aria-label="Liste des classes">
                     ${currentClasses.map(cls => {
-                        const stats = this._getClassStats(cls.id);
-                        const pedagoStats = StatsService.computeClassQuickStats(
-                            ClassManager.getStudentsForClass(cls.id),
-                            appState.currentPeriod
-                        );
-                        const hasGrades = pedagoStats && pedagoStats.count > 0;
+                        const totalStudents = studentCountsByClass.get(cls.id) || 0;
                         const isActive = cls.id === appState.currentClassId;
-
-                        let averageBadge = '';
-                        if (hasGrades) {
-                            const avg = pedagoStats.average.toFixed(1).replace('.', ',');
-                            const colorClass = Utils.getGradeClass(pedagoStats.average);
-
-                            let trendIcon = '';
-                            if (pedagoStats.avgEvolution !== null) {
-                                const trend = pedagoStats.avgEvolution;
-                                const trendClass = trend > 0.5 ? 'positive' : trend < -0.5 ? 'negative' : 'neutral';
-                                const trendArrow = trend > 0.5 ? '↗' : trend < -0.5 ? '↘' : '→';
-                                trendIcon = `<span class="trend-indicator ${trendClass}" data-tooltip="Évolution sur la période">${trendArrow}</span>`;
-                            }
-
-                            averageBadge = `
-                                <div class="class-stat-badge ${colorClass}" data-tooltip="Moyenne générale de la classe">
-                                    <span class="stat-value">${avg}</span>
-                                    <span class="stat-suffix">/20</span>
-                                    ${trendIcon}
-                                </div>
-                            `;
-                        }
 
                         const yearMetaHtml = !allSameYear ? `
                             <span class="meta-item-inline" data-tooltip="Année scolaire">
@@ -976,32 +953,30 @@ export const ClassManageModal = {
                         ` : '';
 
                         const trimmedNote = typeof cls.classNote === 'string' ? cls.classNote.trim() : '';
-                        const noteMetaHtml = trimmedNote ? `
-                            <button type="button" class="meta-item-inline class-management-note-meta tooltip" data-tooltip="${this._formatNoteTooltip(trimmedNote)}" aria-label="Ouvrir le mémo de la classe">
-                                <iconify-icon icon="solar:bookmark-bold" aria-hidden="true"></iconify-icon>
-                                <span class="class-management-note-text">${this._escapeHtml(trimmedNote)}</span>
-                            </button>
-                        ` : '';
+                        const seatingState = totalStudents > 0 ? this._getSeatingBadgeState(cls) : null;
+                        const seatingBadgeHtml = seatingState && seatingState.status !== 'hidden'
+                            ? `<span class="class-seating-badge is-${seatingState.status}" data-tooltip="${this._escapeHtml(seatingState.tooltip)}"><iconify-icon icon="${seatingState.icon}" aria-hidden="true"></iconify-icon></span>`
+                            : '';
+                        const noteBadgeHtml = trimmedNote
+                            ? `<button type="button" class="class-note-badge tooltip" data-tooltip="${this._formatNoteTooltip(trimmedNote)}" aria-label="Ouvrir le mémo de la classe"><iconify-icon icon="solar:bookmark-bold" aria-hidden="true"></iconify-icon></button>`
+                            : '';
 
-                        const metaContentHtml = stats.total === 0
+                        const metaContentHtml = totalStudents === 0
                             ? `
                                 ${yearMetaHtml}
                                 <span class="meta-item-inline meta-empty-state">
                                     <iconify-icon icon="solar:users-group-rounded-linear"></iconify-icon>
                                     <span>Aucun élève</span>
                                 </span>
+                                ${noteBadgeHtml}
                             `
                             : `
                                 ${yearMetaHtml}
                                 <span class="meta-item-inline" data-tooltip="Nombre d'élèves">
                                     <iconify-icon icon="solar:users-group-rounded-linear"></iconify-icon>
-                                    <span>${stats.total} élève${stats.total > 1 ? 's' : ''}</span>
+                                    <span>${totalStudents} élève${totalStudents > 1 ? 's' : ''}</span>
                                 </span>
-                                <span class="meta-separator">•</span>
-                                <span class="meta-item-inline ${stats.statusClass}" data-tooltip="Appréciations complétées (${this._escapeHtml(periodLabel)})">
-                                    <iconify-icon icon="${stats.icon}"></iconify-icon>
-                                    <span>${stats.completed}/${stats.total} appréciation${stats.total > 1 ? 's' : ''}</span>
-                                </span>
+                                ${seatingBadgeHtml}${noteBadgeHtml}
                             `;
 
                         const isNew = highlightClassId && cls.id === highlightClassId;
@@ -1031,13 +1006,11 @@ export const ClassManageModal = {
                                 <div class="class-management-info">
                                     <div class="class-info-header">
                                         <span class="class-management-name">${this._escapeHtml(Utils.formatClassDisplayName(cls.name))}</span>
-                                        ${averageBadge}
                                     </div>
 
                                     <div class="class-management-meta">
                                         ${metaContentHtml}
                                     </div>
-                                    ${noteMetaHtml}
                                 </div>
 
                                 <div class="class-management-actions">

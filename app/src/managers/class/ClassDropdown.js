@@ -579,6 +579,52 @@ export const ClassDropdown = {
     },
 
     /**
+     * Calcule l'état de la pastille « Plan de classe » d'une classe (mutualisé menu déroulant ↔ modale « Mes classes »)
+     * @param {Object} cls
+     * @returns {{ status: 'locked'|'testing'|'empty'|'hidden', icon: string, tooltip: string }}
+     * @private
+     */
+    _getSeatingBadgeState(cls) {
+        const hiddenState = { status: 'hidden', icon: 'solar:streets-map-point-bold', tooltip: '' };
+        if (!cls || !SeatingChartManager?.getClassSeatingStatus) return hiddenState;
+
+        const courseInfo = SeatingChartManager.getClassSeatingStatus(cls, 'course');
+        const activityInfo = SeatingChartManager.getClassSeatingStatus(cls, 'activity');
+        const hasCourse = courseInfo.status !== 'empty';
+        const hasActivity = activityInfo.status !== 'empty';
+        const primaryInfo = hasCourse ? courseInfo : activityInfo;
+        const effectiveStatus = (primaryInfo.status === 'testing' || activityInfo.status === 'testing')
+            ? 'testing'
+            : primaryInfo.status;
+
+        if (effectiveStatus === 'locked' || effectiveStatus === 'testing') {
+            const formatPlan = (prefix, info) => {
+                const label = info.shortLabel || (info.status === 'locked' ? 'Validé' : 'En test');
+                const unplaced = info.unplaced > 0 ? ` (${info.unplaced} non placé${info.unplaced > 1 ? 's' : ''})` : '';
+                return `${prefix} : ${label}${unplaced}`;
+            };
+            const seatingTooltip = (hasCourse && hasActivity)
+                ? `${formatPlan('Cours', courseInfo)} · ${formatPlan('Activité', activityInfo)}`
+                : formatPlan(hasCourse ? 'Plan de classe' : 'Plan d\'activité', primaryInfo);
+            return {
+                status: effectiveStatus,
+                icon: 'solar:streets-map-point-bold',
+                tooltip: seatingTooltip
+            };
+        }
+
+        if (SeatingChartManager._isActive) {
+            return {
+                status: 'empty',
+                icon: 'solar:streets-map-point-linear',
+                tooltip: 'Plan de classe : À faire'
+            };
+        }
+
+        return hiddenState;
+    },
+
+    /**
      * Met à jour les indicateurs de progression dans le dropdown
      * Approche minimaliste : nombre seul + icône si état notable
      * @private
@@ -654,16 +700,7 @@ export const ClassDropdown = {
             const seatingBadge = DOM.classDropdownList?.querySelector(
                 `.class-seating-badge[data-class-id="${cls.id}"]`
             );
-            if (seatingBadge && SeatingChartManager?.getClassSeatingStatus) {
-                const courseInfo = SeatingChartManager.getClassSeatingStatus(cls, 'course');
-                const activityInfo = SeatingChartManager.getClassSeatingStatus(cls, 'activity');
-                const hasCourse = courseInfo.status !== 'empty';
-                const hasActivity = activityInfo.status !== 'empty';
-                const primaryInfo = hasCourse ? courseInfo : activityInfo;
-                const effectiveStatus = (primaryInfo.status === 'testing' || activityInfo.status === 'testing')
-                    ? 'testing'
-                    : primaryInfo.status;
-
+            if (seatingBadge) {
                 const ensureSeatingIcon = (iconName) => {
                     let iconEl = seatingBadge.querySelector('iconify-icon');
                     if (!iconEl) {
@@ -676,30 +713,16 @@ export const ClassDropdown = {
                     }
                 };
 
+                const { status, icon, tooltip } = this._getSeatingBadgeState(cls);
                 seatingBadge.removeAttribute('title');
-                if (effectiveStatus === 'locked' || effectiveStatus === 'testing') {
-                    seatingBadge.className = `class-seating-badge is-${effectiveStatus}`;
-                    ensureSeatingIcon('solar:streets-map-point-bold');
-                    const formatPlan = (prefix, info) => {
-                        const label = info.shortLabel || (info.status === 'locked' ? 'Validé' : 'En test');
-                        const unplaced = info.unplaced > 0 ? ` (${info.unplaced} non placé${info.unplaced > 1 ? 's' : ''})` : '';
-                        return `${prefix} : ${label}${unplaced}`;
-                    };
-                    const seatingTooltip = (hasCourse && hasActivity)
-                        ? `${formatPlan('Cours', courseInfo)} · ${formatPlan('Activité', activityInfo)}`
-                        : formatPlan(hasCourse ? 'Plan de classe' : 'Plan d\'activité', primaryInfo);
-                    seatingBadge.setAttribute('data-tooltip', seatingTooltip);
-                    TooltipsUI?.updateTooltip?.(seatingBadge, seatingTooltip);
-                } else if (SeatingChartManager._isActive) {
-                    seatingBadge.className = 'class-seating-badge is-empty';
-                    ensureSeatingIcon('solar:streets-map-point-linear');
-                    const seatingTooltip = 'Plan de classe : À faire';
-                    seatingBadge.setAttribute('data-tooltip', seatingTooltip);
-                    TooltipsUI?.updateTooltip?.(seatingBadge, seatingTooltip);
-                } else {
-                    seatingBadge.className = 'class-seating-badge is-hidden';
+                seatingBadge.className = `class-seating-badge is-${status}`;
+                if (status === 'hidden') {
                     seatingBadge.removeAttribute('data-tooltip');
                     if (seatingBadge._tippy) seatingBadge._tippy.destroy();
+                } else {
+                    ensureSeatingIcon(icon);
+                    seatingBadge.setAttribute('data-tooltip', tooltip);
+                    TooltipsUI?.updateTooltip?.(seatingBadge, tooltip);
                 }
             }
         }
