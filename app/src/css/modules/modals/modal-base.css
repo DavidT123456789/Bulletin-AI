@@ -14,34 +14,40 @@
     justify-content: center;
 }
 
-.modal,
-.trombi-wizard-backdrop {
-    background: rgba(0, 0, 0, 0);
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
-    transition: background 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-        backdrop-filter 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-        -webkit-backdrop-filter 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    /* GPU optimization for backdrop-filter */
-    will-change: backdrop-filter;
+.modal {
+    background: transparent;
 }
 
-.modal.modal-visible,
-.trombi-wizard-modal.modal-visible .trombi-wizard-backdrop {
+.modal::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.modal::before,
+.trombi-wizard-backdrop {
     background: var(--modal-backdrop-bg);
     backdrop-filter: blur(var(--modal-backdrop-blur));
     -webkit-backdrop-filter: blur(var(--modal-backdrop-blur));
+    opacity: 0;
+    transition: opacity var(--modal-backdrop-enter-duration) var(--modal-enter-ease);
+}
+
+.modal.modal-visible::before,
+.trombi-wizard-modal.modal-visible .trombi-wizard-backdrop {
+    opacity: 1;
 }
 
 .modal-content {
     position: relative;
+    z-index: 1;
     padding: 0;
     width: var(--modal-shell-width, 90%);
     max-width: var(--modal-width);
     height: var(--modal-height, auto);
     max-height: var(--modal-max-height);
-    transform-style: preserve-3d;
-    backface-visibility: hidden;
 }
 
 .modal-content,
@@ -56,17 +62,23 @@
     /* Modern 2026 Apple / Material 3 Expressive 120Hz Animation */
     transform-origin: center center;
     opacity: 0;
-    transform: scale(0.95) translateY(10px);
-    transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-        transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
-        max-width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    /* GPU optimization - promote to own layer */
+    transform: translateY(8px) scale(0.975);
+    transition:
+        opacity var(--modal-enter-opacity-duration) ease-out,
+        transform var(--modal-enter-duration) var(--modal-enter-ease);
+}
+
+.modal:not(.modal-visible) .modal-content,
+.modal.modal-closing .modal-content,
+.trombi-wizard-modal:not(.modal-visible) .trombi-wizard-content,
+.trombi-wizard-modal.closing .trombi-wizard-content {
     will-change: transform, opacity;
 }
 
 .modal-content::after,
 .trombi-wizard-content::after,
-.import-hub-modal::after {
+.import-hub-modal::after,
+.sc-onboarding-hint::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -79,64 +91,59 @@
 .modal.modal-visible .modal-content,
 .trombi-wizard-modal.modal-visible .trombi-wizard-content {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: none;
 }
 
 /* Animation de fermeture - Spécificité augmentée pour avoir priorité sur modal-visible */
 .modal.modal-visible.modal-closing .modal-content,
 .trombi-wizard-modal.visible.closing .trombi-wizard-content {
     opacity: 0 !important;
-    transform: scale(0.96) translateY(6px) !important;
-    transition: opacity 0.2s cubic-bezier(0.2, 0, 0, 1),
-        transform 0.22s cubic-bezier(0.2, 0, 0, 1) !important;
+    transform: translateY(4px) scale(0.98) !important;
+    transition:
+        opacity var(--modal-exit-duration) var(--modal-exit-ease),
+        transform var(--modal-exit-duration) var(--modal-exit-ease) !important;
 }
 
 /* Backdrop fade out during closing */
-.modal.modal-closing,
+.modal.modal-closing::before,
 .trombi-wizard-modal.closing .trombi-wizard-backdrop {
-    background: rgba(0, 0, 0, 0) !important;
-    backdrop-filter: blur(0px) !important;
-    -webkit-backdrop-filter: blur(0px) !important;
-    transition: background 0.22s ease-out,
-        backdrop-filter 0.22s ease-out,
-        -webkit-backdrop-filter 0.22s ease-out !important;
+    opacity: 0 !important;
+    transition: opacity var(--modal-backdrop-exit-duration) var(--modal-exit-ease) !important;
 }
 
 /* Handoff inter-modales (Niveau 1 -> Niveau 1) et suspension sous l'aide contextuelle (?) :
    Masquage immédiat de la modale sortante/suspendue et maintien continu du backdrop sur l'entrante */
 .modal.modal-handoff-out,
-.modal.modal-suspended,
+.modal.modal-suspended {
+    pointer-events: none !important;
+}
+
+.modal.modal-handoff-out::before,
+.modal.modal-suspended::before,
 .trombi-wizard-modal.modal-handoff-out .trombi-wizard-backdrop,
 .trombi-wizard-modal.modal-suspended .trombi-wizard-backdrop,
 .modal.modal-handoff-out .modal-content,
+.modal.modal-visible.modal-handoff-out .modal-content,
 .modal.modal-suspended .modal-content,
 .trombi-wizard-modal.modal-handoff-out .trombi-wizard-content,
+.trombi-wizard-modal.visible.modal-handoff-out .trombi-wizard-content,
 .trombi-wizard-modal.modal-suspended .trombi-wizard-content {
     opacity: 0 !important;
-    background: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
     transition: none !important;
     pointer-events: none !important;
 }
 
-.modal.modal-handoff:not(.modal-closing),
+.modal.modal-handoff:not(.modal-closing)::before,
 .trombi-wizard-modal.modal-handoff:not(.closing) .trombi-wizard-backdrop {
-    background: var(--modal-backdrop-bg);
-    backdrop-filter: blur(var(--modal-backdrop-blur));
-    -webkit-backdrop-filter: blur(var(--modal-backdrop-blur));
+    opacity: 1;
     transition: none;
 }
 
 /* Superposition légère (Niveau 2 : confirmations / alertes sur une modale ouverte) :
    Voile d'assombrissement subtil sans doubler le backdrop-filter: blur GPU */
-.modal.modal-stacked-overlay {
+.modal.modal-stacked-overlay::before {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-}
-
-.modal.modal-stacked-overlay.modal-visible:not(.modal-closing),
-.modal.modal-stacked-overlay.modal-handoff:not(.modal-closing) {
     background: rgba(0, 0, 0, 0.35);
 }
 
@@ -462,7 +469,6 @@
     background: var(--modal-scene-bg, var(--bg-color));
     /* Scroll performance optimizations */
     contain: content;
-    transform: translateZ(0);
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
 }

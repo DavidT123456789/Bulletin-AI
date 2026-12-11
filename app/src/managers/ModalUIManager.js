@@ -426,17 +426,27 @@ export const ModalUI = {
             el.scrollTop = 0;
             FocusPanelManager.bindScrollAffordances?.(el);
         });
-        // Ajouter les classes pour déclencher l'animation Apple
-        const scheduleVisible = typeof requestAnimationFrame === 'function'
-            ? requestAnimationFrame
-            : (fn) => setTimeout(fn, 0);
-        const rafId = scheduleVisible(() => {
+        // Ajouter les classes pour déclencher l'animation Apple (double rAF pour garantir la frame initiale à opacity: 0)
+        const applyVisibleClasses = () => {
             this._animRafs.delete(modal);
             if (!modal.classList.contains('modal-closing') && !modal.classList.contains('closing')) {
                 modal.classList.add('modal-visible', 'show');
             }
-        });
-        this._animRafs.set(modal, rafId);
+        };
+        if (typeof requestAnimationFrame === 'function') {
+            const rafId1 = requestAnimationFrame(() => {
+                if (modal.classList.contains('modal-closing') || modal.classList.contains('closing')) {
+                    this._animRafs.delete(modal);
+                    return;
+                }
+                const rafId2 = requestAnimationFrame(applyVisibleClasses);
+                this._animRafs.set(modal, rafId2);
+            });
+            this._animRafs.set(modal, rafId1);
+        } else {
+            const timeoutId = setTimeout(applyVisibleClasses, 0);
+            this._animRafs.set(modal, timeoutId);
+        }
 
         // Accessibilité (WCAG 2.1) : ARIA
         modal.setAttribute('role', 'dialog');
@@ -627,7 +637,7 @@ export const ModalUI = {
                 }
                 this.activeModal = null;
             }
-        }, 250); // Durée de l'animation de fermeture
+        }, 200); // Durée alignée sur --modal-exit-duration (170ms + marge)
 
         this._animTimeouts.set(modal, timeoutId);
 

@@ -124,8 +124,7 @@ export const ClassDropdown = {
             clearTimeout(this._closeDropdownTimer);
         }
 
-        // Hide after animation
-        this._closeDropdownTimer = setTimeout(() => {
+        const finalizeClose = () => {
             this._closeDropdownTimer = null;
             if (!this._isDropdownOpen) {
                 DOM.classDropdown.style.display = 'none';
@@ -145,7 +144,15 @@ export const ClassDropdown = {
                     this._originalDropdownParent = null;
                 }
             }
-        }, 200);
+        };
+
+        if (options?.immediate) {
+            finalizeClose();
+            return;
+        }
+
+        // Hide after animation
+        this._closeDropdownTimer = setTimeout(finalizeClose, 200);
     },
 
     /**

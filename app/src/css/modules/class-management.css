@@ -117,7 +117,7 @@
 [data-theme="dark"] .class-dropdown-item.active .progress-count,
 [data-theme="dark"] .class-dropdown-item.active .class-note-badge,
 [data-theme="dark"] .class-management-item.active-switch:not(.editing) .class-note-badge {
-    background: var(--tonal-active-bg);
+    background: var(--tonal-hover-bg);
 }
 
 .class-chip.active .student-count-badge,
@@ -447,12 +447,6 @@
 .class-meta-sources iconify-icon {
     font-size: 0.85rem;
     opacity: 0.85;
-}
-
-.class-dropdown iconify-icon {
-    width: 1em;
-    height: 1em;
-    flex-shrink: 0;
 }
 
 .class-dropdown-item {
@@ -1012,8 +1006,11 @@ button.class-note-badge {
         padding-right: 5px;
     }
 
-    #classManagementModal .modal-body:is(.can-scroll-top, .can-scroll-bottom) {
+    /* Largeur constante via scrollbar-gutter : évite tout décalage de padding/retour à la ligne au premier scroll/mask */
+    #classManagementModal .modal-body {
+        margin-right: 2px;
         padding-right: 12px;
+        scrollbar-gutter: stable;
     }
 
     /* Largeur constante via scrollbar-gutter : évite toute boucle ResizeObserver ↔ retour à la ligne */
@@ -1109,17 +1106,6 @@ button.class-note-badge {
     to {
         opacity: 1;
         transform: translateX(0);
-    }
-}
-
-@keyframes slideOutRow {
-    to {
-        opacity: 0;
-        transform: translateX(20px);
-        height: 0;
-        padding: 0;
-        margin: 0;
-        overflow: hidden;
     }
 }
 
@@ -1521,6 +1507,7 @@ button.class-note-badge {
 @keyframes slideDownExpandRow {
     0% {
         opacity: 0;
+        min-height: 0;
         max-height: 0;
         padding-top: 0;
         padding-bottom: 0;
@@ -1529,7 +1516,8 @@ button.class-note-badge {
     }
     100% {
         opacity: 1;
-        max-height: 80px;
+        min-height: 64px;
+        max-height: 120px;
         padding-top: 12px;
         padding-bottom: 12px;
         transform: translateY(0);
@@ -1539,16 +1527,19 @@ button.class-note-badge {
 @keyframes slideUpCollapseRow {
     0% {
         opacity: 1;
-        max-height: 80px;
+        min-height: 64px;
+        max-height: 120px;
         padding-top: 12px;
         padding-bottom: 12px;
         transform: translateY(0);
     }
     100% {
         opacity: 0;
+        min-height: 0;
         max-height: 0;
         padding-top: 0;
         padding-bottom: 0;
+        border-bottom-width: 0;
         transform: translateY(-8px);
         overflow: hidden;
     }
@@ -1558,7 +1549,13 @@ button.class-note-badge {
     background: var(--surface-color);
     border-bottom: 1px solid var(--border-color);
     cursor: default;
-    animation: slideDownExpandRow 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: slideDownExpandRow 240ms var(--ease-spring) forwards;
+}
+
+.class-management-item.is-collapsing {
+    overflow: hidden;
+    pointer-events: none;
+    animation: slideUpCollapseRow 220ms var(--ease-spring) forwards;
 }
 
 .class-management-item.creating-class-row:hover {
@@ -1721,33 +1718,36 @@ button.class-note-badge {
 @keyframes classItemCreatedEnter {
     0% {
         opacity: 0;
+        min-height: 0;
         max-height: 0;
         padding-top: 0;
         padding-bottom: 0;
         transform: translateY(-8px) scale(0.99);
-        filter: brightness(1.2);
+        box-shadow: inset 0 0 0 999px var(--row-spotlight-bg-peak);
     }
     40% {
         opacity: 1;
-        max-height: 80px;
+        min-height: 64px;
+        max-height: 120px;
         padding-top: 12px;
         padding-bottom: 12px;
         transform: translateY(0) scale(1);
-        filter: brightness(1.15);
+        box-shadow: inset 0 0 0 999px var(--row-spotlight-bg-peak);
     }
     100% {
         opacity: 1;
-        max-height: 80px;
+        min-height: 64px;
+        max-height: 120px;
         padding-top: 12px;
         padding-bottom: 12px;
         transform: translateY(0) scale(1);
-        filter: brightness(1);
+        box-shadow: inset 0 0 0 999px transparent;
     }
 }
 
 .class-management-item.class-item-just-created {
     overflow: hidden;
-    animation: classItemCreatedEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: classItemCreatedEnter 550ms var(--ease-spring);
 }
 
 /* ====================================================================

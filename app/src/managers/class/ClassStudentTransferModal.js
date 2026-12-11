@@ -89,7 +89,7 @@ export const ClassStudentTransferModal = {
         };
 
         const modalEl = document.createElement('div');
-        modalEl.className = 'modal modal-small';
+        modalEl.className = 'modal';
         modalEl.id = 'moveStudentModal';
         modalEl.innerHTML = `
             <div class="modal-content modal-content-confirm move-student-modal-content">

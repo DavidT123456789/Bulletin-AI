@@ -591,6 +591,44 @@ describe('ClassUIManager - Modale Mes classes (UX/UI)', () => {
         expect(renderedIds).toEqual([class51.id, class52.id, class41.id]);
         expect(userSettings.academic.classesSortDirection).toBe('asc');
     });
+
+    it('devrait remplir la liste, le sous-titre et scoper initTooltips sur la modale avant openModal puis sur modalBody lors des rafraîchissements', () => {
+        ClassManager.createClass('5 1', '2026-2027');
+        ClassManager.createClass('4 1', '2026-2027');
+        const originalUi = ClassUIManager._ui;
+        let subtitleAtOpen = null;
+        let rowCountAtOpen = 0;
+
+        const initTooltipsMock = vi.fn();
+        const openModalMock = vi.fn((modalEl) => {
+            subtitleAtOpen = modalEl.querySelector('.modal-subtitle')?.textContent;
+            rowCountAtOpen = modalEl.querySelectorAll('.class-management-item').length;
+        });
+
+        ClassUIManager._ui = {
+            initTooltips: initTooltipsMock,
+            openModal: openModalMock,
+            closeModal: vi.fn()
+        };
+
+        try {
+            ClassUIManager.showManageClassesModal();
+            const modal = document.getElementById('classManagementModal');
+            const modalBody = modal.querySelector('.modal-body');
+
+            expect(openModalMock).toHaveBeenCalledTimes(1);
+            expect(subtitleAtOpen).toBe('2 classes • 0 élève • 2026-2027');
+            expect(rowCountAtOpen).toBe(2);
+            expect(initTooltipsMock).toHaveBeenCalledTimes(1);
+            expect(initTooltipsMock).toHaveBeenNthCalledWith(1, modal);
+
+            modal.querySelector('#sortClassesPedagogicalBtn')?.click();
+            expect(initTooltipsMock).toHaveBeenCalledTimes(2);
+            expect(initTooltipsMock).toHaveBeenNthCalledWith(2, modalBody);
+        } finally {
+            ClassUIManager._ui = originalUi;
+        }
+    });
 });
 
 describe('ClassUIManager - Cycle d\'ouverture/fermeture du dropdown et isolation des tooltips', () => {
@@ -659,6 +697,20 @@ describe('ClassUIManager - Cycle d\'ouverture/fermeture du dropdown et isolation
 
         expect(initSpy).toHaveBeenCalledWith(DOM.classDropdown);
         initSpy.mockRestore();
+    });
+
+    it('devrait masquer et rapatrier immédiatement le dropdown avec closeDropdown({ immediate: true })', () => {
+        const headerWrapper = document.getElementById('headerWrapper');
+        ClassManager.createClass('3 1');
+
+        ClassUIManager.openDropdown();
+        expect(DOM.classDropdown.parentElement).toBe(document.body);
+        expect(DOM.classDropdown.style.display).toBe('block');
+
+        ClassUIManager.closeDropdown({ immediate: true });
+        expect(ClassUIManager._isDropdownOpen).toBe(false);
+        expect(DOM.classDropdown.style.display).toBe('none');
+        expect(DOM.classDropdown.parentElement).toBe(headerWrapper);
     });
 
     it('devrait mettre à jour les items et icônes en place sans détruire le DOM lors des appels successifs à renderClassList / openDropdown', async () => {

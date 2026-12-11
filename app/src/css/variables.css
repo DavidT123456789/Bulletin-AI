@@ -64,6 +64,7 @@
     --glass-base-bg: rgba(245, 245, 245, 0.82);
     --glass-base-border: rgba(0, 0, 0, 0.08);
     --glass-base-blur: 24px;
+    --header-glass-bg: rgba(255, 255, 255, 0.85);
 
     /* Niveau 2 : Surface (Cartes interactions) */
     --glass-surface-bg: rgba(255, 255, 255, 0.85);
@@ -369,6 +370,13 @@
     /* --- Modal System Tokens (Core Foundation) --- */
     --modal-backdrop-bg: rgba(0, 0, 0, 0.5);
     --modal-backdrop-blur: 8px;
+    --modal-enter-duration: 260ms;
+    --modal-enter-opacity-duration: 180ms;
+    --modal-exit-duration: 170ms;
+    --modal-backdrop-enter-duration: 220ms;
+    --modal-backdrop-exit-duration: 170ms;
+    --modal-enter-ease: var(--ease-spring);
+    --modal-exit-ease: cubic-bezier(0.2, 0, 0, 1);
     --modal-bg: var(--surface-color);
     --modal-scene-bg: #f3f3f3;
     --modal-radius: var(--radius-lg);
@@ -550,6 +558,7 @@
     --glass-base-bg: rgba(12, 12, 13, 0.7);
     /* Obsidian 950 */
     --glass-base-border: rgba(255, 255, 255, 0.06);
+    --header-glass-bg: rgba(25, 25, 26, 0.82);
 
     --glass-surface-bg: rgba(23, 23, 24, 0.75);
     /* Obsidian 900 */

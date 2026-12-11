@@ -805,7 +805,7 @@ export const SeatingMobileSheet = {
             const groupButtonsHtml = sourceIds.map((gid, idx) => {
                 const gName = sourceNames[idx] || Utils.getCurrentClassName(gid) || 'Groupe';
                 return `
-                    <button type="button" class="sc-onboarding-btn secondary" data-switch-group-id="${Utils.escapeHtml(gid)}">
+                    <button type="button" class="btn btn-secondary sc-onboarding-cta" data-switch-group-id="${Utils.escapeHtml(gid)}">
                         <iconify-icon icon="solar:users-group-rounded-linear"></iconify-icon>
                         <span>Ouvrir ${Utils.escapeHtml(gName)}</span>
                     </button>
@@ -827,7 +827,7 @@ export const SeatingMobileSheet = {
                     <div class="sc-hint-subtitle">Formez des binômes, îlots de 3 ou groupes de 4 par poste.</div>
                 </div>
                 <div class="sc-onboarding-actions">
-                    <button type="button" class="sc-onboarding-btn secondary" id="scHintActivityPlaceBtn">
+                    <button type="button" class="btn btn-secondary sc-onboarding-cta" id="scHintActivityPlaceBtn">
                         <iconify-icon icon="solar:magic-stick-3-linear"></iconify-icon>
                         <span>Former des binômes ou îlots</span>
                     </button>
@@ -861,7 +861,7 @@ export const SeatingMobileSheet = {
                 </div>
                 ${capacityWarningHTML}
                 <div class="sc-onboarding-actions">
-                    <button type="button" class="sc-onboarding-btn secondary" id="scHintAutoBtn">
+                    <button type="button" class="btn btn-secondary sc-onboarding-cta" id="scHintAutoBtn">
                         <iconify-icon icon="solar:magic-stick-3-linear"></iconify-icon>
                         <span>Placer automatiquement</span>
                     </button>

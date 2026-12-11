@@ -79,6 +79,17 @@ button {
     font-family: inherit;
 }
 
+/* Réserve une boîte 1em×1em avant l'hydratation asynchrone du Shadow DOM d'iconify-icon (zéro CLS) */
+iconify-icon {
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+}
+
+iconify-icon[icon^="logos:"] {
+    width: auto;
+}
+
 h1,
 h2,
 h3,

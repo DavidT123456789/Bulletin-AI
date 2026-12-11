@@ -7,25 +7,32 @@
 .import-hub-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0);
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
     z-index: var(--z-modal);
     visibility: hidden;
     pointer-events: none;
-    transition: background 0.22s ease-out,
-        backdrop-filter 0.22s ease-out,
-        -webkit-backdrop-filter 0.22s ease-out,
-        visibility 0s linear 0.22s;
-    will-change: backdrop-filter;
+    transition: visibility 0s linear var(--modal-backdrop-exit-duration);
+}
+
+.import-hub-backdrop::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--modal-backdrop-bg);
+    backdrop-filter: blur(var(--modal-backdrop-blur));
+    -webkit-backdrop-filter: blur(var(--modal-backdrop-blur));
+    opacity: 0;
+    transition: opacity var(--modal-backdrop-exit-duration) var(--modal-exit-ease);
 }
 
 .import-hub-backdrop.is-handing-off {
     z-index: var(--z-modal-backdrop);
-    transition: background 0.12s ease-out,
-        backdrop-filter 0.12s ease-out,
-        -webkit-backdrop-filter 0.12s ease-out,
-        visibility 0s linear 0.12s;
+    transition: visibility 0s linear 0.12s;
+}
+
+.import-hub-backdrop.is-handing-off::before {
+    transition: opacity 0.12s ease-out;
 }
 
 .import-hub-backdrop.is-handing-off .import-hub-modal {
@@ -36,15 +43,14 @@
 }
 
 .import-hub-backdrop.active {
-    background: var(--modal-backdrop-bg);
-    backdrop-filter: blur(var(--modal-backdrop-blur));
-    -webkit-backdrop-filter: blur(var(--modal-backdrop-blur));
     visibility: visible;
     pointer-events: auto;
-    transition: background 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-        backdrop-filter 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-        -webkit-backdrop-filter 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-        visibility 0s linear 0s;
+    transition: visibility 0s linear 0s;
+}
+
+.import-hub-backdrop.active::before {
+    opacity: 1;
+    transition: opacity var(--modal-backdrop-enter-duration) var(--modal-enter-ease);
 }
 
 /* === MODAL CONTAINER === */
@@ -52,7 +58,7 @@
     position: fixed;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, calc(-50% + 10px)) scale(0.95);
+    transform: translate(-50%, calc(-50% + 8px)) scale(0.975);
     width: 90vw;
     max-width: 680px;
     background: var(--modal-bg);
@@ -62,9 +68,9 @@
     z-index: 1;
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.2s cubic-bezier(0.2, 0, 0, 1),
-        transform 0.22s cubic-bezier(0.2, 0, 0, 1),
-        visibility 0s linear 0.22s;
+    transition: opacity var(--modal-exit-duration) var(--modal-exit-ease),
+        transform var(--modal-exit-duration) var(--modal-exit-ease),
+        visibility 0s linear var(--modal-exit-duration);
     overflow: hidden;
     will-change: transform, opacity;
 }
@@ -73,8 +79,9 @@
     opacity: 1;
     visibility: visible;
     transform: translate(-50%, -50%) scale(1);
-    transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-        transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+    will-change: auto;
+    transition: opacity var(--modal-enter-opacity-duration) ease-out,
+        transform var(--modal-enter-duration) var(--modal-enter-ease),
         visibility 0s linear 0s;
 }
 

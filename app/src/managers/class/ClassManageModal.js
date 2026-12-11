@@ -29,11 +29,8 @@ export const ClassManageModal = {
             existingModal.remove();
         }
 
-        const classes = ClassManager.getAllClasses();
-        const initialStudentsLabel = Utils.formatUniqueStudentsLabel(appState.generatedResults, classes);
-
         const modalEl = document.createElement('div');
-        modalEl.className = 'modal modal-small';
+        modalEl.className = 'modal';
         modalEl.id = 'classManagementModal';
         modalEl.innerHTML = `
             <div class="modal-content">
@@ -42,7 +39,7 @@ export const ClassManageModal = {
                         <span class="modal-title-icon"><iconify-icon icon="solar:layers-linear"></iconify-icon></span>
                         <div class="modal-title-text-col">
                             <h2 class="modal-title-main">Mes classes</h2>
-                            <span class="modal-subtitle">${classes.length} classe${classes.length > 1 ? 's' : ''} • ${initialStudentsLabel}</span>
+                            <span class="modal-subtitle"></span>
                         </div>
                     </div>
                     <div class="modal-header-actions">
@@ -71,13 +68,8 @@ export const ClassManageModal = {
         document.body.appendChild(ghostImg);
 
         const cleanupGhost = () => ghostImg.remove();
-        modalEl.addEventListener('close', cleanupGhost, { once: true });
 
         document.body.appendChild(modalEl);
-        this._ui?.openModal(modalEl, {
-            onClose: cleanupGhost,
-            onClosed: () => modalEl.remove()
-        });
 
         const closeModal = () => {
             this._ui?.closeModal(modalEl);
@@ -193,14 +185,14 @@ export const ClassManageModal = {
 
             const removeRow = () => {
                 TooltipsUI?.cleanupTooltipsIn?.(row);
-                row.style.animation = 'slideUpCollapseRow 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards';
+                row.classList.add('is-collapsing');
                 setTimeout(() => {
                     row.remove();
                     if (emptyEl && !modalEl.querySelector('.class-management-item')) {
                         emptyEl.style.display = '';
                     }
                     updateModalScroll();
-                }, 200);
+                }, 220);
             };
 
             input.oninput = () => {
@@ -241,11 +233,11 @@ export const ClassManageModal = {
                         setInlineConfirmDisabled(confirmBtn, false);
                         confirmBtn.innerHTML = '<iconify-icon icon="ph:check-bold"></iconify-icon>';
                         TooltipsUI?.cleanupTooltipsIn?.(row);
-                        row.style.animation = 'slideUpCollapseRow 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards';
+                        row.classList.add('is-collapsing');
                         setTimeout(() => {
                             row.remove();
                             refreshList(newClass.id);
-                        }, 200);
+                        }, 220);
                         return;
                     }
                 } catch {
@@ -562,7 +554,7 @@ export const ClassManageModal = {
                         cancelBtn.disabled = true;
                         confirmBtn.disabled = true;
                         row.onkeydown = null;
-                        row.style.animation = 'slideOutRow 0.3s ease-out forwards';
+                        row.classList.add('is-collapsing');
 
                         setTimeout(async () => {
                             await this.handleDeleteClass(classId);
@@ -571,17 +563,16 @@ export const ClassManageModal = {
 
                             const remainingClasses = ClassManager.getAllClasses();
                             if (remainingClasses.length === 0) {
-                                this._ui?.closeModal(modalEl);
-                                cleanupGhost();
-                                setTimeout(() => {
-                                    modalEl.remove();
-                                    this.openDropdown();
-                                    setTimeout(() => this.showNewClassPrompt(), 100);
-                                }, 300);
+                                this._ui?.closeModal(modalEl, {
+                                    onClosed: () => {
+                                        this.openDropdown();
+                                        setTimeout(() => this.showNewClassPrompt(), 100);
+                                    }
+                                });
                             } else {
                                 refreshList();
                             }
-                        }, 280);
+                        }, 220);
                     };
                 });
             };
@@ -634,8 +625,6 @@ export const ClassManageModal = {
                         if (row.classList.contains('editing')) return;
                         const classId = row.dataset.classId;
                         this._ui?.closeModal(modalEl);
-                        cleanupGhost();
-                        setTimeout(() => modalEl.remove(), 300);
                         if (classId && classId !== appState.currentClassId) {
                             await this.handleClassSwitch(classId);
                         }
@@ -896,7 +885,7 @@ export const ClassManageModal = {
         };
 
         // Render function to dynamically update the list
-        const refreshList = (highlightClassId = null) => {
+        const refreshList = (highlightClassId = null, { skipScrollUpdate = false, tooltipScope = modalBody } = {}) => {
             let currentClasses = [...ClassManager.getAllClasses()];
             if (!userSettings.academic?.classesCustomOrder) {
                 const sortDirection = userSettings.academic?.classesSortDirection || 'asc';
@@ -1038,8 +1027,8 @@ export const ClassManageModal = {
 
             bindListEvents();
 
-            // Initialiser les tooltips pour les nouveaux éléments
-            this._ui?.initTooltips?.();
+            // Initialiser les tooltips uniquement dans le périmètre modifié
+            this._ui?.initTooltips?.(tooltipScope);
 
             if (highlightClassId) {
                 const newItem = modalEl.querySelector(`.class-management-item[data-class-id="${highlightClassId}"]`);
@@ -1050,11 +1039,20 @@ export const ClassManageModal = {
                     }, 800);
                 }
             }
-            updateModalScroll();
+            if (!skipScrollUpdate) {
+                updateModalScroll();
+            }
         };
 
-        // Initial render & scroll to active class
-        refreshList();
+        // Initial render before opening so header subtitle, rows and tooltips are ready before first paint
+        refreshList(null, { skipScrollUpdate: true, tooltipScope: modalEl });
+        this._ui?.openModal(modalEl, {
+            onClose: () => {
+                cleanupGhost();
+                TooltipsUI?.cleanupTooltipsIn?.(modalEl);
+            },
+            onClosed: () => modalEl.remove()
+        });
         modalEl.querySelector('.class-management-item.active-switch')?.scrollIntoView?.({ block: 'nearest' });
         updateModalScroll();
     }

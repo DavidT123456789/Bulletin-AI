@@ -1097,13 +1097,11 @@ body.sc-drag-over-sidebar .sc-touch-ghost {
     flex-direction: column;
     align-items: center;
     gap: 16px;
-    padding: 24px;
-    border-radius: var(--radius-xl, 16px);
-    background: rgba(var(--surface-color-rgb), 0.88);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--glass-surface-border, rgba(255, 255, 255, 0.4));
-    box-shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(0, 0, 0, 0.04);
+    padding: var(--space-6);
+    border-radius: var(--modal-radius);
+    background: var(--modal-bg);
+    border: var(--modal-border);
+    box-shadow: var(--modal-shadow);
     pointer-events: auto;
     cursor: default;
     user-select: none;
@@ -1111,12 +1109,6 @@ body.sc-drag-over-sidebar .sc-touch-ghost {
     transition: opacity 0.3s, transform 0.3s;
     width: min(344px, calc(100% - 32px));
     text-align: center;
-}
-
-[data-theme="dark"] .sc-onboarding-hint {
-    background: rgba(var(--surface-color-rgb), 0.88);
-    border-color: var(--border-color-strong);
-    box-shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.5), 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 
 #seatingChartView[data-locked="true"]:not([data-virtual="true"]) .sc-onboarding-hint {
@@ -1274,16 +1266,16 @@ body.sc-drag-over-sidebar .sc-touch-ghost {
 }
 
 .sc-hint-title {
-    font-size: 1rem;
+    font-size: 1.05rem;
     font-weight: 600;
     color: var(--text-primary);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
 }
 
 .sc-hint-subtitle {
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     color: var(--text-secondary);
-    line-height: 1.4;
+    line-height: 1.45;
 }
 
 .sc-onboarding-actions {
@@ -1293,18 +1285,44 @@ body.sc-drag-over-sidebar .sc-touch-ghost {
     width: 100%;
 }
 
+.sc-onboarding-hint .sc-onboarding-cta {
+    width: auto;
+    align-self: center;
+    max-width: 100%;
+    white-space: nowrap;
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+[data-theme="dark"] .sc-onboarding-hint .btn-secondary.sc-onboarding-cta {
+    background: var(--seated-pill-bg);
+    box-shadow: var(--seated-pill-shadow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    [data-theme="dark"] .sc-onboarding-hint .btn-secondary.sc-onboarding-cta:hover {
+        background: var(--seated-pill-hover-bg);
+        box-shadow: var(--seated-pill-hover-shadow);
+    }
+}
+
+[data-theme="dark"] .sc-onboarding-hint .btn-secondary.sc-onboarding-cta:active {
+    background: var(--tonal-active-bg);
+    box-shadow: var(--seated-pill-shadow);
+}
+
 .sc-onboarding-btn {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     padding: 10px 16px;
-    border-radius: var(--radius-md, 8px);
+    border-radius: var(--radius-pill);
     font-size: 0.82rem;
-    font-weight: 600;
+    font-weight: 500;
     border: none;
     cursor: pointer;
-    transition: background-color 0.2s var(--ease-spring), color 0.2s var(--ease-spring), transform 0.2s var(--ease-spring), opacity 0.2s var(--ease-spring);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
     width: 100%;
     outline: none;
     white-space: nowrap;
@@ -1313,43 +1331,6 @@ body.sc-drag-over-sidebar .sc-touch-ghost {
 .sc-onboarding-btn:focus-visible {
     outline: 2px solid var(--text-secondary);
     outline-offset: 2px;
-}
-
-.sc-onboarding-btn.primary {
-    background: var(--primary-color);
-    color: var(--text-on-primary);
-}
-
-@media (hover: hover) {
-    .sc-onboarding-btn.primary:hover {
-        background-color: var(--primary-btn-hover);
-        box-shadow: var(--shadow-sm);
-    }
-}
-
-.sc-onboarding-btn.secondary {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    border: 1px solid var(--border-color);
-}
-
-[data-theme="dark"] .sc-onboarding-btn.secondary {
-    background: var(--bg-tertiary);
-    border-color: var(--border-color-strong);
-}
-
-@media (hover: hover) {
-    .sc-onboarding-btn.secondary:hover {
-        background: var(--bg-tertiary);
-        color: var(--text-primary);
-        border-color: var(--border-color-hover);
-        box-shadow: var(--shadow-sm);
-    }
-
-    [data-theme="dark"] .sc-onboarding-btn.secondary:hover {
-        background: var(--item-hover-bg-elevated);
-        border-color: var(--border-color-hover);
-    }
 }
 
 .sc-onboarding-btn.text-only {
@@ -1362,12 +1343,10 @@ body.sc-drag-over-sidebar .sc-touch-ghost {
     margin-top: 2px;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
     .sc-onboarding-btn.text-only:hover {
         color: var(--text-primary);
-        background: transparent;
-        transform: none;
-        box-shadow: none;
+        background: var(--item-hover-bg);
     }
 }
 
@@ -1450,11 +1429,18 @@ body.sc-drag-over-sidebar .sc-touch-ghost {
 
 .sc-onboarding-footer-links .sc-onboarding-btn.text-only {
     width: auto;
-    padding: 6px 6px;
+    padding: 6px 10px;
     margin-top: 0;
     font-size: 0.78rem;
     gap: 5px;
     white-space: nowrap;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+    .sc-onboarding-cta,
+    .sc-onboarding-btn.text-only {
+        min-height: 44px;
+    }
 }
 
 .sc-onboarding-footer-links .sc-onboarding-btn.text-only iconify-icon {

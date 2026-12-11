@@ -188,7 +188,7 @@ body:has(#headerGenWrapper.open) .header :is(.header-left, #scFloatingSearch, .h
    en-tête (header) - Effet transparence moderne
    ==================================================================== */
 .header {
-    --header-trigger-elevated-bg: var(--surface-color);
+    --header-trigger-elevated-bg: var(--seated-pill-bg);
     --header-trigger-press-bg: var(--item-hover-bg);
     flex-shrink: 0;
     /* Fixed height across all breakpoints for consistency */
@@ -206,7 +206,6 @@ body:has(#headerGenWrapper.open) .header :is(.header-left, #scFloatingSearch, .h
 }
 
 [data-theme="dark"] .header {
-    --header-trigger-elevated-bg: var(--item-hover-bg);
     --header-trigger-press-bg: var(--item-active-bg);
 }
 
@@ -219,7 +218,7 @@ body:has(#headerGenWrapper.open) .header :is(.header-left, #scFloatingSearch, .h
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: rgba(var(--surface-color-rgb), 0.8);
+    background: var(--header-glass-bg);
     backdrop-filter: blur(var(--glass-base-blur));
     -webkit-backdrop-filter: blur(var(--glass-base-blur));
     border-bottom: 1px solid var(--border-color);
@@ -239,7 +238,7 @@ body:has(#headerGenWrapper.open) .header :is(.header-left, #scFloatingSearch, .h
     object-fit: contain;
 }
 
-/* Header en mode sombre - Géré automatiquement via var(--surface-color-rgb) */
+/* Header en mode sombre - Géré automatiquement via var(--header-glass-bg) */
 
 /* --- Zone Gauche : Contexte & Scope des données (Classe + Période) --- */
 .header-left {
@@ -287,7 +286,7 @@ body:has(#headerGenWrapper.open) .header :is(.header-left, #scFloatingSearch, .h
     align-items: center;
     gap: 8px;
     background-color: transparent;
-    border: 1px solid transparent;
+    border: none;
     border-radius: var(--radius-pill);
     padding: 0 12px;
     height: 38px;
@@ -436,7 +435,7 @@ body:has(#headerGenWrapper.open) .header :is(.header-left, #scFloatingSearch, .h
     .menu-btn:hover {
         background-color: var(--header-trigger-elevated-bg);
         color: var(--text-primary);
-        box-shadow: var(--shadow-elevation);
+        box-shadow: var(--seated-pill-shadow);
     }
 }
 
@@ -447,7 +446,7 @@ body:has(#headerGenWrapper.open) .header :is(.header-left, #scFloatingSearch, .h
 .menu-btn.active {
     background-color: var(--header-trigger-elevated-bg);
     color: var(--text-primary);
-    box-shadow: var(--shadow-elevation);
+    box-shadow: var(--seated-pill-shadow);
 }
 
 .header-context-chip:active,

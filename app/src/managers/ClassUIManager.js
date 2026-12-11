@@ -77,7 +77,7 @@ export const ClassUIManager = {
         // Manage classes button
         DOM.manageClassesBtn?.addEventListener('click', (e) => {
             e.stopPropagation();
-            this.closeDropdown();
+            this.closeDropdown({ immediate: true });
             this.showManageClassesModal();
         });
 

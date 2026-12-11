@@ -109,6 +109,7 @@
         max-height: calc(100dvh - 32px);
         border-radius: var(--modal-radius);
         border: var(--modal-border);
+        transform: translateY(8px) scale(0.975);
     }
 
     .modal-content:where(
@@ -122,12 +123,21 @@
 
     .modal.modal-visible .modal-content,
     .trombi-wizard-modal.modal-visible .trombi-wizard-content {
-        transform: translateY(0);
+        transform: none;
     }
 
     .modal.modal-visible.modal-closing .modal-content,
     .trombi-wizard-modal.visible.closing .trombi-wizard-content {
         transform: translateY(16px) !important;
+    }
+
+    .modal.modal-visible.modal-closing .modal-content:where(
+        .modal-alert-ios,
+        .modal-content-confirm,
+        .modal-content-backup-import
+    ),
+    .modal:where(#classManagementModal, #welcomeModal, .modal-prompt-preview).modal-visible.modal-closing > .modal-content {
+        transform: translateY(4px) scale(0.98) !important;
     }
 
     .modal-header {
