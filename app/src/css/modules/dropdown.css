@@ -98,6 +98,8 @@
 .trombi-student-popover,
 .history-popover {
     background: var(--dropdown-bg);
+    backdrop-filter: var(--dropdown-backdrop-filter);
+    -webkit-backdrop-filter: var(--dropdown-backdrop-filter);
     border: var(--dropdown-border);
     border-radius: var(--dropdown-radius);
     box-shadow: var(--dropdown-shadow);

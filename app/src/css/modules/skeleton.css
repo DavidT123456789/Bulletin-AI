@@ -359,7 +359,7 @@
 }
 
 [data-theme="dark"] .generating-badge.pending {
-    background: var(--dropdown-bg);
+    background: color-mix(in srgb, var(--surface-1) 50%, var(--surface-2));
     border-color: var(--border-default);
     color: var(--text-secondary);
 }
