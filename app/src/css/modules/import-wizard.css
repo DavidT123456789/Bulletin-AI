@@ -1241,7 +1241,7 @@
 
 .import-wizard-modal .table-scroll-wrapper::-webkit-scrollbar-thumb,
 .wizard-guide-panel::-webkit-scrollbar-thumb {
-    background-color: var(--border-color-strong);
+    background-color: var(--scrollbar-thumb-bg);
     border-radius: var(--radius-xs);
 }
 

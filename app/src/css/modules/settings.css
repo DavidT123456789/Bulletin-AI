@@ -1338,6 +1338,7 @@
     background: var(--surface-color);
     border: none;
     border-radius: var(--radius-md);
+    box-shadow: var(--grouped-card-shadow);
     padding: 0 18px;
     display: flex;
     flex-direction: column;

@@ -1149,7 +1149,7 @@ button.class-note-badge {
     border-radius: var(--radius-md);
     padding: 0;
     gap: 0;
-    box-shadow: none;
+    box-shadow: var(--grouped-card-shadow);
     position: relative;
     overflow: visible; /* Prevent elevated shadow clipping during drag */
 }
@@ -1211,8 +1211,12 @@ button.class-note-badge {
     cursor: grab;
     border-radius: 50%;
     transition: all var(--transition-fast);
-    opacity: 0.4;
+    opacity: 0.56;
     font-size: 1.05rem;
+}
+
+[data-theme="dark"] .class-drag-handle {
+    opacity: 0.4;
 }
 
 .class-management-item:hover .class-drag-handle {
@@ -1302,6 +1306,10 @@ button.class-note-badge {
 
 @media (hover: hover) and (pointer: fine) {
     .class-management-actions {
+        opacity: 0.62;
+    }
+
+    [data-theme="dark"] .class-management-actions {
         opacity: 0.42;
     }
 

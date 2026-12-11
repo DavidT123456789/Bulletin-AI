@@ -126,7 +126,7 @@ a.btn-secondary:hover {
 @supports not selector(::-webkit-scrollbar) {
     * {
         scrollbar-width: thin;
-        scrollbar-color: var(--border-color-strong) transparent;
+        scrollbar-color: var(--scrollbar-thumb-bg) transparent;
     }
 }
 
@@ -141,7 +141,7 @@ a.btn-secondary:hover {
 }
 
 ::-webkit-scrollbar-thumb {
-    background-color: var(--border-color-strong);
+    background-color: var(--scrollbar-thumb-bg);
     border-radius: var(--radius-pill);
 }
 
