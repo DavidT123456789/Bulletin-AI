@@ -431,13 +431,8 @@
     margin: 0;
 }
 
-/* Bouton d'action en en-tête de carte (surface mate surélevée, harmonisée avec .filter-close-btn) */
+/* Bouton d'action en en-tête de carte (bouton posé satiné, mutualisé avec .sc-desk via --seated-pill-*) */
 .stat-card-action-btn {
-    --action-pill-bg: var(--surface-color);
-    --action-pill-border: color-mix(in srgb, var(--surface-color), var(--text-primary) 15%);
-    --action-pill-hover-bg: var(--bg-secondary);
-    --action-pill-hover-border: color-mix(in srgb, var(--surface-color), var(--text-primary) 24%);
-    --action-pill-shadow: var(--shadow-sm);
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -446,9 +441,9 @@
     padding: 0 7px 0 9px;
     box-sizing: border-box;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--action-pill-border);
-    background: var(--action-pill-bg);
-    box-shadow: var(--action-pill-shadow);
+    border: none;
+    background: var(--seated-pill-bg);
+    box-shadow: var(--seated-pill-shadow);
     color: var(--text-secondary);
     font-family: var(--font-sans);
     font-size: 0.7rem;
@@ -460,18 +455,9 @@
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     transition: background-color var(--transition-fast),
-                border-color var(--transition-fast),
-                box-shadow var(--transition-fast),
+                box-shadow 0.18s var(--ease-material),
                 color var(--transition-fast),
                 transform var(--transition-fast);
-}
-
-[data-theme="dark"] .stat-card-action-btn {
-    --action-pill-bg: color-mix(in srgb, var(--bg-tertiary), var(--text-primary) 6%);
-    --action-pill-border: color-mix(in srgb, var(--bg-tertiary), var(--text-primary) 13%);
-    --action-pill-hover-bg: color-mix(in srgb, var(--bg-tertiary), var(--text-primary) 13%);
-    --action-pill-hover-border: color-mix(in srgb, var(--bg-tertiary), var(--text-primary) 22%);
-    --action-pill-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .stat-card-action-btn .stat-card-action-icon {
@@ -494,8 +480,8 @@
 
 @media (hover: hover) and (pointer: fine) {
     .stat-card-action-btn:hover {
-        background: var(--action-pill-hover-bg);
-        border-color: var(--action-pill-hover-border);
+        background: var(--seated-pill-hover-bg);
+        box-shadow: var(--seated-pill-hover-shadow);
         color: var(--text-primary);
     }
 
@@ -506,8 +492,7 @@
 }
 
 .stat-card-action-btn:active {
-    background: var(--action-pill-hover-bg);
-    border-color: var(--action-pill-hover-border);
+    background: var(--seated-pill-hover-bg);
     box-shadow: none;
     color: var(--text-primary);
     transform: scale(0.96);

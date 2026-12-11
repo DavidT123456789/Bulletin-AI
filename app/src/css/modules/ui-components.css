@@ -887,6 +887,7 @@
     -webkit-backdrop-filter: blur(var(--hud-blur)) saturate(180%);
     border: var(--floating-capsule-border);
     box-shadow: var(--floating-capsule-shadow);
+    transition: box-shadow 0.18s var(--ease-material);
 }
 
 .ui-floating-capsule .ui-floating-capsule-btn {
@@ -925,6 +926,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+    .ui-floating-capsule:hover {
+        box-shadow: var(--floating-capsule-hover-shadow);
+    }
+
     .ui-floating-capsule .ui-floating-capsule-btn:not(:disabled):not(.disabled):hover {
         background: var(--tonal-hover-bg);
         color: var(--text-primary);

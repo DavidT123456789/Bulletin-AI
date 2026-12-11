@@ -126,7 +126,7 @@
 .ui-segmented-control:not(:has(.ui-glider)) input[type="radio"]:checked + .ui-segment,
 .ui-segmented-control:not(:has(.ui-glider)) .ui-segment.active {
     background: var(--surface-color);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.09);
 }
 
 /* By default, managed by JS (width and transform) for variable width segments */
@@ -175,8 +175,13 @@
 [data-theme="dark"] .ui-glider,
 [data-theme="dark"] .ui-segmented-control:not(:has(.ui-glider)) input[type="radio"]:checked + .ui-segment,
 [data-theme="dark"] .ui-segmented-control:not(:has(.ui-glider)) .ui-segment.active {
-    background: color-mix(in srgb, var(--bg-tertiary) 92%, var(--text-primary) 8%);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.36), 0 1px 1px rgba(0, 0, 0, 0.22);
+    background: color-mix(in srgb, var(--bg-tertiary) 95%, var(--text-primary) 5%);
+    box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+        inset 0 -1px 0 0 rgba(0, 0, 0, 0.16),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.025),
+        0 2px 6px rgba(0, 0, 0, 0.40),
+        0 1px 2px rgba(0, 0, 0, 0.28);
     border: none;
 }
 

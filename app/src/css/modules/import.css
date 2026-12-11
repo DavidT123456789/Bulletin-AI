@@ -266,7 +266,6 @@
 
 #welcomeModal .modal-content {
     margin: 0 auto;
-    box-shadow: var(--shadow-xl);
 }
 
 /* App logo for welcome screen (Hero Step 1) - Pure elevated white squircle card */

@@ -1159,11 +1159,11 @@ button.class-note-badge {
     display: flex;
     flex-direction: column;
     background: var(--surface-color);
-    border: 1px solid var(--border-default);
+    border: none;
     border-radius: var(--radius-md);
     padding: 0;
     gap: 0;
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
     position: relative;
     overflow: visible; /* Prevent elevated shadow clipping during drag */
 }

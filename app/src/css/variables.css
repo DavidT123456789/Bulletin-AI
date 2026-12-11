@@ -373,6 +373,7 @@
     --modal-scene-bg: #f3f3f3;
     --modal-radius: var(--radius-lg);
     --modal-border: none;
+    --modal-rim-shadow: none;
     --modal-shadow: 0 0 0 1px rgba(0, 0, 0, 0.07), var(--shadow-lg);
 
     /* --- Niveau 3 : Tokens de Composants Préfixés (Sans collision) --- */
@@ -410,11 +411,33 @@
     --dropdown-item-text: var(--text-primary);
     --dropdown-item-icon: var(--text-secondary);
 
-    /* --- Floating HUD Capsule Tokens (Plan de classe, pilules flottantes) --- */
-    --floating-capsule-bg: rgba(255, 255, 255, 0.78);
-    --floating-rail-bg: rgba(235, 235, 235, 0.88);
+    /* --- Floating HUD Capsule Tokens (Plan de classe, pilules flottantes — Top-Lit Satin) --- */
+    --floating-capsule-bg: rgba(255, 255, 255, 0.88);
+    --floating-capsule-hover-bg: rgba(255, 255, 255, 0.96);
+    --floating-rail-bg: rgba(235, 235, 237, 0.88);
     --floating-capsule-border: none;
-    --floating-capsule-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.03);
+    --floating-capsule-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.85),
+        0 0 0 1px rgba(0, 0, 0, 0.065),
+        0 2px 6px rgba(0, 0, 0, 0.05),
+        0 6px 14px -4px rgba(0, 0, 0, 0.06);
+    --floating-capsule-hover-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+        0 0 0 1px rgba(0, 0, 0, 0.10),
+        0 3px 10px rgba(0, 0, 0, 0.07),
+        0 8px 18px -4px rgba(0, 0, 0, 0.07);
+
+    /* --- Seated Satin Pill Tokens (Boutons posés dans une carte : Bilan Stats, Tableau Plan de classe) --- */
+    --seated-pill-bg: var(--surface-color);
+    --seated-pill-hover-bg: var(--bg-secondary);
+    --seated-pill-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.8),
+        0 0 0 1px rgba(0, 0, 0, 0.06),
+        0 1px 2px rgba(0, 0, 0, 0.05);
+    --seated-pill-hover-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+        0 0 0 1px rgba(0, 0, 0, 0.09),
+        0 2px 6px rgba(0, 0, 0, 0.08);
 
     /* --- Tooltip Tokens (Monolithic Inverted Surface + Unified Drop-Shadow) --- */
     --tooltip-bg: #1c1c1e;
@@ -491,7 +514,11 @@
     --surface-2: #262627;
     --surface-elevated: rgba(23, 23, 24, 0.88);
     --modal-scene-bg: var(--bg-color);
-    --modal-border: 1px solid rgba(255, 255, 255, 0.07);
+    --modal-border: none;
+    --modal-rim-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+        inset 0 -1px 0 0 rgba(0, 0, 0, 0.14),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.045);
     --modal-shadow: var(--shadow-lg);
     --input-bg: color-mix(in srgb, var(--surface-color), var(--text-primary) 2.5%);
     --input-focus-bg: color-mix(in srgb, var(--surface-color), var(--text-primary) 4%);
@@ -638,16 +665,47 @@
 
     /* --- Dropdown System Tokens (Dark Mode Single Source of Truth) --- */
     --dropdown-bg: #1e1e20;
-    --dropdown-border: 1px solid rgba(255, 255, 255, 0.08);
-    --dropdown-shadow: 0 14px 34px rgba(0, 0, 0, 0.52), 0 4px 12px rgba(0, 0, 0, 0.32);
+    --dropdown-border: none;
+    --dropdown-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+        inset 0 -1px 0 0 rgba(0, 0, 0, 0.14),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.045),
+        0 14px 34px rgba(0, 0, 0, 0.52),
+        0 4px 12px rgba(0, 0, 0, 0.32);
     --dropdown-item-text: var(--text-primary);
     --dropdown-item-icon: var(--text-secondary);
 
-    /* --- Floating HUD Capsule Tokens (Dark Mode) --- */
-    --floating-capsule-bg: rgba(38, 38, 39, 0.68);
-    --floating-rail-bg: rgba(34, 34, 36, 0.86);
+    /* --- Floating HUD Capsule Tokens (Dark Mode — Top-Lit Satin) --- */
+    --floating-capsule-bg: rgba(44, 44, 46, 0.88);
+    --floating-capsule-hover-bg: rgba(54, 54, 57, 0.92);
+    --floating-rail-bg: rgba(30, 30, 32, 0.88);
     --floating-capsule-border: none;
-    --floating-capsule-shadow: 0 2px 8px rgba(0, 0, 0, 0.24), 0 1px 2px rgba(0, 0, 0, 0.14);
+    --floating-capsule-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+        inset 0 -1px 0 0 rgba(0, 0, 0, 0.14),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.025),
+        0 4px 12px rgba(0, 0, 0, 0.42),
+        0 1px 2px rgba(0, 0, 0, 0.45);
+    --floating-capsule-hover-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.11),
+        inset 0 -1px 0 0 rgba(0, 0, 0, 0.16),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+        0 6px 16px rgba(0, 0, 0, 0.48),
+        0 1px 3px rgba(0, 0, 0, 0.50);
+
+    /* --- Seated Satin Pill Tokens (Dark Mode — Posé dans une carte) --- */
+    --seated-pill-bg: var(--bg-tertiary);
+    --seated-pill-hover-bg: color-mix(in srgb, var(--bg-tertiary) 95%, var(--text-primary) 5%);
+    --seated-pill-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+        inset 0 -1px 0 0 rgba(0, 0, 0, 0.14),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.025),
+        0 1px 2px rgba(0, 0, 0, 0.32);
+    --seated-pill-hover-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.10),
+        inset 0 -1px 0 0 rgba(0, 0, 0, 0.16),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+        0 2px 6px rgba(0, 0, 0, 0.36);
 
     /* --- Tooltip Tokens (Dark Mode — Elevated Opaque Neutral) --- */
     --tooltip-bg: #323236;

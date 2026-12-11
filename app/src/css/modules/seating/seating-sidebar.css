@@ -542,7 +542,7 @@
     .sc-plan-mode-switch {
         translate: 0 0;
         will-change: translate;
-        transition: translate var(--sc-drawer-transition);
+        transition: translate var(--sc-drawer-transition), box-shadow 0.18s var(--ease-material);
     }
 
     #seatingChartView[data-locked="true"] .sc-top-left-bar:has(:is(.sc-status-locked, .sc-status-testing)) .sc-plan-mode-switch {
@@ -613,6 +613,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+    :is(:root, [data-theme="dark"]) .ui-segmented-control.sc-plan-mode-switch:hover {
+        box-shadow: var(--floating-capsule-hover-shadow);
+    }
+
     .sc-plan-mode-switch button.ui-segment:not(.active):hover {
         background: var(--item-hover-bg);
         color: var(--text-primary);
@@ -645,6 +649,7 @@
     box-shadow: var(--floating-capsule-shadow);
     transition: background var(--transition-fast, 0.2s),
                 color var(--transition-fast, 0.2s),
+                box-shadow 0.18s var(--ease-material),
                 transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -735,7 +740,7 @@
 
 .sc-status-pill.sc-status-locked,
 .sc-status-pill.sc-status-virtual {
-    background: var(--floating-rail-bg);
+    background: var(--floating-capsule-bg);
     color: var(--text-secondary);
     border: var(--floating-capsule-border);
 }
@@ -845,7 +850,8 @@
 
 @media (hover: hover) {
     .sc-status-pill.sc-status-locked:hover {
-        background: color-mix(in srgb, var(--floating-rail-bg), var(--text-primary) 7%);
+        background: var(--floating-capsule-hover-bg);
+        box-shadow: var(--floating-capsule-hover-shadow);
         color: var(--text-primary);
     }
 

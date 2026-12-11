@@ -91,6 +91,11 @@
         transform: translateY(24px);
     }
 
+    .modal-content::after,
+    .trombi-wizard-content::after {
+        content: none;
+    }
+
     /* Compact alert, dialog & card modals remain floating rounded cards */
     .modal-content:where(
         .modal-alert-ios,
@@ -104,6 +109,15 @@
         max-height: calc(100dvh - 32px);
         border-radius: var(--modal-radius);
         border: var(--modal-border);
+    }
+
+    .modal-content:where(
+        .modal-alert-ios,
+        .modal-content-confirm,
+        .modal-content-backup-import
+    )::after,
+    :where(#classManagementModal, #welcomeModal, .modal-prompt-preview) > .modal-content::after {
+        content: '';
     }
 
     .modal.modal-visible .modal-content,

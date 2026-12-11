@@ -34,6 +34,7 @@
 }
 
 .modal-content {
+    position: relative;
     padding: 0;
     width: var(--modal-shell-width, 90%);
     max-width: var(--modal-width);
@@ -61,6 +62,18 @@
         max-width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
     /* GPU optimization - promote to own layer */
     will-change: transform, opacity;
+}
+
+.modal-content::after,
+.trombi-wizard-content::after,
+.import-hub-modal::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 100;
+    box-shadow: var(--modal-rim-shadow);
 }
 
 .modal.modal-visible .modal-content,
@@ -145,17 +158,9 @@
 }
 
 .modal-alert-ios {
-    border-radius: var(--radius-lg);
     padding: var(--space-6);
     gap: var(--space-6);
     text-align: left;
-    border: 1px solid rgba(0, 0, 0, 0.04);
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.04);
-}
-
-[data-theme="dark"] .modal-alert-ios {
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.2), 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .modal-alert-body {

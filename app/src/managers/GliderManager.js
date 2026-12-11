@@ -38,60 +38,46 @@ export const GliderManager = {
     },
 
     /**
-     * Initialise les animations "Glider" pour les sélecteurs.
+     * Collecte les conteneurs `.ui-segmented-control` dans `root` (en incluant `root` s'il correspond).
+     * @private
+     * @param {Document|HTMLElement} [root=document]
+     * @returns {HTMLElement[]}
      */
-    init() {
-        const containers = document.querySelectorAll('.ui-segmented-control');
+    _collectContainers(root = document) {
+        if (!root?.querySelectorAll) return [];
+        const containers = [...root.querySelectorAll('.ui-segmented-control')];
+        if (root instanceof HTMLElement && root.classList.contains('ui-segmented-control')) {
+            containers.unshift(root);
+        }
+        return containers;
+    },
 
-        if (!this._observer) {
+    /**
+     * Garantit l'existence de `this._observer` et les écouteurs window.resize globaux.
+     * @private
+     */
+    _ensureObserver() {
+        if (!this._observer && typeof ResizeObserver !== 'undefined') {
             this._observer = new ResizeObserver((entries) => {
                 entries.forEach(entry => {
                     const container = entry.target;
                     const { w, h } = this._getObservedContentSize(container, entry);
+                    if (w === 0 && h === 0) {
+                        container._gliderObservedW = 0;
+                        container._gliderObservedH = 0;
+                        return;
+                    }
                     if (container._gliderObservedW === w && container._gliderObservedH === h) {
                         return;
                     }
                     container._gliderObservedW = w;
                     container._gliderObservedH = h;
-                    requestAnimationFrame(() => this.update(container, true));
+                    this.update(container, true);
                 });
             });
         }
 
-        containers.forEach(container => {
-            if (container.classList.contains('css-driven')) return;
-
-            let glider = container.querySelector('.ui-glider');
-            const isNewGlider = !glider;
-
-            if (isNewGlider) {
-                glider = document.createElement('div');
-                glider.className = 'ui-glider';
-                container.prepend(glider);
-                container.classList.add('has-glider');
-            }
-
-            glider.style.transition = GLIDER_TRANSITION;
-            const { w, h } = this._getObservedContentSize(container);
-            container._gliderObservedW = w;
-            container._gliderObservedH = h;
-
-            this._observer.observe(container);
-
-            if (isNewGlider) {
-                requestAnimationFrame(() => this.update(container, true));
-            }
-
-            const isRadioSelector = container.querySelector('input[type="radio"]') !== null;
-            if (isRadioSelector && (isNewGlider || !container.dataset.gliderListenersAttached)) {
-                container.querySelectorAll('input[type="radio"]').forEach(input => {
-                    input.addEventListener('change', () => this.update(container));
-                });
-                container.dataset.gliderListenersAttached = 'true';
-            }
-        });
-
-        if (!this._resizeListenerAdded) {
+        if (!this._resizeListenerAdded && typeof window !== 'undefined') {
             let resizeTimer;
             window.addEventListener('resize', () => {
                 clearTimeout(resizeTimer);
@@ -104,6 +90,71 @@ export const GliderManager = {
             });
             this._resizeListenerAdded = true;
         }
+    },
+
+    /**
+     * Prépare un conteneur segmenté (glider, listeners radio, observation ResizeObserver).
+     * @private
+     * @param {HTMLElement} container
+     * @returns {boolean} True si le glider vient d'être créé
+     */
+    _ensureContainer(container) {
+        if (!container || container.classList.contains('css-driven')) return false;
+
+        let glider = container.querySelector('.ui-glider');
+        const isNewGlider = !glider;
+
+        if (isNewGlider) {
+            glider = document.createElement('div');
+            glider.className = 'ui-glider';
+            container.prepend(glider);
+            container.classList.add('has-glider');
+        }
+
+        glider.style.transition = GLIDER_TRANSITION;
+        const { w, h } = this._getObservedContentSize(container);
+        container._gliderObservedW = w;
+        container._gliderObservedH = h;
+
+        this._observer?.observe(container);
+
+        const isRadioSelector = container.querySelector('input[type="radio"]') !== null;
+        if (isRadioSelector && (isNewGlider || !container.dataset.gliderListenersAttached)) {
+            container.querySelectorAll('input[type="radio"]').forEach(input => {
+                input.addEventListener('change', () => this.update(container));
+            });
+            container.dataset.gliderListenersAttached = 'true';
+        }
+
+        return isNewGlider;
+    },
+
+    /**
+     * Initialise les animations "Glider" pour les sélecteurs.
+     * @param {Document|HTMLElement} [root=document]
+     */
+    init(root = document) {
+        this._ensureObserver();
+        this._collectContainers(root).forEach(container => {
+            const isNewGlider = this._ensureContainer(container);
+            if (isNewGlider && container._gliderObservedW > 0) {
+                this.update(container, true);
+            }
+        });
+    },
+
+    /**
+     * Initialise si besoin et positionne immédiatement tous les gliders d'un sous-arbre DOM.
+     * @param {Document|HTMLElement} [root=document]
+     */
+    syncIn(root = document) {
+        this._ensureObserver();
+        this._collectContainers(root).forEach(container => {
+            this._ensureContainer(container);
+            if (container.classList.contains('has-glider')) {
+                this.update(container, true);
+            }
+        });
     },
 
     /**
@@ -143,6 +194,9 @@ export const GliderManager = {
             const left = activeEl.offsetLeft;
 
             if (width > 0) {
+                const { w, h } = this._getObservedContentSize(container);
+                container._gliderObservedW = w;
+                container._gliderObservedH = h;
                 glider.style.transition = immediate ? 'none' : GLIDER_TRANSITION;
                 glider.style.width = `${width}px`;
                 glider.style.transform = `translate3d(${left}px, 0, 0)`;

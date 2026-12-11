@@ -343,13 +343,11 @@ export const WelcomeManager = {
 
                 // Initialize glider for provider selector IMMEDIATELY (before slide-in animation completes)
                 if (providerSelector) {
-                    if (!providerSelector.querySelector('.ui-glider')) {
-                        const glider = document.createElement('div');
-                        glider.className = 'ui-glider';
-                        providerSelector.prepend(glider);
-                        providerSelector.classList.add('has-glider');
+                    if (UI.syncGliders) {
+                        UI.syncGliders(providerSelector);
+                    } else {
+                        UI.updateGlider?.(providerSelector, true);
                     }
-                    requestAnimationFrame(() => UI.updateGlider?.(providerSelector, true));
                 }
             }
 

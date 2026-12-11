@@ -419,8 +419,9 @@ export const ModalUI = {
 
         // Afficher la modale puis déclencher l'animation
         modal.style.display = 'flex';
-        // Forcer le reflow pour que la transition s'applique
+        // Forcer le reflow pour que la transition s'applique et calculer les dimensions des gliders
         void modal.offsetWidth;
+        UI.syncGliders?.(modal);
         modal.querySelectorAll('.ui-tabs-content, .modal-body:not(.modal-body-flex):not(.import-wizard-body), .lab-layout, .lab-pane').forEach(el => {
             el.scrollTop = 0;
             FocusPanelManager.bindScrollAffordances?.(el);
@@ -460,15 +461,6 @@ export const ModalUI = {
 
         // Focus sur le premier élément focalisable après l'animation (en évitant le bouton de fermeture si possible)
         setTimeout(() => {
-            // Initialize and update gliders inside the modal (they weren't created when hidden)
-            UI.initGliders?.();
-            // Then update positions for this modal's visible containers
-            modal.querySelectorAll('.ui-segmented-control').forEach(container => {
-                if (container.classList.contains('has-glider')) {
-                    UI.updateGlider?.(container, true);
-                }
-            });
-
             // Si le focus est déjà positionné sur un élément à l'intérieur de la modale (par ex. par UIManager), on le conserve.
             // Pour la modale Personnalisation, conserver le focus sur le conteneur (tabindex="-1") évite d'illuminer le bouton '?' au premier appui sur ←/→.
             if (modal.id === 'personalizationModal' || (document.activeElement && modal.contains(document.activeElement) && document.activeElement !== modal)) {

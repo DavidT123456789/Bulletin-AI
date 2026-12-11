@@ -213,4 +213,108 @@ describe('GliderManager', () => {
         observerCb([{ target: container, contentRect: { width: 76, height: 40 } }]);
         expect(updateSpy).toHaveBeenCalledWith(container, true);
     });
+
+    it('devrait positionner immédiatement un nouveau glider lors de init() si le conteneur est déjà visible', () => {
+        global.ResizeObserver = class {
+            observe() {}
+            disconnect() {}
+        };
+
+        const container = document.createElement('div');
+        container.className = 'ui-segmented-control';
+        Object.defineProperty(container, 'offsetWidth', { value: 180, configurable: true });
+        Object.defineProperty(container, 'offsetHeight', { value: 32, configurable: true });
+
+        const btn = document.createElement('button');
+        btn.className = 'ui-segment active';
+        Object.defineProperty(btn, 'offsetWidth', { value: 84, configurable: true });
+        Object.defineProperty(btn, 'offsetLeft', { value: 2, configurable: true });
+
+        container.appendChild(btn);
+        document.body.appendChild(container);
+
+        GliderManager.init();
+
+        const glider = container.querySelector('.ui-glider');
+        expect(glider.style.width).toBe('84px');
+        expect(glider.style.transform).toBe('translate3d(2px, 0, 0)');
+    });
+
+    it('devrait préserver la largeur du glider quand le conteneur passe à 0x0 puis repositionner de façon synchrone', () => {
+        let observerCb;
+        global.ResizeObserver = class {
+            constructor(cb) { observerCb = cb; }
+            observe() {}
+            disconnect() {}
+        };
+
+        const container = document.createElement('div');
+        container.className = 'ui-segmented-control';
+        Object.defineProperty(container, 'offsetWidth', { value: 160, configurable: true });
+        Object.defineProperty(container, 'offsetHeight', { value: 32, configurable: true });
+
+        const btn = document.createElement('button');
+        btn.className = 'ui-segment active';
+        Object.defineProperty(btn, 'offsetWidth', { value: 72, configurable: true });
+        Object.defineProperty(btn, 'offsetLeft', { value: 4, configurable: true });
+
+        container.appendChild(btn);
+        document.body.appendChild(container);
+
+        GliderManager.init();
+
+        const glider = container.querySelector('.ui-glider');
+        expect(glider.style.width).toBe('72px');
+
+        const updateSpy = vi.spyOn(GliderManager, 'update');
+
+        // Fermeture de modale : le conteneur passe à 0x0, le glider ne doit pas être remis à 0px
+        observerCb([{ target: container, contentRect: { width: 0, height: 0 } }]);
+        expect(updateSpy).not.toHaveBeenCalled();
+        expect(glider.style.width).toBe('72px');
+
+        // Réouverture : ResizeObserver repositionne immédiatement sans attendre requestAnimationFrame
+        Object.defineProperty(btn, 'offsetWidth', { value: 96, configurable: true });
+        observerCb([{ target: container, contentRect: { width: 200, height: 32 } }]);
+        expect(updateSpy).toHaveBeenCalledWith(container, true);
+        expect(glider.style.width).toBe('96px');
+    });
+
+    it('devrait initialiser et positionner immédiatement les gliders dans syncIn(root) en ignorant .css-driven', () => {
+        global.ResizeObserver = class {
+            observe() {}
+            disconnect() {}
+        };
+
+        const modal = document.createElement('div');
+
+        const control = document.createElement('div');
+        control.className = 'ui-segmented-control';
+        Object.defineProperty(control, 'offsetWidth', { value: 200, configurable: true });
+        Object.defineProperty(control, 'offsetHeight', { value: 32, configurable: true });
+
+        const btn = document.createElement('button');
+        btn.className = 'ui-segment active';
+        Object.defineProperty(btn, 'offsetWidth', { value: 90, configurable: true });
+        Object.defineProperty(btn, 'offsetLeft', { value: 12, configurable: true });
+        control.appendChild(btn);
+
+        const cssDriven = document.createElement('div');
+        cssDriven.className = 'ui-segmented-control css-driven';
+        const cssGlider = document.createElement('div');
+        cssGlider.className = 'ui-glider';
+        cssDriven.appendChild(cssGlider);
+
+        modal.appendChild(control);
+        modal.appendChild(cssDriven);
+        document.body.appendChild(modal);
+
+        GliderManager.syncIn(modal);
+
+        const glider = control.querySelector('.ui-glider');
+        expect(control.classList.contains('has-glider')).toBe(true);
+        expect(glider.style.width).toBe('90px');
+        expect(glider.style.transform).toBe('translate3d(12px, 0, 0)');
+        expect(cssDriven.classList.contains('has-glider')).toBe(false);
+    });
 });

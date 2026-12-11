@@ -1030,25 +1030,25 @@ body.sc-drag-over-sidebar .sc-touch-ghost {
     gap: 8px;
     padding: 8px 22px;
     border-radius: var(--radius-pill);
-    background: var(--surface-color);
+    background: var(--seated-pill-bg);
     border: none;
     color: var(--text-primary);
     font-size: 0.85rem;
     font-weight: 500;
     user-select: none;
     cursor: pointer;
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--seated-pill-shadow);
     transition: background var(--transition-fast),
                 color var(--transition-fast),
                 transform 0.25s var(--ease-spring),
-                box-shadow var(--transition-fast);
+                box-shadow 0.18s var(--ease-material);
 }
 
-.sc-desk:hover {
-    background: var(--surface-color);
+.sc-desk:not(.help-sc-desk):hover {
+    background: var(--seated-pill-hover-bg);
     color: var(--text-primary);
     transform: translateY(-1px);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--seated-pill-hover-shadow);
 }
 
 .sc-desk:active {
@@ -1957,20 +1957,6 @@ body.sc-drag-over-sidebar .sc-touch-ghost {
 [data-theme="dark"] .sc-cell.occupied {
     background: var(--bg-tertiary);
     border-color: transparent;
-}
-
-[data-theme="dark"] .sc-desk {
-    background: var(--bg-tertiary);
-    border: none;
-    color: var(--text-primary);
-    box-shadow: var(--shadow-sm);
-}
-
-[data-theme="dark"] .sc-desk:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border: none;
-    color: var(--text-primary);
-    box-shadow: var(--shadow-md);
 }
 
 [data-theme="dark"] .sc-toolbar-info {

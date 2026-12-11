@@ -753,7 +753,7 @@ export const SeatingChartManager = {
             const wasVisible = toggle.classList.contains('visible');
             toggle.classList.toggle('visible', hasResults);
             if (!wasVisible && hasResults && window.UI && typeof window.UI.updateGlider === 'function') {
-                requestAnimationFrame(() => window.UI.updateGlider(toggle, true));
+                window.UI.updateGlider(toggle, true);
             }
         }
     },

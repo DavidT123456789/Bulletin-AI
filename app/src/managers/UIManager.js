@@ -1390,6 +1390,7 @@ export const UI = {
 
 
     initGliders() { GliderManager.init(); },
+    syncGliders(root = document) { GliderManager.syncIn(root); },
     updateGlider(container, immediate = false) { GliderManager.update(container, immediate); },
 
     updateControlButtons() {

@@ -204,12 +204,6 @@ export const FormUI = {
             if (tabName === 'templates' && App?.populatePreviewStudentSelect) {
                 App.populatePreviewStudentSelect();
             }
-            UI.initGliders();
-            newContent.querySelectorAll('.ui-segmented-control').forEach(container => {
-                if (container.classList.contains('has-glider')) {
-                    UI.updateGlider(container, true);
-                }
-            });
         };
 
         // Vérifier si oldContent est visible
@@ -227,6 +221,7 @@ export const FormUI = {
             updateTabButtons();
             newContent.style.display = 'block';
             newContent.classList.add('active');
+            UI.syncGliders?.(newContent);
             this._currentSettingsTab = tabName;
             setTimeout(onTransitionComplete, 50);
             return;
@@ -244,6 +239,7 @@ export const FormUI = {
         oldContent.classList.add(outClass);
         newContent.style.display = 'block';
         newContent.classList.add('active', inClass);
+        UI.syncGliders?.(newContent);
 
         // Nettoyer l'ancien contenu après sa sortie (350ms = durée animation sortie)
         setTimeout(() => {

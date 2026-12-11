@@ -860,7 +860,6 @@
 
 .help-sc-desk.sc-desk:hover {
     transform: none;
-    box-shadow: var(--shadow-sm);
 }
 
 /* 2 cartes d'action directes côte à côte (Plan de classe + Trombinoscope) */

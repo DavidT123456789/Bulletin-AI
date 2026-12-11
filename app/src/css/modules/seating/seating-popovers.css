@@ -676,7 +676,7 @@
     z-index: 100;
     visibility: visible;
     flex-shrink: 0;
-    transition: opacity 0.35s ease, transform 0.42s cubic-bezier(0.25, 1, 0.3, 1), background var(--transition-fast);
+    transition: opacity 0.35s ease, transform 0.42s cubic-bezier(0.25, 1, 0.3, 1), background var(--transition-fast), box-shadow 0.18s var(--ease-material);
 }
 
 /* In Edit mode, Activity mode, or Random Picker mode: smoothly collapse action buttons in floating capsule */
