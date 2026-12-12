@@ -443,7 +443,7 @@
         0 3px 10px rgba(0, 0, 0, 0.07),
         0 8px 18px -4px rgba(0, 0, 0, 0.07);
 
-    /* --- Seated Satin Pill Tokens (Boutons posés dans une carte : Bilan Stats, Tableau Plan de classe) --- */
+    /* --- Seated Satin Pill Tokens (consommés via le bloc mutualisé UI SEATED SATIN PILL de ui-components.css — liseré inset : border: none requis) --- */
     --seated-pill-bg: var(--surface-color);
     --seated-pill-hover-bg: var(--bg-secondary);
     --seated-pill-shadow:

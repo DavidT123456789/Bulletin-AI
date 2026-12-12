@@ -1030,35 +1030,25 @@ body.sc-drag-over-sidebar .sc-touch-ghost {
     gap: 8px;
     padding: 8px 22px;
     border-radius: var(--radius-pill);
-    background: var(--seated-pill-bg);
-    border: none;
     color: var(--text-primary);
     font-size: 0.85rem;
     font-weight: 500;
     user-select: none;
     cursor: pointer;
-    box-shadow: var(--seated-pill-shadow);
     transition: background var(--transition-fast),
                 color var(--transition-fast),
                 transform 0.25s var(--ease-spring),
                 box-shadow 0.18s var(--ease-material);
 }
 
-.sc-desk:not(.help-sc-desk):hover {
-    background: var(--seated-pill-hover-bg);
-    color: var(--text-primary);
-    transform: translateY(-1px);
-    box-shadow: var(--seated-pill-hover-shadow);
+@media (hover: hover) and (pointer: fine) {
+    .sc-desk:not(.help-sc-desk):hover {
+        transform: translateY(-1px);
+    }
 }
 
 .sc-desk:active {
     transform: scale(0.98);
-}
-
-.sc-desk:focus-visible {
-    outline: none;
-    border-color: var(--border-color);
-    box-shadow: 0 0 0 2px rgba(var(--primary-color-rgb), 0.25);
 }
 
 .sc-desk .sc-desk-cap {
@@ -1292,23 +1282,6 @@ body.sc-drag-over-sidebar .sc-touch-ghost {
     white-space: nowrap;
     color: var(--text-primary);
     font-weight: 600;
-}
-
-[data-theme="dark"] .sc-onboarding-hint .btn-secondary.sc-onboarding-cta {
-    background: var(--seated-pill-bg);
-    box-shadow: var(--seated-pill-shadow);
-}
-
-@media (hover: hover) and (pointer: fine) {
-    [data-theme="dark"] .sc-onboarding-hint .btn-secondary.sc-onboarding-cta:hover {
-        background: var(--seated-pill-hover-bg);
-        box-shadow: var(--seated-pill-hover-shadow);
-    }
-}
-
-[data-theme="dark"] .sc-onboarding-hint .btn-secondary.sc-onboarding-cta:active {
-    background: var(--tonal-active-bg);
-    box-shadow: var(--seated-pill-shadow);
 }
 
 .sc-onboarding-btn {

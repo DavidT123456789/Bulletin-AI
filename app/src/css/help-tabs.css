@@ -858,10 +858,6 @@
     cursor: default;
 }
 
-.help-sc-desk.sc-desk:hover {
-    transform: none;
-}
-
 /* 2 cartes d'action directes côte à côte (Plan de classe + Trombinoscope) */
 .help-seating-cards-grid {
     display: grid;

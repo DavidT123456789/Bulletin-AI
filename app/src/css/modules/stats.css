@@ -431,7 +431,7 @@
     margin: 0;
 }
 
-/* Bouton d'action en en-tête de carte (bouton posé satiné, mutualisé avec .sc-desk via --seated-pill-*) */
+/* Bouton d'action en en-tête de carte (surface posée satinée mutualisée dans ui-components.css) */
 .stat-card-action-btn {
     position: relative;
     display: inline-flex;
@@ -441,9 +441,6 @@
     padding: 0 7px 0 9px;
     box-sizing: border-box;
     border-radius: var(--radius-pill);
-    border: none;
-    background: var(--seated-pill-bg);
-    box-shadow: var(--seated-pill-shadow);
     color: var(--text-secondary);
     font-family: var(--font-sans);
     font-size: 0.7rem;
@@ -480,8 +477,6 @@
 
 @media (hover: hover) and (pointer: fine) {
     .stat-card-action-btn:hover {
-        background: var(--seated-pill-hover-bg);
-        box-shadow: var(--seated-pill-hover-shadow);
         color: var(--text-primary);
     }
 
@@ -492,15 +487,11 @@
 }
 
 .stat-card-action-btn:active {
-    background: var(--seated-pill-hover-bg);
-    box-shadow: none;
     color: var(--text-primary);
     transform: scale(0.96);
 }
 
 .stat-card-action-btn:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--border-color-hover);
     color: var(--text-primary);
 }
 

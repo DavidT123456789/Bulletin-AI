@@ -967,6 +967,43 @@
 }
 
 /* ==========================================================================
+   UI SEATED SATIN PILL (Bouton posé satiné — surface, relief & états)
+   Mutualisé entre Plan de classe (.sc-desk, CTA onboarding en sombre) et Stats (.stat-card-action-btn)
+   border: none obligatoire : le liseré de --seated-pill-shadow est dessiné en inset
+   et doit coller au bord extérieur (une bordure transparente le décale de 1px).
+   ========================================================================== */
+
+.sc-desk,
+.stat-card-action-btn,
+[data-theme="dark"] .sc-onboarding-hint .btn-secondary.sc-onboarding-cta {
+    border: none;
+    background: var(--seated-pill-bg);
+    box-shadow: var(--seated-pill-shadow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .sc-desk:not(.help-sc-desk):hover,
+    .stat-card-action-btn:hover,
+    [data-theme="dark"] .sc-onboarding-hint .btn-secondary.sc-onboarding-cta:hover {
+        background: var(--seated-pill-hover-bg);
+        box-shadow: var(--seated-pill-hover-shadow);
+    }
+}
+
+.sc-desk:not(.help-sc-desk):active,
+.stat-card-action-btn:active,
+[data-theme="dark"] .sc-onboarding-hint .btn-secondary.sc-onboarding-cta:active {
+    background: var(--seated-pill-hover-bg);
+    box-shadow: none;
+}
+
+.sc-desk:focus-visible,
+.stat-card-action-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--border-color-hover);
+}
+
+/* ==========================================================================
    UI CORNER BADGE BUTTON (Circular Overlay Action — Elevated Matte Surface)
    Mutualisé entre Stats (.filter-close-btn) et Plan de classe (.sc-cell-remove, .sc-cell-pin)
    ========================================================================== */
