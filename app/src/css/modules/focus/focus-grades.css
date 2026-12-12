@@ -276,12 +276,13 @@ body:has(#historyPopover) #focusPanel :is(.focus-appreciation > :not(.focus-appr
 .context-grade-group {
     padding: 0 7px;
     border-radius: var(--radius-sm);
-    background: var(--tonal-bg);
+    /* Même surface que les en-têtes de cartes (.journal-header, .focus-appreciation-header) */
+    background: linear-gradient(var(--item-idle-bg), var(--item-idle-bg)), var(--surface-color);
     cursor: text;
 }
 
 .context-grade-group:hover {
-    background: var(--tonal-hover-bg);
+    background: linear-gradient(var(--item-hover-bg), var(--item-hover-bg)), var(--surface-color);
 }
 
 .focus-header.scrolled:not(.editing) .focus-grades-strip {
@@ -450,8 +451,8 @@ body:has(#historyPopover) #focusPanel :is(.focus-appreciation > :not(.focus-appr
     outline: none !important;
     background: transparent !important;
     color: var(--text-primary);
-    font-weight: 600;
-    font-size: 13px !important;
+    font-weight: 700;
+    font-size: 13.5px !important;
     font-variant-numeric: tabular-nums;
     width: 3.8ch !important;
     min-width: 1.8ch !important;
