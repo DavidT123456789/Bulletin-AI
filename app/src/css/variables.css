@@ -696,8 +696,8 @@
     --dropdown-item-icon: var(--text-secondary);
 
     /* --- Floating HUD Capsule Tokens (Dark Mode — Top-Lit Satin) --- */
-    --floating-capsule-bg: rgba(44, 44, 46, 0.88);
-    --floating-capsule-hover-bg: rgba(54, 54, 57, 0.92);
+    --floating-capsule-bg: rgba(34, 34, 36, 0.88);
+    --floating-capsule-hover-bg: rgba(44, 44, 46, 0.92);
     --floating-rail-bg: rgba(30, 30, 32, 0.88);
     --floating-capsule-border: none;
     --floating-capsule-shadow:
