@@ -153,14 +153,14 @@
 @media (hover: hover) and (pointer: fine) {
     :where(
         .focus-consigne-row #focusMicBtn,
-        .focus-appreciation-body :is(#focusAppreciationSpeakBtn, #focusAppreciationMicBtn, #focusPolishBtn),
+        .focus-appreciation-body :is(#focusAppreciationSpeakBtn, #focusAppreciationMicBtn, #focusPolishBtn, .focus-audio-divider),
         .journal-draft-input-wrap #journalNoteMicBtn
     ) {
         opacity: 0.45;
     }
 
     .focus-consigne-band:is(:hover, :focus-within) #focusMicBtn,
-    .focus-appreciation-body:is(:hover, :focus-within) :is(#focusAppreciationSpeakBtn, #focusAppreciationMicBtn, #focusPolishBtn),
+    .focus-appreciation-body:is(:hover, :focus-within) :is(#focusAppreciationSpeakBtn, #focusAppreciationMicBtn, #focusPolishBtn, .focus-audio-divider),
     .journal-draft-input-wrap:is(:hover, :focus-within) #journalNoteMicBtn,
     #focusMicBtn.recording,
     #focusAppreciationMicBtn.recording,
@@ -204,6 +204,7 @@
     background: var(--border-color-strong);
     flex-shrink: 0;
     margin: 0 2px;
+    transition: opacity 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .focus-audio-group:has(> #focusPolishBtn:not([style*="display: none"])):has(> :is(#focusAppreciationSpeakBtn, #focusAppreciationMicBtn):not([style*="display: none"])) .focus-audio-divider {
@@ -211,9 +212,8 @@
 }
 
 .focus-polish-btn iconify-icon {
-    font-size: 13px;
+    font-size: 14px;
     color: var(--text-tertiary);
-    opacity: 0.9;
     transition: color var(--transition-fast), opacity var(--transition-fast), transform 0.2s ease;
 }
 
@@ -864,12 +864,6 @@
     color: var(--text-primary);
 }
 
-.ai-indicator.source-manual iconify-icon,
-.ai-indicator.source-manual i {
-    font-size: 13px;
-    line-height: 1;
-}
-
 /* Source Indicator - Imported from file (Download icon) */
 .ai-indicator.source-imported {
     color: var(--color-cyan);
@@ -962,7 +956,7 @@
 }
 
 .focus-custom-refine-trigger iconify-icon {
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1439,7 +1433,7 @@
         transform 0.16s var(--ease-spring);
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
     cursor: pointer;
     box-shadow: none;
     position: relative;
@@ -1448,7 +1442,7 @@
 }
 
 .btn-ai-outline iconify-icon {
-    font-size: 13px;
+    font-size: 14px;
     transition: transform 0.2s ease;
 }
 
