@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { appState, userSettings } from '../state/State.js';
+import { UI } from './UIManager.js';
 import { FocusPanelHeader } from './FocusPanelHeader.js';
 
 describe('FocusPanelHeader — Layout Offset Sync & Identity Rendering', () => {
@@ -29,7 +30,14 @@ describe('FocusPanelHeader — Layout Offset Sync & Identity Rendering', () => {
                         </div>
                         <div id="focusHeaderContent" class="focus-header-content">
                             <div class="focus-header-read">
-                                <h2 id="focusStudentName" class="focus-student-name" role="button" tabindex="0"></h2>
+                                <div class="focus-name-row">
+                                    <h2 id="focusStudentName" class="focus-student-name" role="button" tabindex="0"></h2>
+                                    <button type="button" id="focusCopyNameBtn" class="focus-name-copy-btn"
+                                        aria-label="Copier le prénom et le nom"
+                                        data-tooltip="Copier le prénom et le nom">
+                                        <iconify-icon icon="solar:copy-linear" aria-hidden="true"></iconify-icon>
+                                    </button>
+                                </div>
                                 <div id="focusStatusBadges" class="focus-status-badges"></div>
                             </div>
                             <div class="focus-header-edit"></div>
@@ -45,8 +53,10 @@ describe('FocusPanelHeader — Layout Offset Sync & Identity Rendering', () => {
         `;
     });
 
-    afterEach(() => {
+        afterEach(() => {
+        FocusPanelHeader.resetNameCopyFeedback();
         Object.defineProperty(window, 'innerWidth', { value: originalInnerWidth, configurable: true, writable: true });
+        vi.useRealTimers();
         vi.restoreAllMocks();
     });
 
@@ -235,6 +245,132 @@ describe('FocusPanelHeader — Layout Offset Sync & Identity Rendering', () => {
                 'focus-status-dot tag-badge--delegate tooltip'
             ]);
             expect(syncSpy).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('copyStudentName() & copy affordance', () => {
+        let writeTextMock;
+
+        beforeEach(() => {
+            writeTextMock = vi.fn().mockResolvedValue(undefined);
+            Object.defineProperty(navigator, 'clipboard', {
+                value: { writeText: writeTextMock },
+                configurable: true,
+                writable: true
+            });
+            appState.generatedResults = [
+                { id: 's-copy', nom: 'Gouy--Matherot', prenom: 'Nolan', studentData: { statuses: [] } }
+            ];
+            FocusPanelHeader.init({
+                getCurrentStudentId: () => 's-copy',
+                getIsCreationMode: () => false
+            });
+        });
+
+        it('copies "Prénom NOM" via #focusCopyNameBtn without entering edit mode and resets feedback after 1500ms', async () => {
+            vi.useFakeTimers();
+            const toggleSpy = vi.spyOn(FocusPanelHeader, 'toggleEditMode');
+            const copySpy = vi.spyOn(FocusPanelHeader, 'copyStudentName');
+            const copyBtn = document.getElementById('focusCopyNameBtn');
+            const iconEl = copyBtn.querySelector('iconify-icon');
+
+            copyBtn.click();
+            expect(copySpy).toHaveBeenCalledTimes(1);
+            const copied = await copySpy.mock.results[0].value;
+
+            expect(copied).toBe(true);
+            expect(writeTextMock).toHaveBeenCalledWith('Nolan GOUY--MATHEROT');
+            expect(toggleSpy).not.toHaveBeenCalled();
+            expect(copyBtn.classList.contains('copied')).toBe(true);
+            expect(iconEl.getAttribute('icon')).toBe('ph:check-bold');
+
+            vi.advanceTimersByTime(1500);
+            expect(copyBtn.classList.contains('copied')).toBe(false);
+            expect(iconEl.getAttribute('icon')).toBe('solar:copy-linear');
+        });
+
+        it('copies "Prénom NOM" on right-click on #focusStudentName when not editing, hides tooltip, and ignores contextmenu while editing', async () => {
+            const nameEl = document.getElementById('focusStudentName');
+            nameEl._tippy = { hide: vi.fn() };
+            const ctxEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+
+            nameEl.dispatchEvent(ctxEvent);
+            expect(ctxEvent.defaultPrevented).toBe(true);
+            expect(nameEl._tippy.hide).toHaveBeenCalledTimes(1);
+            await vi.waitFor(() => {
+                expect(writeTextMock).toHaveBeenCalledTimes(1);
+            });
+            expect(writeTextMock).toHaveBeenCalledWith('Nolan GOUY--MATHEROT');
+
+            const header = document.querySelector('.focus-header');
+            header.classList.add('editing');
+            const editCtxEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+            nameEl.dispatchEvent(editCtxEvent);
+            expect(editCtxEvent.defaultPrevented).toBe(false);
+            expect(nameEl._tippy.hide).toHaveBeenCalledTimes(1);
+            expect(writeTextMock).toHaveBeenCalledTimes(1);
+        });
+
+        it('shows confirmation toast when copying in scrolled header state', async () => {
+            const notifySpy = vi.spyOn(UI, 'showNotification').mockImplementation(() => {});
+            const header = document.querySelector('.focus-header');
+            header.classList.add('scrolled');
+
+            const ok = await FocusPanelHeader.copyStudentName();
+            expect(ok).toBe(true);
+            expect(writeTextMock).toHaveBeenCalledWith('Nolan GOUY--MATHEROT');
+            expect(notifySpy).toHaveBeenCalledWith('Nom copié : Nolan GOUY--MATHEROT', 'success');
+            expect(document.getElementById('focusCopyNameBtn').classList.contains('copied')).toBe(false);
+        });
+
+        it('handles empty/missing student safely and updates/resets button state on updateHeaderName()', async () => {
+            expect(await FocusPanelHeader.copyStudentName({ nom: '', prenom: '   ' })).toBe(false);
+            expect(writeTextMock).not.toHaveBeenCalled();
+
+            FocusPanelHeader.callbacks.getCurrentStudentId = () => 'missing';
+            expect(await FocusPanelHeader.copyStudentName()).toBe(false);
+            expect(writeTextMock).not.toHaveBeenCalled();
+
+            const copyBtn = document.getElementById('focusCopyNameBtn');
+            copyBtn.classList.add('copied');
+            copyBtn.querySelector('iconify-icon').setAttribute('icon', 'ph:check-bold');
+
+            FocusPanelHeader.updateHeaderName({
+                id: 's-xss',
+                nom: 'Durand <img src=x>',
+                prenom: 'Sophie',
+                studentData: { statuses: [] }
+            });
+
+            expect(copyBtn.hidden).toBe(false);
+            expect(copyBtn.classList.contains('copied')).toBe(false);
+            expect(copyBtn.querySelector('iconify-icon').getAttribute('icon')).toBe('solar:copy-linear');
+            expect(copyBtn.getAttribute('aria-label')).toBe('Copier Sophie DURAND <IMG SRC=X>');
+            expect(copyBtn.getAttribute('data-tooltip')).toBe('Copier « Sophie DURAND &lt;IMG SRC=X&gt; »');
+
+            FocusPanelHeader.updateHeaderName({
+                id: 's-placeholder',
+                nom: '...',
+                prenom: '...',
+                studentData: { statuses: [] }
+            });
+            expect(copyBtn.hidden).toBe(true);
+        });
+
+        it('notifies error and returns false when clipboard API fails or is unavailable', async () => {
+            const notifySpy = vi.spyOn(UI, 'showNotification').mockImplementation(() => {});
+            writeTextMock.mockRejectedValueOnce(new Error('Clipboard denied'));
+
+            expect(await FocusPanelHeader.copyStudentName()).toBe(false);
+            expect(notifySpy).toHaveBeenCalledWith('Erreur de copie', 'error');
+
+            Object.defineProperty(navigator, 'clipboard', {
+                value: undefined,
+                configurable: true,
+                writable: true
+            });
+            expect(await FocusPanelHeader.copyStudentName()).toBe(false);
+            expect(notifySpy).toHaveBeenCalledTimes(2);
         });
     });
 });

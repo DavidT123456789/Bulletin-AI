@@ -731,10 +731,17 @@
                 <div id="focusHeaderContent" class="focus-header-content">
                     <!-- READ MODE: Full-width Name & Movement Badges -->
                     <div class="focus-header-read">
-                        <h2 id="focusStudentName" class="focus-student-name" role="button" tabindex="0"
-                            data-tooltip="Modifier l'identité et les statuts">
-                            Sophie DURAND
-                        </h2>
+                        <div class="focus-name-row">
+                            <h2 id="focusStudentName" class="focus-student-name" role="button" tabindex="0"
+                                data-tooltip="Modifier l'identité et les statuts<br><span class='kbd-hint'>Clic droit : copier le nom</span>">
+                                Sophie DURAND
+                            </h2>
+                            <button type="button" id="focusCopyNameBtn" class="focus-name-copy-btn"
+                                aria-label="Copier le prénom et le nom"
+                                data-tooltip="Copier le prénom et le nom">
+                                <iconify-icon icon="solar:copy-linear" aria-hidden="true"></iconify-icon>
+                            </button>
+                        </div>
                         <div id="focusStatusBadges" class="focus-status-badges"></div>
                     </div>
 

@@ -21,6 +21,7 @@ import { bus, EVENTS } from '../core/EventBus.js';
 
 const HEADER_SCROLL_ENTER = 16;
 const HEADER_SCROLL_EXIT = 4;
+const NAME_COPY_FEEDBACK_MS = 1500;
 
 export const FocusPanelHeader = {
     // Callbacks to main manager
@@ -37,6 +38,7 @@ export const FocusPanelHeader = {
 
     // Internal state for edit reversions
     _originalHeaderValues: null,
+    _nameCopyTimeoutId: null,
 
 
     // Definitions
@@ -123,6 +125,7 @@ export const FocusPanelHeader = {
      */
     _setupEventListeners() {
         const studentName = document.getElementById('focusStudentName');
+        const copyNameBtn = document.getElementById('focusCopyNameBtn');
         const focusAvatarContainer = document.getElementById('focusAvatarContainer');
         const focusEditSaveBtn = document.getElementById('focusEditSaveBtn');
         const nomInput = document.getElementById('headerNomInput');
@@ -142,6 +145,21 @@ export const FocusPanelHeader = {
                     e.preventDefault();
                     initiateEdit();
                 }
+            });
+            studentName.addEventListener('contextmenu', (e) => {
+                const header = document.querySelector('.focus-header');
+                if (header?.classList.contains('editing')) return;
+                e.preventDefault();
+                e.stopPropagation();
+                studentName._tippy?.hide?.();
+                this.copyStudentName();
+            });
+        }
+
+        if (copyNameBtn) {
+            copyNameBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.copyStudentName();
             });
         }
 
@@ -198,6 +216,93 @@ export const FocusPanelHeader = {
     },
 
     /**
+     * Retourne le nom complet formaté « Prénom NOM » pour la copie, ou chaîne vide.
+     * @param {Object|null} [result=null]
+     * @returns {string}
+     * @private
+     */
+    _getCopyableStudentName(result = null) {
+        let target = result;
+        if (!target) {
+            const currentId = this.callbacks.getCurrentStudentId();
+            if (currentId) {
+                target = appState.generatedResults.find(r => r.id === currentId) || null;
+            }
+        }
+        const nom = (target?.nom || '').trim();
+        const prenom = (target?.prenom || '').trim();
+        if (!nom && !prenom) return '';
+        return Utils.formatStudentFirstLastName(nom, prenom);
+    },
+
+    /**
+     * Copie « Prénom NOM » de l'élève courant dans le presse-papier.
+     * @param {Object|null} [result=null]
+     * @returns {Promise<boolean>}
+     */
+    async copyStudentName(result = null) {
+        const fullName = this._getCopyableStudentName(result);
+        if (!fullName) return false;
+
+        if (!navigator?.clipboard?.writeText) {
+            UI.showNotification('Erreur de copie', 'error');
+            return false;
+        }
+
+        try {
+            await navigator.clipboard.writeText(fullName);
+            try { navigator?.vibrate?.(10); } catch (_) { }
+
+            const header = document.querySelector('.focus-header');
+            const copyBtn = document.getElementById('focusCopyNameBtn');
+            const isScrolled = header?.classList.contains('scrolled');
+
+            if (copyBtn && !copyBtn.hidden && !isScrolled) {
+                this._flashNameCopyFeedback(copyBtn);
+            } else {
+                UI.showNotification(`Nom copié : ${fullName}`, 'success');
+            }
+            return true;
+        } catch (_) {
+            UI.showNotification('Erreur de copie', 'error');
+            return false;
+        }
+    },
+
+    /**
+     * Affiche brièvement l'état « copié » sur le bouton de copie du nom.
+     * @param {HTMLElement} copyBtn
+     * @private
+     */
+    _flashNameCopyFeedback(copyBtn) {
+        if (!copyBtn) return;
+        this.resetNameCopyFeedback();
+
+        copyBtn.classList.add('copied');
+        copyBtn.querySelector('iconify-icon')?.setAttribute('icon', 'ph:check-bold');
+        copyBtn._tippy?.hide?.();
+
+        this._nameCopyTimeoutId = setTimeout(() => {
+            this.resetNameCopyFeedback();
+        }, NAME_COPY_FEEDBACK_MS);
+    },
+
+    /**
+     * Réinitialise le retour visuel de copie du nom.
+     */
+    resetNameCopyFeedback() {
+        if (this._nameCopyTimeoutId) {
+            clearTimeout(this._nameCopyTimeoutId);
+            this._nameCopyTimeoutId = null;
+        }
+
+        const copyBtn = document.getElementById('focusCopyNameBtn');
+        if (!copyBtn) return;
+        copyBtn.classList.remove('copied');
+        copyBtn.querySelector('iconify-icon')?.setAttribute('icon', 'solar:copy-linear');
+    },
+
+    /**
      * Updates avatar initials live as the user types in the header inputs
      * @private
      */
@@ -241,6 +346,7 @@ export const FocusPanelHeader = {
         const avatarEl = avatarContainer?.querySelector('.student-avatar');
 
         if (show) {
+            this.resetNameCopyFeedback();
             // Populate inputs & checkboxes before displaying the edit card to avoid first-frame visual flash
             const nomInput = document.getElementById('headerNomInput');
             const prenomInput = document.getElementById('headerPrenomInput');
@@ -725,11 +831,12 @@ export const FocusPanelHeader = {
             ? `<span class="focus-origin-class-badge">${originParts.join(' · ')}</span>`
             : '';
 
+        this.resetNameCopyFeedback();
+
         nameEl.innerHTML = `
             <span class="focus-name-details">
                 <span class="focus-name-nom-row">
                     <span class="focus-name-nom">${Utils.escapeHtml(nom).toUpperCase()}</span>
-                    <iconify-icon icon="solar:pen-linear" class="focus-name-edit-icon" aria-hidden="true"></iconify-icon>
                 </span>
                 <span class="focus-name-prenom">
                     <span class="focus-prenom-text">${Utils.escapeHtml(prenom)}</span>
@@ -738,6 +845,19 @@ export const FocusPanelHeader = {
                 </span>
             </span>
         `;
+
+        const copyBtn = document.getElementById('focusCopyNameBtn');
+        if (copyBtn) {
+            const hasPlaceholderOnly = (nom === '...' && prenom === '...');
+            const copyableName = hasPlaceholderOnly ? '' : this._getCopyableStudentName({ nom, prenom });
+            copyBtn.hidden = !copyableName;
+            const ariaLabel = copyableName ? `Copier ${copyableName}` : 'Copier le prénom et le nom';
+            const tooltip = copyableName
+                ? `Copier « ${Utils.escapeHtml(copyableName)} »`
+                : 'Copier le prénom et le nom';
+            copyBtn.setAttribute('aria-label', ariaLabel);
+            TooltipsUI.updateTooltip(copyBtn, tooltip);
+        }
 
         this.syncHeaderOffset();
     },

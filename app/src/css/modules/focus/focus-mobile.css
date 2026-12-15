@@ -53,7 +53,6 @@
         margin: 8px 12px 0 12px;
     }
 
-    .focus-name-edit-icon,
     .focus-header.scrolled:not(.editing) .focus-nav-buttons {
         display: none;
     }

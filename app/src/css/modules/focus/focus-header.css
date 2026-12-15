@@ -249,6 +249,11 @@
     box-shadow: none;
 }
 
+.focus-header.scrolled:not(.editing) .focus-name-row {
+    display: block;
+    max-width: 100%;
+}
+
 .focus-header.scrolled:not(.editing) .focus-student-name {
     max-width: 100%;
 }
@@ -297,7 +302,7 @@
     font-size: 9.5px;
 }
 
-.focus-header.scrolled:not(.editing) .focus-name-edit-icon,
+.focus-header.scrolled:not(.editing) .focus-name-copy-btn,
 .focus-header.scrolled:not(.editing) .focus-status-badges,
 .focus-header.scrolled:not(.editing) .focus-print-btn {
     display: none !important;
@@ -568,6 +573,14 @@
 }
 
 /* --- STUDENT IDENTITY TYPOGRAPHY --- */
+.focus-name-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 100%;
+    min-width: 0;
+}
+
 .focus-student-name {
     font-size: 18px;
     font-weight: 600;
@@ -652,6 +665,49 @@
     min-width: 0;
 }
 
+.focus-name-copy-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-tertiary);
+    font-size: 15px;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-4px);
+    transition:
+        opacity 0.18s ease,
+        transform 0.18s ease,
+        background var(--transition-fast),
+        color var(--transition-fast);
+}
+
+.focus-name-copy-btn[hidden] {
+    display: none !important;
+}
+
+.focus-name-copy-btn iconify-icon {
+    pointer-events: none;
+}
+
+.focus-name-copy-btn:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0);
+    background: var(--item-hover-bg);
+    color: var(--text-primary);
+    outline: 2px solid var(--border-color-strong);
+    outline-offset: 1px;
+}
+
 /* Hovering either avatar OR name highlights the background behind the name */
 @media (hover: hover) and (pointer: fine) {
     .focus-header:has(.focus-header-left:hover) .focus-student-name::before,
@@ -659,35 +715,44 @@
         background: var(--item-hover-bg);
     }
 
-    .focus-student-name:hover .focus-name-edit-icon,
-    .focus-header:has(.focus-header-left:hover) .focus-name-edit-icon {
+    .focus-header-identity:hover .focus-name-copy-btn,
+    .focus-name-row:hover .focus-name-copy-btn {
         opacity: 1;
-        color: var(--text-primary);
-        transform: translateY(-50%) translateX(0);
+        pointer-events: auto;
+        transform: translateX(0);
     }
+
+    .focus-name-copy-btn:hover {
+        background: var(--item-hover-bg);
+        color: var(--text-primary);
+    }
+}
+
+.focus-name-row .focus-name-copy-btn:active {
+    transform: scale(0.92);
+}
+
+.focus-name-copy-btn.copied,
+.focus-name-copy-btn.copied:hover {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0);
+    background: rgba(var(--success-rgb), 0.14);
+    color: var(--success-text);
+}
+
+.focus-name-copy-btn.copied iconify-icon {
+    animation: icon-pop 0.35s var(--ease-bounce) forwards;
 }
 
 .focus-student-name:active {
     transform: scale(0.985);
 }
 
-.focus-name-edit-icon {
-    position: absolute;
-    left: calc(100% + 7px);
-    top: 50%;
-    font-size: 14px;
-    opacity: 0;
-    color: var(--text-tertiary);
-    transform: translateY(-50%) translateX(-4px);
-    transition: opacity 0.18s ease, transform 0.18s ease, color var(--transition-fast);
-    stroke-width: var(--icon-stroke-width) !important;
-    pointer-events: none;
-}
-
-.focus-student-name:focus-visible .focus-name-edit-icon {
-    opacity: 1;
-    color: var(--text-primary);
-    transform: translateY(-50%) translateX(0);
+@media (hover: none), (pointer: coarse) {
+    .focus-name-copy-btn {
+        display: none;
+    }
 }
 
 /* --- ORIGIN CLASS TAG (mutualisé avec .student-origin-class-tag dans student-avatar.css) --- */
