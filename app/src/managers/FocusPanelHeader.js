@@ -837,6 +837,7 @@ export const FocusPanelHeader = {
             <span class="focus-name-details">
                 <span class="focus-name-nom-row">
                     <span class="focus-name-nom">${Utils.escapeHtml(nom).toUpperCase()}</span>
+                    <iconify-icon class="focus-name-edit-cue" icon="solar:pen-linear" aria-hidden="true"></iconify-icon>
                 </span>
                 <span class="focus-name-prenom">
                     <span class="focus-prenom-text">${Utils.escapeHtml(prenom)}</span>

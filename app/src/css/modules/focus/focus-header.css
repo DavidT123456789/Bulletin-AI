@@ -303,6 +303,7 @@
 }
 
 .focus-header.scrolled:not(.editing) .focus-name-copy-btn,
+.focus-header.scrolled:not(.editing) .focus-name-edit-cue,
 .focus-header.scrolled:not(.editing) .focus-status-badges,
 .focus-header.scrolled:not(.editing) .focus-print-btn {
     display: none !important;
@@ -749,9 +750,27 @@
     transform: scale(0.985);
 }
 
+.focus-name-edit-cue {
+    display: none;
+    align-items: center;
+    flex-shrink: 0;
+    font-size: 13px;
+    color: var(--text-tertiary);
+    opacity: 0.72;
+    pointer-events: none;
+}
+
 @media (hover: none), (pointer: coarse) {
     .focus-name-copy-btn {
         display: none;
+    }
+
+    .focus-name-nom-row {
+        gap: 6px;
+    }
+
+    .focus-name-edit-cue {
+        display: inline-flex;
     }
 }
 
