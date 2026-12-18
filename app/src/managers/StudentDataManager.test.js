@@ -795,4 +795,77 @@ describe('StudentDataManager', () => {
             expect(warnSpy).toHaveBeenCalled();
         });
     });
+
+    describe('transferGenerationMetadata', () => {
+        it('remplace appreciationSource "imported" par "ai" lors d\'une génération réussie', () => {
+            const existingResult = {
+                id: 'stu-1',
+                wasGenerated: false,
+                appreciationSource: 'imported',
+                generationPeriod: 'S1',
+                studentData: { periods: { S2: { grade: 18 } } }
+            };
+            const newResult = {
+                wasGenerated: true,
+                appreciationSource: 'ai',
+                generationPeriod: 'S2',
+                generationSnapshot: { grade: 18 },
+                generationSnapshotJournal: [],
+                generationSnapshotJournalCount: 0,
+                promptHash: 'v2:abc123'
+            };
+
+            StudentDataManager.transferGenerationMetadata(existingResult, newResult);
+
+            expect(existingResult.wasGenerated).toBe(true);
+            expect(existingResult.appreciationSource).toBe('ai');
+            expect(existingResult.generationPeriod).toBe('S2');
+            expect(existingResult.promptHash).toBe('v2:abc123');
+        });
+
+        it('bascule appreciationSource sur "ai" en repli si omis mais wasGenerated vaut true', () => {
+            const existingResult = {
+                id: 'stu-2',
+                wasGenerated: false,
+                appreciationSource: 'imported',
+                studentData: { periods: { T1: { grade: 14 } } }
+            };
+            const newResult = {
+                wasGenerated: true,
+                appreciationSource: null,
+                generationPeriod: 'T1',
+                generationSnapshot: null,
+                generationSnapshotJournal: [],
+                generationSnapshotJournalCount: 0
+            };
+
+            StudentDataManager.transferGenerationMetadata(existingResult, newResult);
+
+            expect(existingResult.wasGenerated).toBe(true);
+            expect(existingResult.appreciationSource).toBe('ai');
+        });
+
+        it('préserve appreciationSource existant en cas d\'erreur (wasGenerated: false, appreciationSource: null)', () => {
+            const existingResult = {
+                id: 'stu-3',
+                wasGenerated: false,
+                appreciationSource: 'imported',
+                generationPeriod: 'S1',
+                studentData: { periods: { S1: { grade: 15 } } }
+            };
+            const errorResult = {
+                wasGenerated: false,
+                appreciationSource: null,
+                generationPeriod: 'S2',
+                generationSnapshot: null,
+                generationSnapshotJournal: [],
+                generationSnapshotJournalCount: 0
+            };
+
+            StudentDataManager.transferGenerationMetadata(existingResult, errorResult);
+
+            expect(existingResult.wasGenerated).toBe(false);
+            expect(existingResult.appreciationSource).toBe('imported');
+        });
+    });
 });

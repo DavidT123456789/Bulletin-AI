@@ -225,6 +225,137 @@ describe('MassImportManager', () => {
             expect(appState.generatedResults[0].errorMessage).toContain('Erreur IA');
         });
 
+        it('should update appreciationSource, currentAIModel (and history model), and reset copied on successful bulk generation over an imported student', async () => {
+            const previousPeriod = appState.currentPeriod;
+            appState.currentPeriod = 'S2';
+            try {
+                appState.generatedResults = [{
+                    id: 'existing-moreau',
+                    nom: 'MOREAU',
+                    prenom: 'Julie',
+                    classId: appState.currentClassId,
+                    appreciation: 'Ancienne appréciation importée S1.',
+                    appreciationSource: 'imported',
+                    wasGenerated: false,
+                    copied: true,
+                    generationPeriod: 'S1',
+                    studentData: {
+                        currentPeriod: 'S1',
+                        currentAIModel: 'old-model',
+                        periods: {
+                            S1: { grade: 17, appreciation: 'Ancienne appréciation importée S1.' },
+                            S2: { grade: 18, appreciation: '', copied: true }
+                        }
+                    }
+                }];
+
+                mockAm.generateAppreciation.mockResolvedValue({
+                    id: 'gen-moreau',
+                    nom: 'MOREAU',
+                    prenom: 'Julie',
+                    appreciation: 'Nouvelle appréciation IA S2.',
+                    evolutions: [],
+                    wasGenerated: true,
+                    appreciationSource: 'ai',
+                    generationPeriod: 'S2',
+                    errorMessage: null,
+                    errorPeriod: null,
+                    promptHash: 'v2:new-hash',
+                    timestamp: new Date().toISOString(),
+                    tokenUsage: { appreciation: { total_tokens: 120 } },
+                    studentData: {
+                        currentPeriod: 'S2',
+                        currentAIModel: 'gemini-2.5-pro',
+                        subject: 'Technologie',
+                        statuses: [],
+                        prompts: {},
+                        periods: {
+                            S2: { grade: 18, appreciation: 'Nouvelle appréciation IA S2.' }
+                        }
+                    }
+                });
+
+                const students = [
+                    { existingId: 'existing-moreau', nom: 'MOREAU', prenom: 'Julie', periods: { S2: { grade: 18 } }, statuses: [] }
+                ];
+
+                await MassImportManager.processMassImport(students, 0);
+
+                const updated = appState.generatedResults[0];
+                expect(updated.appreciation).toBe('Nouvelle appréciation IA S2.');
+                expect(updated.wasGenerated).toBe(true);
+                expect(updated.appreciationSource).toBe('ai');
+                expect(updated.generationPeriod).toBe('S2');
+                expect(updated.studentData.currentAIModel).toBe('gemini-2.5-pro');
+                expect(updated.copied).toBe(false);
+                expect(updated.studentData.periods.S2.copied).toBe(false);
+                const s2History = updated.historyPerPeriod?.S2?.versions;
+                expect(s2History?.[s2History.length - 1]?.appreciationSource).toBe('ai');
+                expect(s2History?.[s2History.length - 1]?.aiModel).toBe('gemini-2.5-pro');
+            } finally {
+                appState.currentPeriod = previousPeriod;
+            }
+        });
+
+        it('should preserve appreciationSource, wasGenerated, promptHash, and currentAIModel when bulk generation fails on an existing student', async () => {
+            appState.currentPeriod = 'T1';
+            appState.generatedResults = [{
+                id: 'existing-imported',
+                nom: 'MOREAU',
+                prenom: 'Julie',
+                classId: appState.currentClassId,
+                appreciation: 'Texte importé à préserver.',
+                appreciationSource: 'imported',
+                wasGenerated: false,
+                generationPeriod: 'T1',
+                promptHash: 'v2:prev',
+                evolutions: [{ period: 'T1', evolution: 1 }],
+                tokenUsage: { appreciation: { total_tokens: 90 }, analysis: { total_tokens: 45 } },
+                studentData: {
+                    currentPeriod: 'T1',
+                    currentAIModel: 'old-model',
+                    prompts: { appreciation: 'prev-prompt' },
+                    periods: { T1: { grade: 17, appreciation: 'Texte importé à préserver.' } }
+                }
+            }];
+
+            mockAm.generateAppreciation.mockRejectedValue(new Error('Network error'));
+            mockAm.createResultObject.mockImplementation((nom, prenom, app, evo, sd, prompts, usage, err) => ({
+                id: 'err-id',
+                nom,
+                prenom,
+                appreciation: app,
+                evolutions: evo,
+                wasGenerated: false,
+                appreciationSource: null,
+                generationPeriod: 'T1',
+                studentData: {
+                    ...sd,
+                    currentAIModel: 'gemini-2.5-flash',
+                    periods: { T1: { grade: 17, appreciation: app } }
+                },
+                errorMessage: err,
+                errorPeriod: 'T1'
+            }));
+
+            const students = [
+                { existingId: 'existing-imported', nom: 'MOREAU', prenom: 'Julie', periods: { T1: { grade: 17 } }, statuses: [] }
+            ];
+
+            await MassImportManager.processMassImport(students, 0);
+
+            const preserved = appState.generatedResults[0];
+            expect(preserved.appreciation).toBe('Texte importé à préserver.');
+            expect(preserved.appreciationSource).toBe('imported');
+            expect(preserved.wasGenerated).toBe(false);
+            expect(preserved.promptHash).toBe('v2:prev');
+            expect(preserved.studentData.currentAIModel).toBe('old-model');
+            expect(preserved.evolutions).toEqual([{ period: 'T1', evolution: 1 }]);
+            expect(preserved.tokenUsage).toEqual({ appreciation: { total_tokens: 90 }, analysis: { total_tokens: 45 } });
+            expect(preserved.studentData.prompts).toEqual({ appreciation: 'prev-prompt' });
+            expect(preserved.errorMessage).toContain('Erreur IA');
+        });
+
         it('should call renderResults after completion', async () => {
             const students = [
                 { nom: 'MARTIN', prenom: 'Lucas', periods: { T1: { grade: 15 } }, statuses: [] }

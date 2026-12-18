@@ -183,43 +183,47 @@ export const MassImportManager = {
                             }
                         }
                     }
-                    if (!hasError && newResultObject.appreciation) {
-                        existingResult.studentData.periods[batchPeriod] = {
-                            ...(existingResult.studentData.periods[batchPeriod] || {}),
-                            appreciation: newResultObject.appreciation
-                        };
-                    }
-
-                    if (!hasError || !existingResult.appreciation) {
-                        existingResult.appreciation = newResultObject.appreciation;
-                    }
                     existingResult.studentData.currentPeriod = batchPeriod;
                     existingResult.studentData.subject = newResultObject.studentData.subject;
-
                     existingResult.studentData.statuses = newResultObject.studentData.statuses;
                     existingResult.timestamp = newResultObject.timestamp;
                     existingResult.errorMessage = newResultObject.errorMessage;
                     existingResult.errorPeriod = newResultObject.errorPeriod ?? null;
-                    existingResult.evolutions = newResultObject.evolutions;
-                    existingResult.tokenUsage = newResultObject.tokenUsage;
-                    existingResult.studentData.prompts = newResultObject.studentData.prompts;
-                    // Transfer all generation metadata for dirty detection
-                    StudentDataManager.transferGenerationMetadata(existingResult, newResultObject);
-                    // Reset pending flag
                     existingResult.isPending = false;
 
-                    if (!hasError && newResultObject.appreciation) {
-                        HistoryUtils.recordStudentVersion(
-                            existingResult,
-                            batchPeriod,
-                            newResultObject.appreciation,
-                            hadPriorVersions ? 'regenerate' : 'original',
-                            {
-                                appreciationSource: 'ai',
-                                aiModel: existingResult.studentData?.currentAIModel ?? null,
-                                tokenUsage: existingResult.tokenUsage
-                            }
-                        );
+                    if (!hasError) {
+                        existingResult.appreciation = newResultObject.appreciation;
+                        if (newResultObject.studentData?.currentAIModel) {
+                            existingResult.studentData.currentAIModel = newResultObject.studentData.currentAIModel;
+                        }
+                        existingResult.evolutions = newResultObject.evolutions;
+                        existingResult.tokenUsage = newResultObject.tokenUsage;
+                        existingResult.studentData.prompts = newResultObject.studentData.prompts;
+                        if (newResultObject.appreciation) {
+                            existingResult.studentData.periods[batchPeriod] = {
+                                ...(existingResult.studentData.periods[batchPeriod] || {}),
+                                appreciation: newResultObject.appreciation
+                            };
+                        }
+                        // Transfer generation metadata after studentData is finalized (promptHash depends on it)
+                        StudentDataManager.transferGenerationMetadata(existingResult, newResultObject);
+
+                        if (newResultObject.appreciation) {
+                            Utils.setAppreciationCopied(existingResult, batchPeriod, false);
+                            HistoryUtils.recordStudentVersion(
+                                existingResult,
+                                batchPeriod,
+                                newResultObject.appreciation,
+                                hadPriorVersions ? 'regenerate' : 'original',
+                                {
+                                    appreciationSource: 'ai',
+                                    aiModel: existingResult.studentData?.currentAIModel ?? null,
+                                    tokenUsage: existingResult.tokenUsage
+                                }
+                            );
+                        }
+                    } else if (!existingResult.appreciation) {
+                        existingResult.appreciation = newResultObject.appreciation;
                     }
 
                 } else {

@@ -328,6 +328,11 @@ export const StudentDataManager = {
      */
     transferGenerationMetadata(existingResult, newResult) {
         existingResult.wasGenerated = newResult.wasGenerated;
+        if (newResult.appreciationSource) {
+            existingResult.appreciationSource = newResult.appreciationSource;
+        } else if (newResult.wasGenerated) {
+            existingResult.appreciationSource = 'ai';
+        }
         existingResult.generationSnapshot = newResult.generationSnapshot;
         existingResult.generationPeriod = newResult.generationPeriod;
         existingResult.generationSnapshotJournal = newResult.generationSnapshotJournal;
