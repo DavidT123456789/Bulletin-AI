@@ -406,10 +406,12 @@ describe('SettingsUIManager', () => {
             expect(tooltip).toContain('Ordre complet :');
             expect(tooltip).toContain('Mistral Small');
             expect(tooltip).toContain('Mistral Large');
+            expect(tooltip).toContain('Gemini Helium');
             expect(tooltip).toContain('Gemini 3.8 Flash');
-            expect(tooltip).toContain('Gemini 3.6 Flash');
-            expect(tooltip).toContain('Gemini 4 Hydrogen');
+            expect(tooltip).toContain('Gemini 3.5 Flash-Lite');
             // Ne doit PAS contenir les modèles fantômes ou retirés
+            expect(tooltip).not.toContain('Gemini 4 Hydrogen');
+            expect(tooltip).not.toContain('Gemini 3.6 Flash');
             expect(tooltip).not.toContain('Gemini 4 Argon');
             expect(tooltip).not.toContain('Gemini 3.7 Flash');
             expect(tooltip).not.toContain('Gemini 2.5');
@@ -536,13 +538,13 @@ describe('SettingsUIManager', () => {
 
             SettingsUIManager.updateApiStatusDisplay();
 
-            expect(appState.currentAIModel).toBe('gemini-4-hydrogen');
-            expect(DOM.aiModelSelect.value).toBe('gemini-4-hydrogen');
+            expect(appState.currentAIModel).toBe('gemini-helium');
+            expect(DOM.aiModelSelect.value).toBe('gemini-helium');
             expect(document.getElementById('missingApiKeyWarning').style.display).toBe('none');
         });
 
         it('devrait afficher le bandeau d\'alerte uniquement si le fournisseur du modèle actif a un souci de quota ou d\'invalidation', () => {
-            appState.currentAIModel = 'gemini-4-hydrogen';
+            appState.currentAIModel = 'gemini-helium';
             appState.googleApiKey = 'AIzaSyValidGoogleKey123';
             appState.apiKeyStatus.google = 'quota-warning';
 

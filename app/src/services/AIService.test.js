@@ -90,16 +90,16 @@ describe('AIService', () => {
 
         it('should resolve Google apiUrl via getApiModelName(m) when apiModelId differs from id', async () => {
             const { appState } = await import('../state/State.js');
-            const originalApiModelId = AI_MODELS['gemini-4-hydrogen'].apiModelId;
-            AI_MODELS['gemini-4-hydrogen'].apiModelId = 'gemini-4-hydrogen-preview';
+            const originalApiModelId = AI_MODELS['gemini-helium'].apiModelId;
+            AI_MODELS['gemini-helium'].apiModelId = 'gemini-helium-preview';
             try {
                 appState.googleApiKey = 'test-google-key';
-                appState.currentAIModel = 'gemini-4-hydrogen';
+                appState.currentAIModel = 'gemini-helium';
 
                 const config = AIService._getApiConfig('Test prompt');
-                expect(config.apiUrl).toContain('/models/gemini-4-hydrogen-preview:generateContent');
+                expect(config.apiUrl).toContain('/models/gemini-helium-preview:generateContent');
             } finally {
-                AI_MODELS['gemini-4-hydrogen'].apiModelId = originalApiModelId;
+                AI_MODELS['gemini-helium'].apiModelId = originalApiModelId;
             }
         });
 
@@ -142,12 +142,12 @@ describe('AIService', () => {
                 thinkingConfig: { thinkingLevel: 'LOW' }
             });
 
-            appState.currentAIModel = 'gemini-4-hydrogen';
+            appState.currentAIModel = 'gemini-helium';
             expect(AIService._getApiConfig('Test', { taskType: 'analysis' }).payload.generationConfig).toEqual({
                 thinkingConfig: { thinkingLevel: 'LOW' }
             });
 
-            appState.currentAIModel = 'gemini-3.6-flash';
+            appState.currentAIModel = 'gemini-3.5-flash-lite';
             expect(AIService._getApiConfig('Test').payload.generationConfig).toEqual({
                 temperature: 0.65,
                 maxOutputTokens: 1024
@@ -157,7 +157,7 @@ describe('AIService', () => {
         it('should never leak Gemini thought-only parts as final appreciation text when truncated', async () => {
             const { appState } = await import('../state/State.js');
             appState.googleApiKey = 'test-google-key';
-            appState.currentAIModel = 'gemini-4-hydrogen';
+            appState.currentAIModel = 'gemini-helium';
 
             global.fetch = vi.fn().mockResolvedValueOnce({
                 ok: true,
@@ -418,7 +418,7 @@ describe('AIService', () => {
             try {
                 const { appState } = await import('../state/State.js');
                 appState.googleApiKey = 'test-key';
-                appState.currentAIModel = 'gemini-4-hydrogen'; // 40s normal timeout
+                appState.currentAIModel = 'gemini-helium'; // 40s normal timeout
 
                 globalThis.fetch = vi.fn().mockImplementation((_url, { signal }) => {
                     return new Promise((_resolve, reject) => {
@@ -431,7 +431,7 @@ describe('AIService', () => {
                 const callPromise = AIService.callAI('Validation', {
                     isValidation: true,
                     validationProvider: 'google',
-                    modelOverride: 'gemini-4-hydrogen'
+                    modelOverride: 'gemini-helium'
                 });
                 const assertion = expect(callPromise).rejects.toMatchObject({
                     name: 'TimeoutError',
@@ -451,7 +451,7 @@ describe('AIService', () => {
             try {
                 const { appState } = await import('../state/State.js');
                 appState.googleApiKey = 'test-key';
-                appState.currentAIModel = 'gemini-3.6-flash';
+                appState.currentAIModel = 'gemini-3.5-flash-lite';
 
                 let attempt = 0;
                 globalThis.fetch = vi.fn().mockImplementation((_url, { signal }) => {
@@ -752,7 +752,7 @@ describe('AIService', () => {
             expect(AIService._hasApiKeyForModel('groq-llama-3.3-70b')).toBe(true);
 
             appState.googleApiKey = 'AIzaSyGoogle12345';
-            expect(AIService._hasApiKeyForModel('gemini-3.6-flash')).toBe(true);
+            expect(AIService._hasApiKeyForModel('gemini-3.5-flash-lite')).toBe(true);
         });
 
         it('should return false when API key is missing or invalid', async () => {
@@ -1078,26 +1078,26 @@ describe('AIService', () => {
                 if (opts.modelOverride === 'llama-3.3-70b-free') {
                     throw new Error('Erreur API 429: Rate limit');
                 }
-                if (opts.modelOverride === 'gemini-4-hydrogen') {
-                    return { text: 'Réponse Google', usedModel: 'gemini-4-hydrogen', tokens: 42 };
+                if (opts.modelOverride === 'gemini-helium') {
+                    return { text: 'Réponse Google', usedModel: 'gemini-helium', tokens: 42 };
                 }
                 throw new Error(`Unexpected model attempted: ${opts.modelOverride}`);
             });
 
             const result = await AIService.callAIWithFallback('Test prompt');
 
-            expect(result.usedModel).toBe('gemini-4-hydrogen');
+            expect(result.usedModel).toBe('gemini-helium');
             expect(calledModels).toEqual([
                 'mistral-small',
                 'llama-3.3-70b-free',
-                'gemini-4-hydrogen'
+                'gemini-helium'
             ]);
         });
 
         it('should suggest adding an OpenRouter key when only one provider fails and OpenRouter is unconfigured, and omit it when configured', async () => {
             const { appState } = await import('../state/State.js');
             resetAllProviderKeys(appState);
-            appState.currentAIModel = 'gemini-4-hydrogen';
+            appState.currentAIModel = 'gemini-helium';
             appState.googleApiKey = 'test-google-key';
 
             vi.spyOn(AIService, 'callAI').mockRejectedValue(new Error('Erreur API 429: Quota exceeded'));
@@ -1129,12 +1129,12 @@ describe('AIService', () => {
                 if (opts.modelOverride === 'groq-gpt-oss-120b') {
                     throw new Error('Erreur API 401: Unauthorized');
                 }
-                if (opts.modelOverride === 'gemini-4-hydrogen') {
+                if (opts.modelOverride === 'gemini-helium') {
                     const err = new Error('La requête a expiré (timeout 40s).');
                     err.name = 'TimeoutError';
                     throw err;
                 }
-                if (opts.modelOverride === 'gemini-3.6-flash') {
+                if (opts.modelOverride === 'gemini-3.8-flash') {
                     return { text: 'Réponse rapide', usage: null };
                 }
                 throw new Error(`Unexpected model: ${opts.modelOverride}`);
@@ -1143,19 +1143,19 @@ describe('AIService', () => {
             const result = await AIService.callAIWithFallback('Test prompt');
 
             expect(result.text).toBe('Réponse rapide');
-            expect(result.modelUsed).toBe('gemini-3.6-flash');
+            expect(result.modelUsed).toBe('gemini-3.8-flash');
             // Groq 401 court-circuite groq-gpt-oss-20b et bascule directement sur Google ; retryOnTimeout=false
             expect(calls).toEqual([
                 { model: 'groq-gpt-oss-120b', retryOnTimeout: false },
-                { model: 'gemini-4-hydrogen', retryOnTimeout: false },
-                { model: 'gemini-3.6-flash', retryOnTimeout: false }
+                { model: 'gemini-helium', retryOnTimeout: false },
+                { model: 'gemini-3.8-flash', retryOnTimeout: false }
             ]);
         });
 
         it('should report a clear timeout error message when all fallback models time out', async () => {
             const { appState } = await import('../state/State.js');
             resetAllProviderKeys(appState);
-            appState.currentAIModel = 'gemini-4-hydrogen';
+            appState.currentAIModel = 'gemini-helium';
             appState.googleApiKey = 'AIzaSy-valid-google-key';
 
             const timeoutErr = new Error('La requête a expiré (timeout 40s).');
@@ -1210,7 +1210,7 @@ describe('AIService', () => {
         it('should emit AI_GENERATION_END with aborted/hasError flags matching outcome', async () => {
             const { appState } = await import('../state/State.js');
             resetAllProviderKeys(appState);
-            appState.currentAIModel = 'gemini-3.6-flash';
+            appState.currentAIModel = 'gemini-3.5-flash-lite';
             appState.googleApiKey = 'AIzaSy-valid-google-key';
             appState.enableApiFallback = false;
 
@@ -1246,7 +1246,7 @@ describe('AIService', () => {
             resetAllProviderKeys(appState);
 
             // 1. Aucun modèle disponible -> message explicite sans "0 modèle ()"
-            appState.currentAIModel = 'gemini-4-hydrogen';
+            appState.currentAIModel = 'gemini-helium';
             await expect(AIService.callAIWithFallback('Test')).rejects.toThrow(/Aucune clé API valide/i);
 
             // 2. callAI attache .status sur l'erreur HTTP
@@ -1280,7 +1280,7 @@ describe('AIService', () => {
 
             const res = await AIService.callAIWithFallback('Test');
             expect(res.text).toBe('Réponse Google après 403 Albert.');
-            expect(res.modelUsed).toBe('gemini-4-hydrogen');
+            expect(res.modelUsed).toBe('gemini-helium');
             expect(global.fetch).toHaveBeenCalledTimes(3);
         });
     });

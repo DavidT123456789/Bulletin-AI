@@ -49,12 +49,12 @@ describe('aiRegistry (SSOT Fournisseurs & Modèles IA)', () => {
         });
     });
 
-    it('expose les 29 modèles actifs du sélecteur et les 19 alias de rétrocompatibilité', () => {
+    it('expose les 29 modèles actifs du sélecteur et les 21 alias de rétrocompatibilité', () => {
         const selectorModels = MODEL_SELECTOR_CONFIG.flatMap(g => g.models);
         expect(selectorModels).toHaveLength(29);
 
         const allModelIds = Object.keys(AI_MODELS);
-        expect(allModelIds).toHaveLength(48);
+        expect(allModelIds).toHaveLength(50);
 
         selectorModels.forEach(({ id, qualifier }) => {
             const meta = getModelMeta(id);
@@ -85,7 +85,8 @@ describe('aiRegistry (SSOT Fournisseurs & Modèles IA)', () => {
     it('calcule déclarativement les timeouts par catégorie de modèle via getModelTimeout()', () => {
         expect(getModelTimeout('ollama-qwen2.5:7b')).toBe(OLLAMA_CONFIG.timeoutMs);
         expect(getModelTimeout('gemini-3.8-flash')).toBe(40000);
-        expect(getModelTimeout('gemini-4-hydrogen')).toBe(40000);
+        expect(getModelTimeout('gemini-helium')).toBe(40000);
+        expect(getModelTimeout('gemini-3.5-flash-lite')).toBe(22000);
         expect(getModelTimeout('deepseek-r1')).toBe(40000);
         expect(getModelTimeout('openai-gpt-6.1-sol')).toBe(40000);
         expect(getModelTimeout('openai-gpt-6-luna')).toBe(30000);
@@ -105,7 +106,7 @@ describe('aiRegistry (SSOT Fournisseurs & Modèles IA)', () => {
         expect(OLLAMA_CONFIG.apiEndpoint).toBe('/api/chat');
         expect(getModelMeta('groq-llama-3.3-70b').isReasoning).toBe(true);
         expect(getModelMeta('openai-gpt-6-luna').supportsTemperature).toBe(false);
-        expect(getModelMeta('gemini-4-hydrogen').supportsTemperature).toBe(false);
+        expect(getModelMeta('gemini-helium').supportsTemperature).toBe(false);
         expect(getModelMeta('gemini-3.8-flash').supportsTemperature).toBe(false);
         expect(getModelMeta('deepseek-r1').supportsTemperature).toBe(false);
         expect(getModelMeta('anthropic-claude-opus-5-5').supportsTemperature).toBe(false);
@@ -116,14 +117,14 @@ describe('aiRegistry (SSOT Fournisseurs & Modèles IA)', () => {
         expect(getApiModelName('openrouter')).toBe('deepseek/deepseek-chat');
         expect(getApiModelName('amazon-nova-v1-lite')).toBe('amazon/nova-lite-v1');
         expect(API_MODEL_MAPPINGS['claude-sonnet-5.5']).toBe('anthropic/claude-sonnet-5.5');
-        expect(PROVIDER_DEFAULT_MODELS.google).toBe('gemini-4-hydrogen');
+        expect(PROVIDER_DEFAULT_MODELS.google).toBe('gemini-helium');
         expect(PROVIDER_DEFAULT_MODELS.openai).toBe('openai-gpt-6-luna');
         expect(PROVIDER_DEFAULT_MODELS.anthropic).toBe('anthropic-claude-sonnet-5-5');
         expect(PROVIDER_DEFAULT_MODELS.albert).toBe('albert-openweight-medium');
-        expect(PROVIDER_SHOWCASE_MODELS.google).toEqual(['gemini-4-hydrogen', 'gemini-3.6-flash', 'gemini-3.8-flash']);
+        expect(PROVIDER_SHOWCASE_MODELS.google).toEqual(['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+        expect(getModelMeta('gemini-helium').thinkingLevel).toBe('LOW');
         expect(getModelMeta('gemini-3.8-flash').thinkingLevel).toBe('LOW');
-        expect(getModelMeta('gemini-4-hydrogen').thinkingLevel).toBe('LOW');
-        expect(getModelMeta('gemini-3.6-flash').thinkingLevel).toBeUndefined();
+        expect(getModelMeta('gemini-3.5-flash-lite').thinkingLevel).toBeUndefined();
         expect(PROVIDER_SHOWCASE_MODELS.anthropic).toEqual(['anthropic-claude-sonnet-5-5', 'anthropic-claude-haiku-5-5', 'anthropic-claude-opus-5-5']);
         expect(PROVIDER_SHOWCASE_MODELS.openai).toEqual(['openai-gpt-6-luna', 'openai-gpt-6.1-terra', 'openai-gpt-6.1-sol']);
         expect(PROVIDER_SHOWCASE_MODELS.albert).toEqual(['albert-openweight-medium']);
@@ -134,8 +135,9 @@ describe('aiRegistry (SSOT Fournisseurs & Modèles IA)', () => {
     });
 
     it('migre les anciens modèles obsolètes ou retirés vers des modèles actifs du sélecteur', () => {
-        expect(migrateLegacyModelId('gemini-3.6-flash')).toBe('gemini-3.6-flash');
-        expect(migrateLegacyModelId('gemini-4-argon')).toBe('gemini-4-hydrogen');
+        expect(migrateLegacyModelId('gemini-3.6-flash')).toBe('gemini-3.5-flash-lite');
+        expect(migrateLegacyModelId('gemini-4-hydrogen')).toBe('gemini-helium');
+        expect(migrateLegacyModelId('gemini-4-argon')).toBe('gemini-helium');
         expect(migrateLegacyModelId('anthropic-claude-3-7-sonnet-latest')).toBe('anthropic-claude-sonnet-5-5');
         expect(migrateLegacyModelId('anthropic-claude-3-5-haiku-latest')).toBe('anthropic-claude-haiku-5-5');
         expect(migrateLegacyModelId('openai-o3-mini')).toBe('openai-gpt-6.1-sol');
@@ -147,7 +149,8 @@ describe('aiRegistry (SSOT Fournisseurs & Modèles IA)', () => {
         expect(migrateLegacyModelId('ollama-qwen3:8b')).toBe('ollama-qwen3:8b');
         expect(migrateLegacyModelId('ollama-qwen3:4b')).toBe('ollama-qwen3:4b');
         expect(migrateLegacyModelId('ollama-gemma3:4b')).toBe('ollama-gemma3:4b');
-        expect(migrateLegacyModelId('gemini-4-hydrogen')).toBe('gemini-4-hydrogen');
+        expect(migrateLegacyModelId('gemini-helium')).toBe('gemini-helium');
+        expect(migrateLegacyModelId('gemini-3.5-flash-lite')).toBe('gemini-3.5-flash-lite');
         expect(migrateLegacyModelId(null)).toBeNull();
         expect(migrateLegacyModelId(undefined)).toBeUndefined();
 

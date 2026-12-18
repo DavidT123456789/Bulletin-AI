@@ -23,9 +23,9 @@ describe('models.js configuration & helpers', () => {
 
         it('should correctly identify google gemini models', () => {
             expect(getProviderForModel('gemini-3.8-flash')).toBe('google');
-            expect(getProviderForModel('gemini-4-hydrogen')).toBe('google');
+            expect(getProviderForModel('gemini-helium')).toBe('google');
             expect(getProviderForModel('gemini-4-argon')).toBe('google');
-            expect(getProviderForModel('gemini-3.6-flash')).toBe('google');
+            expect(getProviderForModel('gemini-3.5-flash-lite')).toBe('google');
         });
 
         it('should correctly identify groq models', () => {
@@ -84,6 +84,8 @@ describe('models.js configuration & helpers', () => {
         });
 
         it('should NOT contain deprecated or unlisted models in google', () => {
+            expect(FALLBACK_CONFIG.google).not.toContain('gemini-4-hydrogen');
+            expect(FALLBACK_CONFIG.google).not.toContain('gemini-3.6-flash');
             expect(FALLBACK_CONFIG.google).not.toContain('gemini-4-argon');
             expect(FALLBACK_CONFIG.google).not.toContain('gemini-3.5-flash');
             expect(FALLBACK_CONFIG.google).not.toContain('gemini-3.7-flash');
@@ -91,9 +93,9 @@ describe('models.js configuration & helpers', () => {
             expect(FALLBACK_CONFIG.google).not.toContain('gemini-2.5-pro');
             expect(FALLBACK_CONFIG.google).not.toContain('gemini-3.1-pro-preview');
             expect(FALLBACK_CONFIG.google).toEqual([
-                'gemini-4-hydrogen',
-                'gemini-3.6-flash',
-                'gemini-3.8-flash'
+                'gemini-helium',
+                'gemini-3.8-flash',
+                'gemini-3.5-flash-lite'
             ]);
         });
 
@@ -131,7 +133,7 @@ describe('models.js configuration & helpers', () => {
 
     describe('PROVIDER_DEFAULT_MODELS', () => {
         it('should map each provider to its primary recommended model', () => {
-            expect(PROVIDER_DEFAULT_MODELS.google).toBe('gemini-4-hydrogen');
+            expect(PROVIDER_DEFAULT_MODELS.google).toBe('gemini-helium');
             expect(PROVIDER_DEFAULT_MODELS.albert).toBe('albert-openweight-medium');
             expect(PROVIDER_DEFAULT_MODELS.groq).toBe('groq-gpt-oss-120b');
             expect(PROVIDER_DEFAULT_MODELS.mistral).toBe('mistral-direct-small-latest');
@@ -144,14 +146,14 @@ describe('models.js configuration & helpers', () => {
 
     describe('buildFallbackQueue()', () => {
         it('should place current active model first', () => {
-            const queue = buildFallbackQueue('gemini-4-hydrogen');
-            expect(queue[0]).toBe('gemini-4-hydrogen');
+            const queue = buildFallbackQueue('gemini-helium');
+            expect(queue[0]).toBe('gemini-helium');
         });
 
         it('should prioritize other models from the same provider before switching providers', () => {
-            const queue = buildFallbackQueue('gemini-4-hydrogen');
-            expect(queue[1]).toBe('gemini-3.6-flash');
-            expect(queue[2]).toBe('gemini-3.8-flash');
+            const queue = buildFallbackQueue('gemini-helium');
+            expect(queue[1]).toBe('gemini-3.8-flash');
+            expect(queue[2]).toBe('gemini-3.5-flash-lite');
             // Next provider should be albert (since albert is next in providerOrder after google)
             expect(queue[3]).toBe('albert-openweight-medium');
         });
@@ -226,7 +228,8 @@ describe('models.js configuration & helpers', () => {
 
         it('should preserve model name if already in target format', () => {
             expect(getApiModelName('gemini-3.8-flash')).toBe('gemini-3.8-flash');
-            expect(getApiModelName('gemini-4-hydrogen')).toBe('gemini-4-hydrogen');
+            expect(getApiModelName('gemini-helium')).toBe('gemini-helium');
+            expect(getApiModelName('gemini-3.5-flash-lite')).toBe('gemini-3.5-flash-lite');
         });
 
         it('should return default model if model is null or undefined', () => {

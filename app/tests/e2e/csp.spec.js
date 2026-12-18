@@ -48,7 +48,7 @@ test.describe('CSP & inline handler compliance (public/_headers)', () => {
                 generatedResults: [],
                 globalSettings: {
                     theme: 'dark',
-                    currentAIModel: 'gemini-3.6-flash',
+                    currentAIModel: 'gemini-3.5-flash-lite',
                     periodSystem: 'trimestres',
                     currentPeriod: 'T1',
                     currentSubject: 'Maths',

@@ -152,12 +152,12 @@ describe('ApiValidationManager', () => {
             expect(StorageManager.saveAppState).toHaveBeenCalled();
         });
 
-        it('should use fast non-reasoning gemini-3.6-flash for Google step 2 validation even when currentAIModel is gemini-4-hydrogen', async () => {
-            appState.currentAIModel = 'gemini-4-hydrogen';
+        it('should use fast non-reasoning gemini-3.5-flash-lite for Google step 2 validation even when currentAIModel is gemini-helium', async () => {
+            appState.currentAIModel = 'gemini-helium';
             AIService.getAvailableModels.mockResolvedValue([
-                { name: 'models/gemini-4-hydrogen' },
-                { name: 'models/gemini-3.6-flash' },
-                { name: 'models/gemini-3.8-flash' }
+                { name: 'models/gemini-helium' },
+                { name: 'models/gemini-3.8-flash' },
+                { name: 'models/gemini-3.5-flash-lite' }
             ]);
             AIService.callAI.mockResolvedValue({ text: 'ok' });
 
@@ -170,14 +170,14 @@ describe('ApiValidationManager', () => {
                 expect.objectContaining({
                     isValidation: true,
                     validationProvider: 'google',
-                    modelOverride: 'gemini-3.6-flash'
+                    modelOverride: 'gemini-3.5-flash-lite'
                 })
             );
         });
 
         it('should keep and save Google key as valid when step 1 (/models) succeeds but step 2 times out or returns 503', async () => {
             AIService.getAvailableModels.mockResolvedValue([
-                { name: 'models/gemini-3.6-flash' }
+                { name: 'models/gemini-3.5-flash-lite' }
             ]);
             const timeoutErr = new Error('La requête a expiré (timeout 15s).');
             timeoutErr.name = 'TimeoutError';

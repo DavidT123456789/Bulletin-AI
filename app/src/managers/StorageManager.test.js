@@ -338,21 +338,35 @@ describe('StorageManager', () => {
                 settings: { currentAIModel: 'gemini-3.5-flash' }
             });
             await StorageManager.loadAppState();
-            expect(userSettings.api.currentAIModel).toBe('gemini-4-hydrogen');
+            expect(userSettings.api.currentAIModel).toBe('gemini-helium');
 
             mockLocalStorage['bulletin-assistant-state'] = JSON.stringify({
                 version: '4.3.0',
                 settings: { currentAIModel: 'gemini-3.6-flash' }
             });
             await StorageManager.loadAppState();
-            expect(userSettings.api.currentAIModel).toBe('gemini-3.6-flash');
+            expect(userSettings.api.currentAIModel).toBe('gemini-3.5-flash-lite');
+
+            mockLocalStorage['bulletin-assistant-state'] = JSON.stringify({
+                version: '4.3.0',
+                settings: { currentAIModel: 'gemini-3.5-flash-lite' }
+            });
+            await StorageManager.loadAppState();
+            expect(userSettings.api.currentAIModel).toBe('gemini-3.5-flash-lite');
+
+            mockLocalStorage['bulletin-assistant-state'] = JSON.stringify({
+                version: '4.3.0',
+                settings: { currentAIModel: 'gemini-4-hydrogen' }
+            });
+            await StorageManager.loadAppState();
+            expect(userSettings.api.currentAIModel).toBe('gemini-helium');
 
             mockLocalStorage['bulletin-assistant-state'] = JSON.stringify({
                 version: '4.3.0',
                 settings: { currentAIModel: 'gemini-4-argon' }
             });
             await StorageManager.loadAppState();
-            expect(userSettings.api.currentAIModel).toBe('gemini-4-hydrogen');
+            expect(userSettings.api.currentAIModel).toBe('gemini-helium');
 
             mockLocalStorage['bulletin-assistant-state'] = JSON.stringify({
                 version: '4.3.0',
@@ -1513,13 +1527,13 @@ describe('StorageManager', () => {
         });
 
         it('should adopt remote currentAIModel when local device is on default model without a local API key for that provider', async () => {
-            // Fresh smartphone state: default model is gemini-4-hydrogen, but no Google API key is configured locally
+            // Fresh smartphone state: default model is gemini-helium, but no Google API key is configured locally
             userSettings.api.googleApiKey = '';
             appState.googleApiKey = '';
             userSettings.api.albertApiKey = '';
             appState.albertApiKey = '';
-            userSettings.api.currentAIModel = 'gemini-4-hydrogen';
-            appState.currentAIModel = 'gemini-4-hydrogen';
+            userSettings.api.currentAIModel = 'gemini-helium';
+            appState.currentAIModel = 'gemini-helium';
 
             await StorageManager.mergeRemoteData({
                 settings: {

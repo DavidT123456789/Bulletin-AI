@@ -53,7 +53,7 @@ async function seedAppState(page, { students = [] } = {}) {
         settings: {
             googleApiKey: 'dummy_test_key',
             theme: 'dark',
-            currentAIModel: 'gemini-3.6-flash',
+            currentAIModel: 'gemini-3.5-flash-lite',
             periodSystem: 'trimestres',
             currentPeriod: 'T1',
             currentSubject: 'Maths',

@@ -111,18 +111,57 @@ export const API_KEY_PROVIDER_IDS = ['google', 'albert', 'groq', 'openrouter', '
 export const FALLBACK_PROVIDER_ORDER = ['albert', 'google', 'groq', 'openrouter', 'mistral', 'ollama', 'openai', 'anthropic'];
 
 /**
- * Registre unifié des modèles IA (29 modèles actifs dans le sélecteur + 19 alias historiques).
+ * Registre unifié des modèles IA (29 modèles actifs dans le sélecteur + 21 alias historiques).
  */
 export const AI_MODELS = {
     // 1. GOOGLE GEMINI
+    'gemini-helium': {
+        id: 'gemini-helium',
+        providerId: 'google',
+        apiModelId: 'gemini-helium',
+        shortName: 'Gemini Helium',
+        qualifier: 'Recommandé',
+        selectorGroup: 'Google Gemini — QUOTA GRATUIT',
+        inSelector: true,
+        isReasoning: true,
+        supportsTemperature: false,
+        thinkingLevel: 'LOW',
+        timeoutMs: 40000,
+        costs: { input: 1.50, output: 7.50 },
+    },
+    'gemini-3.8-flash': {
+        id: 'gemini-3.8-flash',
+        providerId: 'google',
+        apiModelId: 'gemini-3.8-flash',
+        shortName: 'Gemini 3.8 Flash',
+        qualifier: 'Équilibré',
+        selectorGroup: 'Google Gemini — QUOTA GRATUIT',
+        inSelector: true,
+        isReasoning: true,
+        supportsTemperature: false,
+        thinkingLevel: 'LOW',
+        timeoutMs: 40000,
+        costs: { input: 0.75, output: 3.75 },
+    },
+    'gemini-3.5-flash-lite': {
+        id: 'gemini-3.5-flash-lite',
+        providerId: 'google',
+        apiModelId: 'gemini-3.5-flash-lite',
+        shortName: 'Gemini 3.5 Flash-Lite',
+        qualifier: 'Rapide',
+        selectorGroup: 'Google Gemini — QUOTA GRATUIT',
+        inSelector: true,
+        isReasoning: false,
+        timeoutMs: 22000,
+        costs: { input: 0.30, output: 2.50 },
+    },
+    // Alias / legacy Google
     'gemini-4-hydrogen': {
         id: 'gemini-4-hydrogen',
         providerId: 'google',
         apiModelId: 'gemini-4-hydrogen',
         shortName: 'Gemini 4 Hydrogen',
-        qualifier: 'Recommandé',
-        selectorGroup: 'Google Gemini — QUOTA GRATUIT',
-        inSelector: true,
+        inSelector: false,
         isReasoning: true,
         supportsTemperature: false,
         thinkingLevel: 'LOW',
@@ -134,28 +173,11 @@ export const AI_MODELS = {
         providerId: 'google',
         apiModelId: 'gemini-3.6-flash',
         shortName: 'Gemini 3.6 Flash',
-        qualifier: 'Rapide',
-        selectorGroup: 'Google Gemini — QUOTA GRATUIT',
-        inSelector: true,
+        inSelector: false,
         isReasoning: false,
         timeoutMs: 22000,
         costs: { input: 0.75, output: 3.75 },
     },
-    'gemini-3.8-flash': {
-        id: 'gemini-3.8-flash',
-        providerId: 'google',
-        apiModelId: 'gemini-3.8-flash',
-        shortName: 'Gemini 3.8 Flash',
-        qualifier: 'Économique',
-        selectorGroup: 'Google Gemini — QUOTA GRATUIT',
-        inSelector: true,
-        isReasoning: true,
-        supportsTemperature: false,
-        thinkingLevel: 'LOW',
-        timeoutMs: 40000,
-        costs: { input: 0.75, output: 3.75 },
-    },
-    // Alias / legacy Google
     'gemini-4-argon': {
         id: 'gemini-4-argon',
         providerId: 'google',
@@ -820,7 +842,7 @@ export const PROVIDER_DEFAULT_MODELS = {
 };
 
 export const PROVIDER_SHOWCASE_MODELS = {
-    google: ['gemini-4-hydrogen', 'gemini-3.6-flash', 'gemini-3.8-flash'],
+    google: ['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'],
     albert: ['albert-openweight-medium'],
     groq: ['groq-gpt-oss-120b', 'groq-gpt-oss-20b'],
     anthropic: ['anthropic-claude-sonnet-5-5', 'anthropic-claude-haiku-5-5', 'anthropic-claude-opus-5-5'],
@@ -834,18 +856,20 @@ export const PROVIDER_SHOWCASE_MODELS = {
  * Table de migration déclarative des identifiants de modèles obsolètes ou retirés.
  */
 export const LEGACY_MODEL_MIGRATIONS = Object.freeze({
-    'gemini-1.5-flash': 'gemini-4-hydrogen',
-    'gemini-1.5-flash-001': 'gemini-4-hydrogen',
-    'gemini-2.0-flash-lite': 'gemini-4-hydrogen',
-    'gemini-2.5-flash': 'gemini-4-hydrogen',
-    'gemini-3.1-flash': 'gemini-4-hydrogen',
-    'gemini-3-flash-preview': 'gemini-4-hydrogen',
-    'gemini-3.1-flash-lite-preview': 'gemini-4-hydrogen',
-    'gemini-3.5-flash': 'gemini-4-hydrogen',
-    'gemini-3-pro': 'gemini-4-hydrogen',
-    'gemini-2.5-pro': 'gemini-4-hydrogen',
-    'gemini-3.1-pro-preview': 'gemini-4-hydrogen',
-    'gemini-4-argon': 'gemini-4-hydrogen',
+    'gemini-1.5-flash': 'gemini-helium',
+    'gemini-1.5-flash-001': 'gemini-helium',
+    'gemini-2.0-flash-lite': 'gemini-helium',
+    'gemini-2.5-flash': 'gemini-helium',
+    'gemini-3.1-flash': 'gemini-helium',
+    'gemini-3-flash-preview': 'gemini-helium',
+    'gemini-3.1-flash-lite-preview': 'gemini-helium',
+    'gemini-3.5-flash': 'gemini-helium',
+    'gemini-3-pro': 'gemini-helium',
+    'gemini-2.5-pro': 'gemini-helium',
+    'gemini-3.1-pro-preview': 'gemini-helium',
+    'gemini-4-argon': 'gemini-helium',
+    'gemini-4-hydrogen': 'gemini-helium',
+    'gemini-3.6-flash': 'gemini-3.5-flash-lite',
     'anthropic-claude-3-5-sonnet-latest': 'anthropic-claude-sonnet-5-5',
     'anthropic-claude-3-7-sonnet-latest': 'anthropic-claude-sonnet-5-5',
     'anthropic-claude-3-5-haiku-latest': 'anthropic-claude-haiku-5-5',
